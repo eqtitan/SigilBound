@@ -13,7 +13,7 @@ CARD = dict(eye_out_r=(168.5, 132), eye_in_r=(191, 135), lid_up_r=(181, 130), li
             brow_in_r=(195, 130), brow_in_l=(204, 130), brow_peak_l=(217, 123.5), nose=(200.5, 151), nose_base=(200, 157.5), ala_r=(192.5, 154), ala_l=(208, 154), mouth_r=(187.5, 169), mouth_l=(208.8, 169), cupid=(200.5, 165), lipline=(200, 168.5), lip_low=(199.5, 175.5), chin=(200.5, 189))
 ROWS = [(140, 222, 1), (150, 221, 1), (160, 218.5, 1), (172, 214.5, 1), (181, 210, 1)]
 # (point, reach mm, move mm (out, up, front)); both sides
-TWEAK = [("lid_up", 9, (0, 2.5, .4)), ("lid_low", 8, (0, 0, 0)), ("eye_out", 6, (.3, .3, 0)), ("lip_low", 8, (0, .4, -.7)), ("ala", 6, (-1.2, 0, 0)), ("mouth", 7, (-.8, -.8, 0)), ("nose", 8, (0, .1, -.5)), ("hollow", 14, (-2.2, 0, -1.2)), ("cupid", 7, (0, -.2, -.8)), ("jaw", 17, (4.2, -3.0, 1.2)), ("chin", 15, (0, -5.0, 1.4)), ("chinside", 11, (4.4, -4.2, 1.0)), ("cheekbone", 13, (1.6, 0, 1.4)), ("brow_in", 8, (0, .3, .5))]
+TWEAK = [("lid_up", 9, (0, 2.5, .4)), ("lid_low", 8, (0, 0, 0)), ("eye_out", 6, (.3, .3, 0)), ("lip_low", 8, (0, .4, -.7)), ("ala", 6, (-1.2, 0, 0)), ("mouth", 7, (-.8, -.8, 0)), ("nose", 8, (0, .1, -.5)), ("hollow", 14, (-2.2, 0, -1.2)), ("cupid", 7, (0, -.2, -.8)), ("jaw", 17, (2.6, -2.6, 1.2)), ("chin", 15, (0, -5.0, 1.4)), ("chinside", 11, (3.6, -4.2, 1.0)), ("cheekbone", 13, (1.6, 0, 1.4)), ("brow_in", 8, (0, .3, .5))]
 EXTRA = dict(hollow=(.047, 1.597, .052), chinside=(.019, 1.553, .080), jaw=(.054, 1.572, .015), cheekbone=(.054, 1.632, .045))
 sm = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((np.asarray(x, float) - a) / (b - a), 0, 1)); bump = lambda x, c, w: np.exp(-((np.asarray(x, float) - c) / w) ** 2)
 
@@ -51,7 +51,7 @@ def shape_face(b, log=print):
         for n, r, mv in TWEAK:
             for sd, k in ((1, n + "_l"), (-1, n + "_r")) if n + "_l" in pt else ((0, n),): M += np.exp(-((V - pt[k]) ** 2).sum(1) / (2 * (r * .001 * .6) ** 2))[:, None] * np.array(mv) * [sd, 1, 1] * .001
         P[i]["V"] = V + M * ((V[:, 1] > 1.50) & (np.abs(V[:, 0]) < .12))[:, None]
-    thin_brows(P[0]["V"], P[2]["V"][ids["eye_out_l"][1]]); V = P[0]["V"]; m = (V[:, 0] > 0) & (V[:, 1] > np.interp(V[:, 0], [.012, .063], [1.6655, 1.6690])); b.brow = np.polyfit(V[m, 0], V[m, 1], 3), V[m, 0].min(), V[m, 0].max(); ff.lids(P, dom); b.pt = {n: (P[ids[n][0]]["V"][ids[n][1]].copy() if n in ids else pt[n]) for n in pt}; b.cam = cam; return cam
+    lash = drop_brows(P[0]); thin_brows(P[0]["V"], P[2]["V"][ids["eye_out_l"][1]]); V = P[0]["V"]; m = (V[:, 0] > 0) & (V[:, 1] > np.interp(V[:, 0], [.012, .063], [1.6655, 1.6690])); b.brow = np.polyfit(V[m, 0], V[m, 1], 3), V[m, 0].min(), V[m, 0].max(); P[0]["F"] = P[0]["F"][lash]; ff.lids(P, dom); b.pt = {n: (P[ids[n][0]]["V"][ids[n][1]].copy() if n in ids else pt[n]) for n in pt}; b.cam = cam; return cam
 
 def round_nose(p, tip, steps=3):
     """the base's nose tip and wings are cut in flat planes: relax them (volume kept), so tip and nostrils are round"""
@@ -59,6 +59,10 @@ def round_nose(p, tip, steps=3):
     for k in range(steps): d = np.zeros_like(X); np.add.at(d, E[:, 0], X[E[:, 1]] - X[E[:, 0]]); np.add.at(d, E[:, 1], X[E[:, 0]] - X[E[:, 1]]); X += w * d / n * .55
     o = X - (tip - [0, 0, .022]); X += w * o / np.linalg.norm(o, axis=1, keepdims=True).clip(1e-6) * .0011      # give back what relaxing took
     V += (X - u)[inv]
+
+def drop_brows(p):
+    """the raised brow pieces read as drawn-on bars: their faces go (call before they are moved), the brows are painted on the skin and only the lashes stay"""
+    V, F = p["V"], p["F"]; c = g.components(F, g.weld(V)); up = (V[:, 1] > np.interp(np.abs(V[:, 0]), [.012, .063], [1.6655, 1.6690]))[F].mean(1); return np.bincount(c, up)[c] / np.bincount(c)[c] < .5
 
 def thin_brows(V, eye, keep=.60):
     """the base's brow pieces are heavy bars: thinner, and tapering to a point at the outer end (the lashes share the mesh and stay)"""
@@ -81,8 +85,9 @@ def paint_skin(b, size=2048):
     mix((116, 66, 47), .60 * ez * bump(u, .10, 1.05) * sm(yu + .0125, yu + .001, y) * sm(ec[1] - .004, ec[1] + .002, y)); mix((112, 62, 44), .55 * ez * bump(y, yu + .0062, .0016) * sm(1.05, .6, np.abs(u))); mix((66, 36, 25), .80 * ez * sm(yu + .0014, yu + .0008, y) * sm(ec[1] + tilt - .001, ec[1] + tilt + .001, y) * sm(1.10, .92, np.abs(u))); mix((150, 90, 68), .55 * ez * bump(y, yl + .0006, .0012) * bump(u, .2, .8)); mix((150, 92, 68), .5 * e((.0135, 1.662, .08), .006, .011))
     tz = z + .012; azp = np.degrees(np.arctan2(ax, tz)); mix((62, 30, 18), .6 * sm(56, 84, azp) * sm(100, 92, azp) * sm(1.618, 1.640, y) * (ax < .079)); mix((70, 34, 20), .6 * sm(1.705, 1.722, y))
     ea = (ax > .074) & (y > 1.60) & (y < 1.675) & (z < .004); mix((150, 84, 62), .75 * ea * bump(np.hypot((z + .020) / .012, (y - 1.643) / .018), .45, .45)); mix((226, 160, 128), .5 * ea * (nx * np.sign(x) > .75) * bump(y, 1.612, .008))
-    # brows painted under the brow pieces, so no skin shows at their edges
-    bk, b0, b1 = b.brow; by = np.polyval(bk, np.clip(ax, b0, b1)); mix((104, 60, 38), .60 * ez * bump(y, by, .0050 - .0020 * sm(b1 - .022, b1, ax)) * sm(b0 - .002, b0 + .003, ax) * sm(b1 + .002, b1 - .003, ax))
+    # brows: painted hair by hair along the line the card gave (b.brow): soft at the inner end, fullest a third out, a fine tail
+    bk, b0, b1 = b.brow; t = (ax - b0) / (b1 - b0); bx = b0 + .24 * (b1 - b0); by = np.where(ax < bx, np.polyval(bk, bx) + np.polyval(np.polyder(bk), bx) * .40 * (np.maximum(ax, b0) - bx), np.polyval(bk, np.clip(ax, b0, b1))) + np.interp(t, [0, .2, .65, 1], [0, 0, .0010, .0006]); hw = np.interp(t, [-.02, .06, .32, .70, 1.], [.0010, .0021, .0033, .0025, .0006]); st = np.random.default_rng(21).uniform(-1, 1, 400); c = (ax - .9 * (y - by) * np.sign(.8 - t)) / .00075; k0 = np.floor(c).astype(int); hs = st[k0 % 400] * (1 - (c - k0)) + st[(k0 + 1) % 400] * (c - k0)
+    w = hw * (1 + .22 * hs); inside = sm(1.25, .55, np.abs(y - by) / np.maximum(w, 1e-5)) * sm(-.04, .10, t) * sm(1.03, .95, t); mix((112, 64, 42), .45 * ez * sm(2.2, .6, np.abs(y - by) / hw) * sm(-.06, .10, t) * sm(1.05, .9, t)); mix((60, 32, 21), ez * inside * (.80 + .12 * hs))
     # lips: dark upper, fuller lit lower, the line between them
     mc = L["mouth"]; w = np.clip(ax / mc[0], 0, 1); cy = L["cupid"][1]; ll = L["lipline"][1]; lw = L["lip_low"][1]; yt = np.interp(w, [0, .22, 1], [cy - .0006, cy + .0012, mc[1] + .0004]); yb = ll + (lw - ll) * np.sqrt(np.clip(1 - w ** 2.2, 0, 1)); lz = sm(.05, .07, z) * (ax < mc[0] + .001); lineY = ll + (mc[1] - ll) * w ** 2
     mix((138, 68, 54), .9 * lz * sm(yt + .0012, yt - .0008, y) * sm(lineY - .001, lineY, y)); mix((176, 100, 80), .85 * lz * sm(yb - .0010, yb + .0012, y) * sm(lineY + .0006, lineY - .0006, y)); mix((214, 132, 112), .5 * lz * bump(y, (ll + lw) / 2, .0025) * bump(w, 0, .5)); mix((74, 32, 26), .95 * lz * bump(y, lineY, .0010)); mix((160, 96, 72), .55 * sm(.05, .07, z) * bump(y, lw - .0045, .0035) * bump(ax, 0, .014)); mix((120, 64, 48), .6 * e(mc, .0035, .003))
@@ -102,7 +107,7 @@ TUCK = {-52: -101, -62: -105, -74: -110, -88: -117, -57: -103, -81: -113}      #
 
 def hair_map(w=1024, h=1024):
     """u across the strands, v from root (0) to tip (1); left half the locks, right half the darker cap"""
-    v = np.linspace(0, 1, h)[:, None]; n = noise(h, w, 90, 1.3, 7) * .55 + noise(h, w, 160, 5, 8) * .6 + noise(h, w, 200, 18, 9) * .5; t = np.clip(.46 + .10 * n + .20 * bump(v, .30, .16) - .30 * sm(.70, 1, v) - .22 * sm(.10, 0, v), 0, 1)[..., None]; c = np.where(t < .5, np.array([26, 10, 6]) * (1 - 2 * t) + np.array([78, 33, 17]) * 2 * t, np.array([78, 33, 17]) * (2 - 2 * t) + np.array([150, 80, 40]) * (2 * t - 1)); g_ = (bump(v, .20, .13) * np.clip(.55 + .35 * n, 0, 1))[..., None] * .62; c = c * (1 - g_) + np.array([204, 122, 58]) * g_; c[:, w // 2:] *= .90; return c      # the golden-lit top of the card
+    v = np.linspace(0, 1, h)[:, None]; n = noise(h, w, 90, 1.3, 7) * .55 + noise(h, w, 160, 5, 8) * .6 + noise(h, w, 200, 18, 9) * .5; t = np.clip(.46 + .10 * n + .20 * bump(v, .30, .16) - .34 * sm(.42, .95, v) - .22 * sm(.10, 0, v), 0, 1)[..., None]; c = np.where(t < .5, np.array([24, 12, 8]) * (1 - 2 * t) + np.array([76, 35, 19]) * 2 * t, np.array([76, 35, 19]) * (2 - 2 * t) + np.array([146, 86, 46]) * (2 * t - 1)); g_ = (bump(v, .20, .13) * np.clip(.55 + .35 * n, 0, 1))[..., None] * .62; c = c * (1 - g_) + np.array([204, 122, 58]) * g_; c[:, w // 2:] *= .90; return c      # the golden-lit top of the card
 class Hair:
     """scalp-following sheets. dir(az, pol): az 0 = front, + her left; pol 0 = straight up"""
     def __init__(s, b):
@@ -122,7 +127,7 @@ class Hair:
         P = np.array(P + Q); y = P[:, 1]; a = np.sin((y - 1.70) / .052 * np.pi + math.radians(az) * 2.2 + s.rng.uniform(-.08, .08)) * sm(1.700, 1.640, y) * wave; o = P - s.c; o[:, 1] = 0; o /= np.linalg.norm(o, axis=1, keepdims=True); sd = np.cross([0, 1, 0], o); P = P + o * (a * .0050 - .020 * sm(1.572, 1.535, y))[:, None] + sd * (np.roll(a, 1) * .0065)[:, None]      # loose waves, and the ends curve in under the jaw
         P[1:-1] = (P[:-2] + 2 * P[1:-1] + P[2:]) / 4; return P
     def lock(s, p0, az, yend, width, lift=0., n=18, bulge=.0080, tuck=None, over=0., wave=1.):
-        P = s.path(p0, az, yend, lift, n, tuck, over, wave); T = np.gradient(P, axis=0); T /= np.linalg.norm(T, axis=1, keepdims=True); N = P - np.array([0, 1.63, -.012]); N[:, 1] *= .6; N -= T * (N * T).sum(1, keepdims=True); N /= np.linalg.norm(N, axis=1, keepdims=True); B = np.cross(T, N); t = np.linspace(0, 1, n); w = width * np.interp(t, [0, .25, .7, .9, 1], [.55, .95, 1, .92, .42]); G = np.stack([P + B * (w * a)[:, None] - N * (bulge * a * a * 1.6) for a in (-1, -.45, .45, 1)], 1); u0 = s.rng.uniform(.01, .40); U = np.stack([np.c_[np.full(n, u0 + .085 * (a + 1) / 2 * width / .02), t] for a in (0., .55, 1.45, 2.)], 1); s.sheet(G, U, N); s.sheet((G - N[:, None] * .0012)[8:, [0, 3]], (U * [1, 0] + [0, .55])[8:, [0, 3]], -N[8:])      # and its inside: a single sheet is invisible from behind (L035)
+        P = s.path(p0, az, yend, lift, n, tuck, over, wave); T = np.gradient(P, axis=0); T /= np.linalg.norm(T, axis=1, keepdims=True); N = P - np.array([0, 1.63, -.012]); N[:, 1] *= .6; N -= T * (N * T).sum(1, keepdims=True); N /= np.linalg.norm(N, axis=1, keepdims=True); B = np.cross(T, N); t = np.linspace(0, 1, n); w = width * np.interp(t, [0, .25, .7, .9, 1], [.55, .98, 1.05, .90, .20]); G = np.stack([P + B * (w * a)[:, None] - N * (bulge * a * a * 1.6) for a in (-1, -.45, .45, 1)], 1); u0 = s.rng.uniform(.01, .40); U = np.stack([np.c_[np.full(n, u0 + .085 * (a + 1) / 2 * width / .02), t] for a in (0., .55, 1.45, 2.)], 1); s.sheet(G, U, N); s.sheet((G - N[:, None] * .0012)[8:, [0, 3]], (U * [1, 0] + [0, .55])[8:, [0, 3]], -N[8:])      # and its inside: a single sheet is invisible from behind (L035)
     def sheet(s, G, U, N):
         n, m = G.shape[:2]; f = [];
         for i in range(n - 1):
