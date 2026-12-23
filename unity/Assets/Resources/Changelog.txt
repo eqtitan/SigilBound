@@ -8,6 +8,7 @@
 ## 2026-12-22 | Ansel rebuilt
 new: Ansel is rebuilt to match his portrait card: a floor-length crimson robe with gold stole bands that sways as he moves, and his censer on its chain, with his own set of moves.
 change: Ansel now fights as a support with his censer instead of swinging it like a sword.
+fix: Ansel's robe stays whole when he kneels and falls: its hem and gold trim lie on the ground, and its front falls over his knees.
 ## 2026-12-22 | Bastian rebuilt
 new: Bastian is rebuilt to match his portrait card: bare-chested under his dark grey hood and ragged cape, swinging his flail from his left fist, with his own set of moves.
 ## 2026-12-22 | Ysolde and Ambrose rebuilt
