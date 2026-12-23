@@ -417,7 +417,8 @@ namespace Sigilbound.Client
         static Loader _loader;
         static readonly Dictionary<string, bool> _jobs = new Dictionary<string, bool>(); // key -> finished
 
-        static IEnumerator Shared(string key, Func<IEnumerator> work)
+        // Public for models loaded beside the heroes (Hell's Puzzle).
+        public static IEnumerator Shared(string key, Func<IEnumerator> work)
         {
             if (!_jobs.ContainsKey(key))
             {

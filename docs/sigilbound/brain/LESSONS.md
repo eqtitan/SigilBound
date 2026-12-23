@@ -5403,3 +5403,23 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: tie a cue to a state that is true on its own frame, follow bones and not pivots for anything a clip moves, and film each new cue once to see it happen (`-sbCapture=arena:stage=01-1,lead=N` reaches any moment, `speed=3` films the fast setting).
 - Related: L055, L061, L414
 - Evidence: unity/Assets/Sigilbound/Client/BattleController.ActionCam.cs, unity/Tests~/ActionCamTests.cs
+
+## L509 - A shared load ran inside one hero's coroutine: when that view was destroyed, Hell's Puzzle never loaded again
+- Status: solved
+- Systems: runtime, tests
+- Symptom: run 51233359162 logged "SBPUZZLE cam=battle reason=noBox": the box never hung and its cutscene was skipped, though damage and chains played. By the code, a player who enters a battle during the first load gets no box until a restart (not reproduced on a device).
+- Cause: HellsPuzzle.Load set a static s_loading flag and ran in the holder view's own coroutine. The view was rebuilt mid-load, Unity stopped the coroutine silently, the flag stayed up, and every later view waited on it forever. HeroModels had the same bug long ago and its cure (Shared) was not reused.
+- Fix: the puzzle loads through HeroModels.Shared("puzzle", Load): the job runs on the loader object that lives for the whole game, and an exception ends it instead of leaving views waiting. The flag is gone.
+- Prevention: a once-only load that several views wait for goes through HeroModels.Shared, never behind a static "loading" flag in a view's coroutine. RelicTests checks the puzzle's wiring in the sources; it does not run Unity's coroutines.
+- Related: L032, L102, L159
+- Evidence: unity/Assets/Sigilbound/Client/HellsPuzzle.cs, HeroModels.cs Shared; unity/Tests~/RelicTests.cs "puzzle load"; run 51233359162
+
+## L510 - A dialog's page change measured on the whole dimmed screen sat on the same-screen line, and main went red
+- Status: solved
+- Systems: ci, qa
+- Symptom: main builds 2493, 2496 and 2500 failed display-matrix part 3 at desktop-16x9 only: "SBSHOTDIFF matrix-consent-details vs matrix-consent 0.39% SAME". Good builds measured 0.41 and 0.50. The auto-revert then undid two good PRs (#329, #330), and 2500's tree was identical to good build 2490.
+- Cause: the check compares a 64x36 point-sampled grey thumbnail of the whole screen against the 0.4% line. The consent dialog is about a third of a dimmed screen and its change is small text, so on desktop it moved the average only 0.39-0.53%, and the drifting leaves behind decided pass or fail. The screen did change.
+- Fix: the consent page pair (ShotsMode.WindowPairs) is compared on the dialog's own box in both pictures (App.ModalPx, set where the dialog is drawn): 2.86-3.15% on all 8 matrix shapes for the real change, 0.00% for the same page twice (runs 51265231743, 51315210282; offline mirror reproduced CI's 0.41 and 0.39 exactly). ShotSameMax stays 0.004 and every other pair keeps the whole screen.
+- Prevention: StageGateUiTests checks the line and the window pair. A new tour step whose change is only a dialog's text joins WindowPairs; measure it offline on a real matrix artifact before trusting a whole-screen number near the line.
+- Related: L175, L460
+- Evidence: unity/Assets/Sigilbound/Client/ShotsMode.cs, unity/Assets/Sigilbound/Client/App.cs, unity/Tests~/StageGateUiTests.cs

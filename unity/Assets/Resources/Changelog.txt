@@ -9,6 +9,10 @@
 new: Clemence is rebuilt from her portrait: white and gold plate, her own face and hair, and a shield with a real glass lens you can see through.
 change: She moves with her sword and shield held clear of her body, and she blinks and calls out in battle.
 
+## 2026-12-22 | Bastian's grey cape
+fix: Bastian's cape and hood are dark worn grey, as on his portrait card, instead of pale or blue.
+## 2026-12-22 | Hell's Puzzle always hangs | tester
+fix: Hell's Puzzle no longer goes missing until a restart when a battle starts while it is still loading.
 ## 2026-12-22 | Hask's shield
 fix: Hask's shield is dull green in a steel frame, as in his portrait, and the inside of his shoulder guards is dark steel.
 
