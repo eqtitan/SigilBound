@@ -980,7 +980,7 @@ namespace Sigilbound.Client
             ["stormbearer"] = new CalmEdge { rect = new Vector4(0.66667f, 0.00781f, 0.68229f, 0.03125f), fold = 0.08f },
             ["ulfgar"] = new CalmEdge { rect = new Vector4(0.21875f, 0.17188f, 0.23438f, 0.18750f), fold = 0.08f },
             ["ysabeau"] = new CalmEdge { rect = new Vector4(0f, 0.25f, 0.40430f, 0.75f), keep = 0f, ramp = 1f },
-            ["vorgrim"] = new CalmEdge { rect = new Vector4(0.66667f, 0.5f, 0.83333f, 0.75f), keep = 0f, mirror = 0f },   // his cape's own tile: seen side on it drew near white (L513)
+            ["vorgrim"] = new CalmEdge { rect = new Vector4(0.66667f, 0f, 1f, 0.75f), keep = 0f, mirror = 0f },   // his sword, cape and tail tiles: turned edge-on each drew near white (L513; the blade in build 51198775687)
         };
 
         // Heroes whose metal map marks their real gold (Resources/GoldMapped.txt, one hero id per line, '#' comments): the shader's

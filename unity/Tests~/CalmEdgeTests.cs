@@ -109,7 +109,7 @@ static class CalmEdgeTests
               && Row("stormbearer", "rect = new Vector4(0.66667f, 0.00781f, 0.68229f, 0.03125f), fold = 0.08f")
               && Row("ulfgar", "rect = new Vector4(0.21875f, 0.17188f, 0.23438f, 0.18750f), fold = 0.08f")
               && Row("ysabeau", "rect = new Vector4(0f, 0.25f, 0.40430f, 0.75f), keep = 0f, ramp = 1f")
-              && Row("vorgrim", "rect = new Vector4(0.66667f, 0.5f, 0.83333f, 0.75f), keep = 0f, mirror = 0f")
+              && Row("vorgrim", "rect = new Vector4(0.66667f, 0f, 1f, 0.75f), keep = 0f, mirror = 0f")
               && models.Contains("internal sealed class CalmEdge { public Vector4 rect; public float keep = 0.15f, ramp = 0f, fold = 0f, mirror = 1f; }"),
             $"calm edge: HeroModels.CalmEdgeOf holds only leofric, pyrrhus, nyssa, stormbearer, ulfgar, ysabeau and vorgrim, each naming only what differs from keep 0.15, ramp 0, fold 0, mirror 1 (rows: {string.Join(", ", rows.Keys)})");
         check(models.Contains("CalmEdgeOf.TryGetValue(id, out var calm) && mat.HasProperty(\"_CalmRect\")) { mat.SetVector(\"_CalmRect\", calm.rect); mat.SetFloat(\"_CalmEdge\", calm.keep); mat.SetFloat(\"_CalmRamp\", calm.ramp); mat.SetFloat(\"_CalmMirror\", calm.mirror); mat.SetFloat(\"_CalmFold\", calm.fold); }"),
