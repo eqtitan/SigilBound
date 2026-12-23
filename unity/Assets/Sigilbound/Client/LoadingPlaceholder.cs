@@ -33,6 +33,18 @@ namespace Sigilbound.Client
             }
         }
 
+        // The hero page: one card standing in the stage while the hero loads (the page's camera is still easing in, so the card is
+        // fitted to the stage, not to the camera). ShotHold keeps it up for the matrix tour's shot of this state.
+        public static bool ShotHold;
+        public static void DrawStage(Rect stage, IList<CharacterView> views)
+        {
+            if (views == null || views.Count != 1 || Event.current.type != EventType.Repaint) return;
+            var v = views[0];
+            if (v == null || !(v.AwaitingModel || ShotHold) || v.Unit?.Template == null) return;
+            float h = Mathf.Min(stage.height * 0.9f, stage.width * 0.8f * 4f / 3f), w = h * 0.75f;
+            Draw(new Rect(stage.center.x - w / 2, stage.center.y - h / 2, w, h), v.Unit.Template.Id, Palette.Element(v.Unit.El));
+        }
+
         // One placeholder: the portrait (3:4, framed in the element colour) or the silhouette, plus the sweep.
         public static void Draw(Rect r, string heroId, Color element, float phase = 0)
         {

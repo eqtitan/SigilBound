@@ -200,7 +200,7 @@ namespace Sigilbound.Client
 
             // Screen shake lives here now (UX review #16: it was 7th in the list); Reduce motion turns it off.
             string[] shakes = { "full", "reduced", "off" };
-            SettingRow(ref y, b, "Screen shake", Access.ReduceMotion ? "Off while Reduce motion is on." : "How much the camera shakes on big hits.");
+            SettingRow(ref y, b, "Screen shake", Access.ReduceMotion ? "Off while Reduce motion is on." : "How much the camera moves in and shakes in battle.");
             if (Access.ReduceMotion)
             {
                 float x = b.x;
