@@ -131,6 +131,7 @@ export class Solver {
     const depth = [], root = [], deepest = Array(n).fill(0);
     for (let i = 0; i < n; i++) { depth[i] = parent[i] < 0 ? 0 : depth[parent[i]] + 1; root[i] = parent[i] < 0 ? i : root[parent[i]]; deepest[root[i]] = Math.max(deepest[root[i]], depth[i]); }
     this.down = depth.map((d, i) => (deepest[root[i]] > 0 ? d / deepest[root[i]] : 0));
+    { const R = []; this.lieSpan = [0, 0, 0]; for (let i = 0; i < n; i++) { R[i] = parent[i] < 0 ? lrot[i] : qmul(R[parent[i]], lrot[i]); if (root[i] === 0) this.lieSpan = add(this.lieSpan, qrot(qn(R[i]), axis[i])); } this.lieSpanL = Math.max(1e-5, len(this.lieSpan)); }   // the first chain's rest span, root to tip (SpringRig.LieGravity)
     const ord = []; let roots = 0; for (let i = 0; i < n; i++) if (parent[i] < 0) ord[i] = roots++;
     this.chain = root.map((r) => ord[r]); this.flTime = 0; this.flSpeed = 0; this.flTarget = 0;   // SpringRig.Flutter
     this.lay = Array(n).fill(false);
@@ -410,7 +411,7 @@ export class Solver {
     }
     let sag = 0;   // SpringRig.LieGravity (Core/SpringSolver.cs): a pull that comes on only when the chain's first bone points up
     if (R.LieGravity > 0 && this.parent.length) {
-      const up = lieGravityShare(qrot(qn(qmul(aRot[this.anchor[0]], this.lrot[0])), this.axis[0])[1] / this.L[0]);
+      const up = lieGravityShare(qrot(qn(aRot[this.anchor[0]]), this.lieSpan)[1] / this.lieSpanL);
       if (up > 0) { grav += R.LieGravity * up * dt; sag = R.LieGravity * up / Math.max(1e-3, R.Stiffness); }
     }
     if (R.LowHang > 0 && kinematic) sag += R.LowHang * R.Gravity * gf / Math.max(1e-3, R.Stiffness);   // Low quality: hangs where it would come to rest (L474)

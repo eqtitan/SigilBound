@@ -35,6 +35,9 @@ CFG = {
     "vorgrim": dict(top=0.0, K=0, J=3, r_in=0.1, r_out=0.15, layers=False, legs=False, skirt=False, tail_bones=True),
     "jasper":  dict(top=0.00, K=10, J=3, r_in=0.08, r_out=0.14),
     "hask": dict(),
+    # 2026-12-22: Augustin's tail (fused into his body, 100% pelvis) on its own chain 30, so it can lie down with him and hang
+    # under the softer cape instead of standing out through it (the cape already has its chains, accessory_attach.py)
+    "augustin": dict(top=0.0, K=0, J=3, r_in=0.1, r_out=0.15, layers=False, legs=False, skirt=False, tail=dict(src=["pelvis"], J=4, behind=0.17, dleg=0.10, ymax=0.85, blend=0.05)),   # ymax 0.85, not 0.75: the hook above 0.75 stayed on the pelvis and stuck up through the cape when he lay face down (build 51235111515); 0.95 stood the tail up in Death01
     "kaelith": dict(top=0.00, K=12, J=3, r_in=0.07, r_out=0.12, legs=False, layers=False, keep=0.4),
 }
 ARMISH = ("clavicle", "upperarm", "lowerarm", "hand", "index", "middle", "ring", "pinky", "thumb", "spine_02", "spine_03", "neck", "Head")
@@ -130,7 +133,9 @@ def leg_weights(P0, pos, jn, hip_blend=0.35, knee=0.05, ankle=0.04):
 def rig(src, dst, hid, cfg=None):
     c = dict(CFG[hid]); c.update(cfg or {})
     h = glbio.Hero(src); j, b = glbio.load(src); binb = bytearray(b)
-    if any(n.startswith("sb_") for n in h.names): raise SystemExit("already rigged")
+    # a hero that already has chains (Augustin's cape from accessory_attach.py) may still get a tail chain: refuse only what would clash
+    only_tail = c.get("tail") and not c.get("skirt", True) and not c.get("cape") and not c.get("tail_bones")
+    if any(n.startswith("sb_3" if only_tail else "sb_") for n in h.names): raise SystemExit("already rigged")
     P0, G0 = h.skin()
     pos = lambda nm: G0[h.names.index(nm)][:3, 3]
     pel = pos("pelvis"); ytop = pel[1] + c["top"]
@@ -308,8 +313,11 @@ def rig(src, dst, hid, cfg=None):
             setw(i, ws, 1.0)
     tl = c.get("tail")
     if tl:
-        m = np.isin(dom0, tl["src"]) & (P0[:, 2] < pel[2] - tl.get("behind", 0.12)) & (d > tl.get("dleg", 0.12)) & (P0[:, 1] < pel[1])
-        base = pel + np.array([0, -0.05, -0.1]); r = np.linalg.norm(P0 - base, axis=1)
+        m = np.isin(dom0, tl["src"]) & (P0[:, 2] < pel[2] - tl.get("behind", 0.12)) & (d > tl.get("dleg", 0.12)) & (P0[:, 1] < tl.get("ymax", pel[1]))
+        if "ymax" in tl:   # only the hanging part below ymax goes on the chain (the top shares space with the seat); it starts on the tail at ymax
+            top = m & (P0[:, 1] > tl["ymax"] - 0.03); base = P0[top].mean(0)
+        else: base = pel + np.array([0, -0.05, -0.1])
+        r = np.linalg.norm(P0 - base, axis=1)
         qs = np.percentile(r[m], np.linspace(0, 100, tl["J"] + 1))
         pts = [base] + [P0[m & (r >= qs[q]) & (r <= qs[q + 1])].mean(0) for q in range(tl["J"])]
         jl = add_chain(30, "pelvis", pts)
@@ -318,7 +326,7 @@ def rig(src, dst, hid, cfg=None):
             dd = [seg_dist(P0[i:i + 1], P_[q], P_[q + 1])[0] for q in range(len(jl))]
             q = int(np.argmin(dd)); tt = seg_t(P0[i:i + 1], P_[q], P_[q + 1])[0]; ws = {jl[q]: 1.0}
             if tt < 0.3 and q > 0: ws = {jl[q]: 0.5 + tt / 0.6, jl[q - 1]: 0.5 - tt / 0.6}
-            setw(i, ws, 1.0)
+            setw(i, ws, smooth(tl["ymax"], tl["ymax"] - tl.get("blend", 0.05), P0[i, 1]) if "ymax" in tl else 1.0)
     if c.get("tail_bones"):
         # the rig's own tail_01.. chain (i3d_rig "tail") becomes spring chain 30 (+ a tip node), so SpringBones
         # simulates it with the leg colliders instead of RigExtras' procedural sway
@@ -331,10 +339,14 @@ def rig(src, dst, hid, cfg=None):
     # inverse bind matrices: append the new ones after the IBM view (the last view in these files)
     ai = sk["inverseBindMatrices"]; acc = j["accessors"][ai]; bv = j["bufferViews"][acc["bufferView"]]
     end = bv.get("byteOffset", 0) + bv["byteLength"]
-    assert end == len(b) or end == j["buffers"][0]["byteLength"], "IBM view is not last"
     extra = b"".join(np.asarray(M.T, np.float32).tobytes() for M in ibm_new)
-    binb = binb[:end] + bytearray(extra)
-    bv["byteLength"] += len(extra); acc["count"] += len(ibm_new); j["buffers"][0]["byteLength"] = len(binb)
+    if end == len(b) or end == j["buffers"][0]["byteLength"]:
+        binb = binb[:end] + bytearray(extra)
+        bv["byteLength"] += len(extra); acc["count"] += len(ibm_new); j["buffers"][0]["byteLength"] = len(binb)
+    else:   # the IBM view is not last (compressed / re-attached files): write all IBMs as a new view at the end, as own_bone.py does
+        ib = np.asarray(h.IBM).transpose(0, 2, 1).astype("<f4").tobytes() + extra; binb += b"\0" * (-len(binb) % 4)
+        j["bufferViews"].append({"buffer": 0, "byteOffset": len(binb), "byteLength": len(ib)}); binb += bytearray(ib); j["buffers"][0]["byteLength"] = len(binb)
+        j["accessors"].append({"bufferView": len(j["bufferViews"]) - 1, "componentType": 5126, "count": len(h.IBM) + len(ibm_new), "type": "MAT4"}); sk["inverseBindMatrices"] = len(j["accessors"]) - 1
     save(dst, j, binb)
     return dict(chains=len(ks), joints=len(ibm_new), cloth=int(cloth.sum()), touched=int(len(idx)), verts=len(P0))
 

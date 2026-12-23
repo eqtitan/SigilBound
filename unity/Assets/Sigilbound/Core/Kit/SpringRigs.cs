@@ -218,8 +218,18 @@ namespace Sigilbound.Core
             ["jasper"] = new SpringRig { Stiffness = 1.5f, Drag = 0.45f, Gravity = 0f, JointRadius = 0.03f, ThighR = 0.09f, CalfR = 0.07f, Mask = 192, Inertia = 0.5f },
             // Augustin's separate-parts cape (blenderforge/accessory_attach.py, 5 chains x 4 from spine_03, cape kind sb_20..24):
             // the cape kind's settings (ground + FloorBand, L043; colliders from BodyColliderData) plus a hip sphere that keeps
-            // the cloth over his tail and seat
-            ["augustin:cape"] = new SpringRig { Stiffness = 2.2f, Drag = 0.55f, Gravity = 0f, JointRadius = 0.025f, MaxAngle = 12f, Inflate = 0.045f, FloorBand = 0.05f, HipR = 0.15f, Inertia = 0.8f },
+            // the cloth over his tail and seat. 2026-12-22: gravity once he lies (GravityLie): at 0 it reared up like a tent at the end of
+            // Defeat_Slump; it now lies on him. 2026-12-23: and while he stands (GravityFrom 1.1 / GravityFull 1.45, chain root height; Sword_Idle
+            // 1.28-1.31, kneels and lunges 0.86-0.99 get none): with no standing gravity his forward-leaning battle idle stood it 31 degrees back
+            // (hem ~45), now 13. That needed his tail shortened first (spring_rig.py augustin): with the long tail a hanging cape let it show
+            // through in the walk, kneel and ult (tail-through-cape frames 214 against 51). cape_legs: Hit_Kneel 322 -> 0 vertex-frames
+            // LowHang (L474): on Low the cape kept its modelled flare and stood out behind him like a blade in the battle idle (real build
+            // 51337300844); it now hangs as on High (gear_sim --low, gear-system/augustin; High GIFs byte-identical).
+            ["augustin:cape"] = new SpringRig { Stiffness = 2.2f, Drag = 0.55f, Gravity = 2f, GravityFrom = 1.1f, GravityFull = 1.45f, GravityLie = 0.7f, JointRadius = 0.025f, MaxAngle = 12f, Inflate = 0.045f, FloorBand = 0.05f, HipR = 0.15f, Inertia = 0.8f, LowHang = 1f },
+            // his tail (fused into the body, shortened to a quarter by blenderforge/tail_shrink.py; the part below 0.85 m on chain 30, spring_rig.py): rigid on the pelvis it stood up
+            // over his back as a loop at the end of Defeat_Slump. Stiff so it moves as it did standing; LieGravity (judged on the chain's
+            // root-to-tip direction) lays it down once he lies face down
+            ["augustin:tail"] = new SpringRig { Stiffness = 8f, Drag = 0.7f, Gravity = 0f, LieGravity = 16f, JointRadius = 0.04f, MaxAngle = 0f, Inertia = 0.3f },
             // Ashmira (parts build): cape on sb_20..24 (accessory_attach.py); no tail (2026-12-05: her portrait shows none, three real-build tail rounds failed)
             // CalfR: her calf came through the hem in Hit_Chest (4.9 cm, run 48713050888); cape_sim.mjs: 0 at 0.14, and the swing limit changes nothing
             // her own moves (RisingCut, Pyre, run 48791632652): the back leg came through, up to 38 cm. At 12 degrees the swing limit held the cape in the leg's way

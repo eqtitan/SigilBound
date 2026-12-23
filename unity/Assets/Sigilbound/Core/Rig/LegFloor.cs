@@ -12,7 +12,7 @@ namespace Sigilbound.Core
 {
     public static class LegFloor
     {
-        public static readonly HashSet<string> On = new HashSet<string> { "ashmira", "ambrose", "ansel", "bastian", "dorian", "clemence" };
+        public static readonly HashSet<string> On = new HashSet<string> { "ashmira", "ambrose", "ansel", "bastian", "dorian", "clemence", "augustin" };
         public static bool InScope(string clip) => clip != null && (clip.StartsWith("Hit_", StringComparison.Ordinal) || clip.StartsWith("Death", StringComparison.Ordinal) || clip.StartsWith("Defeat", StringComparison.Ordinal));
 
         // A hero may take hits and die in clips of its own (Sig_<hero>_...), which only its style knows.

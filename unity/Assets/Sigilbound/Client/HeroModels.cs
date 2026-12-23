@@ -1040,14 +1040,17 @@ namespace Sigilbound.Client
         // fixed grey, so near-black cloth came out about four times as bright in sunlight whatever it was painted: Ambrose's charcoal coat read
         // pale blue grey and Ysolde's oxblood leather pink, neither as on the card. Only cloth marked in the model takes less (mesh colour
         // green 0, blenderforge/dark_cloth.py); skin, metal and straps are lifted as before.
-        internal static readonly Dictionary<string, float> ClothLiftOf = new Dictionary<string, float> { ["ambrose"] = 0.15f, ["bastian"] = 0.15f, ["ysolde"] = 0.15f, ["ansel"] = 0.15f };
+        // Augustin (2026-12-23): only his cape is marked (cape_calm.py --cloth); at 1 its crimson read salmon red in full sun (lightness 0.44-0.55,
+        // build 51337300844) against 0.34 on his card. 0.35 keeps it deep crimson in sun and his folds in shade (dark_cloth.py game(), L487).
+        internal static readonly Dictionary<string, float> ClothLiftOf = new Dictionary<string, float> { ["ambrose"] = 0.15f, ["bastian"] = 0.15f, ["ysolde"] = 0.15f, ["ansel"] = 0.15f, ["augustin"] = 0.35f };
         // Heroes whose cloth marked with the mesh colour's blue 0 is calm cloth (shader _CalmMark, L505): the edge lights keep only this share
         // where the surface turns edge-on. Bastian's dark cape lying flat on his back after a defeat is edge-on to the camera all over, and
         // the rim and edge lights drew it pale lilac on High and Low. No UV rect holds only his cape, so the model marks it (dark_cloth.py --calm).
         // Vorgrim's leg and collar plates: large and flat, they filled with cream edge light when he knelt (build 51226471283). His share is 0, as his
         // tiles' CalmEdgeOf row needs, so the mark itself holds what is kept (blenderforge calm_mark.py: legs 0.12, collar 0.25, waist 0.3).
         // Ansel's long robe (robe_long_ansel.py marks its skirt): its flanks in Walk and the robe lying behind him in Defeat read pale pink (build 51167702775).
-        internal static readonly Dictionary<string, float> CalmMarkOf = new Dictionary<string, float> { ["bastian"] = 0.15f, ["clemence"] = 0.15f, ["vorgrim"] = 0f, ["ansel"] = 0.15f };
+        // Augustin's cape (cape_calm.py): marked like Bastian's, for the same edge light on cloth that lies flat.
+        internal static readonly Dictionary<string, float> CalmMarkOf = new Dictionary<string, float> { ["bastian"] = 0.15f, ["clemence"] = 0.15f, ["vorgrim"] = 0f, ["ansel"] = 0.15f, ["augustin"] = 0.15f };
         // Heroes who keep four bones a point on Low, where everyone else is moved by two (Quality.cs): a robe hung between the hips, both
         // thighs and an arm folds out of itself with two, and Ansel's hip showed a pale plate beside his hand (L525).
         internal static readonly HashSet<string> FourBonesOnLow = new HashSet<string> { "ansel" };

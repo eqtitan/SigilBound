@@ -71,6 +71,7 @@ namespace Sigilbound.Core
         readonly float[] _len;
         readonly SVec[] _cur, _prev, _head;
         readonly SQuat[] _rot;
+        SVec _lieSpan; float _lieSpanL;      // the first chain's rest span root to tip, anchor space (SpringRig.LieGravity)
         readonly bool[] _lie;                // chain root low enough that the hero is lying (SpringRig.LieHeight)
         readonly bool[] _flat;               // joint lying on the floor this step (SpringRig.FloorBand)
         readonly SQuat[] _arot;              // purely animated rotation (parents at their animated rest): the heading on the floor
@@ -117,6 +118,11 @@ namespace Sigilbound.Core
             _out = new SVec[n]; _need = new float[n]; _root = new int[n]; var mid = new SVec(0, 0, 0); int roots = 0;
             for (int i = 0; i < n; i++) { _root[i] = parent[i] < 0 ? i : _root[parent[i]]; if (parent[i] < 0) { mid += lpos[i]; roots++; } }
             for (int i = 0; i < n; i++) { var d = lpos[_root[i]] - mid * (1f / Math.Max(1, roots)); _out[i] = d.Length > 1e-4f ? d.Normalized : new SVec(0, 0, 0); }
+            {   // the first chain's rest span, root to tip, in its anchor's space (SpringRig.LieGravity)
+                var rr = new SQuat[n]; _lieSpan = new SVec(0, 0, 0);
+                for (int i = 0; i < n; i++) { rr[i] = parent[i] < 0 ? lrot[i] : rr[parent[i]] * lrot[i]; if (_root[i] == 0) _lieSpan += rr[i].Normalized.Rotate(axis[i]); }
+                _lieSpanL = Math.Max(1e-5f, _lieSpan.Length);
+            }
             if (Rig.FloorRoll > 0f)
             {
                 _side = new SVec[n]; var brot = new SQuat[n];
@@ -387,7 +393,7 @@ namespace Sigilbound.Core
             return StepsTaken = steps;
         }
 
-        // The share of SpringRig.LieGravity for a chain whose first bone's animated direction has this height (sine of its elevation).
+        // The share of SpringRig.LieGravity for a chain whose animated root-to-tip direction has this height (sine of its elevation).
         static readonly float LieSin = (float)Math.Sin(SpringRig.LieGravityFull * Math.PI / 180.0);
         public static float LieGravityShare(float sinElevation)
         {
@@ -449,10 +455,10 @@ namespace Sigilbound.Core
             if (_layN != null && !_haveBack) ReadBack(anchorRot);   // every path, Low quality (kinematic) too: its fold needs the back (L367)
             if (Rig.Under > 0f && band > 0f && !kinematic) _under = UnderBody(anchorRot, anchorPos);
             else _under = false;
-            float sag = 0f;                      // SpringRig.LieGravity: how far the stiffness gives way to it, 0 unless the chain's base points up
+            float sag = 0f;                      // SpringRig.LieGravity: how far the stiffness gives way to it, 0 unless the chain points up
             if (Rig.LieGravity > 0f && _parent.Length > 0)
             {
-                float up = LieGravityShare((anchorRot[_anchor[0]] * _lrot[0]).Normalized.Rotate(_axis[0]).Y / _len[0]);
+                float up = LieGravityShare(anchorRot[_anchor[0]].Normalized.Rotate(_lieSpan).Y / _lieSpanL);
                 if (up > 0f) { grav += Rig.LieGravity * up * dt; sag = Rig.LieGravity * up / Math.Max(1e-3f, Rig.Stiffness); }
             }
             if (Rig.LowHang > 0f && kinematic) sag += Rig.LowHang * Rig.Gravity * gf / Math.Max(1e-3f, Rig.Stiffness);   // a chain on Low hangs where it would come to rest (L474)
