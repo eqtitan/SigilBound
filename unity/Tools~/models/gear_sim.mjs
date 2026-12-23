@@ -9,7 +9,7 @@
 //   node gear_sim.mjs HERO [options]
 //     --glb FILE        a candidate GLB instead of heroes_hd/SB_Hero_<HERO>_HD.glb
 //     --clips A,B,..    clips to play (default: idle, run, the first strike, hit, Death01, victory = the hero's clipcheck.txt set)
-//     --views a,b       cameras (default back,battle_l,front): front back side_l side_r battle_l battle_r (el 33, az +-70) q_bl q_br
+//     --views a,b       cameras (default back,battle_l,front): front back side_l side_r battle_l battle_r (el 33, az +-70) q_bl q_br low_f low_l low_r (el 2: grazing the floor, lower than any game camera; the views are orthographic, so below 0 looks up from under the floor)
 //     --out DIR         output folder (default gear_out/HERO)
 //     --size N          cell size in px (default 260)
 //     --no-spring       sb_ chains held at their animated rest (the "before" of a chain change, or a hero without chains)
@@ -702,7 +702,8 @@ function skinAll(h, world) {
 }
 
 // ---------- rendering: fixed camera per view, back faces culled like the hero shader (L035), floor drawn (L043) ----------
-export const VIEWS = { front: [0, 8], back: [180, 8], side_l: [90, 5], side_r: [-90, 5], battle_l: [70, 33], battle_r: [-70, 33], q_bl: [145, 12], q_br: [-145, 12], top: [180, 70], top_s: [90, 70], top_f: [0, 70], tour: [-55, 33] };   // tour = the real build's clip-tour camera (ShotsMode clip tour, front side, el 33)
+const SOLID_FLOOR = process.env.SB_SOLID_FLOOR === "1";
+export const VIEWS = { front: [0, 8], back: [180, 8], side_l: [90, 5], side_r: [-90, 5], battle_l: [70, 33], battle_r: [-70, 33], q_bl: [145, 12], q_br: [-145, 12], top: [180, 70], top_s: [90, 70], top_f: [0, 70], tour: [-55, 33], low_f: [0, 2], low_l: [60, 2], low_r: [-60, 2] };   // tour = the real build's clip-tour camera (ShotsMode clip tour, front side, el 33)
 function camera(view, S, ctr, rad) {
   const [azd, eld] = VIEWS[view]; const az = azd * Math.PI / 180, el = eld * Math.PI / 180;
   const fwd = [-Math.sin(az) * Math.cos(el), -Math.sin(el), -Math.cos(az) * Math.cos(el)], right = [Math.cos(az), 0, -Math.sin(az)];
@@ -732,6 +733,7 @@ function render(h, P, alb, cam, offX = 0) {
     for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
       const px = x + 0.5, py = y + 0.5, l1 = ((by - cy) * (px - cx) + (cx - bx) * (py - cy)) / den, l2 = ((cy - ay) * (px - cx) + (ax - cx) * (py - cy)) / den, l3 = 1 - l1 - l2;
       if (l1 < 0 || l2 < 0 || l3 < 0) continue;
+      if (SOLID_FLOOR && l1 * P[A * 3 + 1] + l2 * P[B * 3 + 1] + l3 * P[C * 3 + 1] < 0) continue;   // SB_SOLID_FLOOR=1: the arena ground is opaque, so what sinks below it is hidden, as in the game
       const z = l1 * az + l2 * bz + l3 * cz, o = y * S + x; if (z >= zb[o]) continue; zb[o] = z;
       let r = 175, g = 175, b = 175;
       if (alb && h.onTex[A]) {

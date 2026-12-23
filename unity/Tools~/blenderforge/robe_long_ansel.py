@@ -317,6 +317,7 @@ drop = inV[F].all(1)
 F2 = F[~drop]
 keepv = np.zeros(nv0, bool); keepv[F2.ravel()] = True
 hid = keepv & legb & ~red & ~gold & (V[:, 1] > a.keep_feet + 0.06)   # trouser left above the cut: crimson like the robe's inside
+UV_trouser = UV.copy()   # the legs' own paint, for the rounded cut ends below
 UV = UV.copy(); UV[hid] = uv_red(0.5, 0.3); print(f"[robe] {hid.sum()} kept trouser points take the robe's crimson")
 if a.tuck > 0: UV[tucked & ~stole_keep] = uv_red(0.5, 0.05)   # the folded hem: crimson, no torn gold trim
 if a.tuck > 0 and COL.shape[1] > 3: COL[tucked, 3] = 1.0   # hidden in the fold: no face soft-shade fade left outside the face rect (SoftShadeTests)
@@ -348,10 +349,23 @@ for st in list(nxt):
         seen.add(w_); wa, vb, va = nxt[w_]; loop.append((vb, va)); w_ = wa
     if len(loop) < 3 or w_ != st: continue
     vs = [vb for vb, _ in loop]; c = V[vs].mean(0)
-    jj4, ww4 = J[vs[0]], W[vs[0]]; d = np.cross(V[vs[1]] - V[vs[0]], V[vs[2]] - V[vs[0]])
-    NV.append(c); NN.append(d / max(np.linalg.norm(d), 1e-9)); NUV.append(uv_red(0.5, 0.3)); NJ.append(list(jj4)); NW.append(list(ww4)); NC.append(COL[vs[0]])
+    jj4, ww4 = J[vs[0]], W[vs[0]]
+    # a rounded end in the leg's own trouser paint (the loop's texels), not a flat crimson fan: in a kneel the cut thigh
+    # end sits near the floor under the hem and a flat, jagged cap read as a pointed shape (build 4 review)
+    r_ = float(np.mean(np.linalg.norm((V[vs] - c)[:, [0, 2]], axis=1)))
+    tl_ = tex(UV_trouser[vs]).sum(1); uvc = UV_trouser[vs][int(np.argsort(tl_)[len(vs) // 4])]   # a dark trouser texel of the loop
+    print(f"[robe] cut end at y {c[1]:.3f}: trouser paint {tex(uvc[None])[0].astype(int)}")
+    down = np.array([0.0, 1.0, 0.0])
+    ring = {}
+    for vb, _ in loop:
+        p = c + 0.6 * (V[vb] - c) - down * 0.35 * r_; nrm = p - (c + down * 0.3 * r_)
+        NV.append(p); NN.append(nrm / max(np.linalg.norm(nrm), 1e-9)); NUV.append(uvc); NJ.append(list(J[vb])); NW.append(list(W[vb])); NC.append(COL[vb])
+        ring[weld[vb]] = nv0 + len(NV) - 1
+    NV.append(c - down * 0.55 * r_); NN.append(-down); NUV.append(uvc); NJ.append(list(jj4)); NW.append(list(ww4)); NC.append(COL[vs[0]])
     ci = nv0 + len(NV) - 1
-    for vb, va in loop: CF.append([vb, va, ci])
+    for vb, va in loop:
+        rb, ra = ring[weld[vb]], ring[weld[va]]
+        CF.append([vb, va, ra]); CF.append([vb, ra, rb]); CF.append([rb, ra, ci])
     ncap += 1
 NV = np.array(NV); NN = np.array(NN); NUV = np.array(NUV); NJ = np.array(NJ); NW = np.array(NW); NC = np.array(NC)
 if CF: NF = np.vstack([NF, np.array(CF)])

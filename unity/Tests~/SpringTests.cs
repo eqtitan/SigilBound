@@ -143,6 +143,7 @@ static class SpringTests
             check(Math.Abs(stiff.Tail(3).Y - 3f) < 1e-4f && gap < 0.03f && hung.StepsTaken == 0,
                   $"spring: on Low a LowHang chain hangs where the moving one comes to rest (worst gap {gap * 100:0.0} cm), others keep their stored shape");
             check(SpringRigs.Of("dorian", ChainKind.Chain).LowHang > 0f, "spring: Dorian's anchor chain hangs on Low too");
+            check(SpringRigs.Of("ansel", ChainKind.Skirt).LowHang > 0f, "spring: Ansel's floor-length robe hangs on Low too, so the kneel doesn't stand it out level over his shins (L515)");
         }
         // 4c. ...and a floor chain (FloorGrip, no FloorBand) whose hand lies on the floor lies along it on Low (L506): hung straight down, the
         //     floor pushed every link back up and Bastian's chain stood in a column under the ball (build 51145124346 Low hang shots)
