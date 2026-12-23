@@ -10,7 +10,7 @@ import sys, os, math, numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import body_template as bt, armour_kit as k; from armour_kit import *; from clemence_blockout import rays, spin, aim, twist; from PIL import Image; g = bt.g
 BODY = dict(height=.93, head=1.20, shoulders=1.34, chest_w=1.36, chest_d=1.40, waist_w=1.40, waist_d=1.55, hips_w=1.25, hips_d=1.3, arm=.98, arm_w=1.42, hand=1.32, leg=.78, thigh_w=1.28, calf_w=1.3, foot=1.25, neck=.55, neck_w=1.35, jaw=4, cheeks=5, nose=13, nose_w=13, brow=-4)
 MATERIAL.clear(); MATERIAL.update(steel=((128, 122, 114), .85, .56), edge=((168, 158, 142), .88, .62), dark=((62, 55, 50), .75, .48), tunic=((146, 108, 62), 0, .24), tunic_d=((88, 60, 34), 0, .18), leather=((92, 54, 30), 0, .36), leather_d=((54, 32, 20), 0, .30),
-    trouser=((50, 40, 32), 0, .16), wood=((104, 70, 40), 0, .30), wood_d=((58, 36, 21), 0, .24), wood_l=((150, 112, 72), 0, .30), gold=((206, 148, 58), .9, .62), hair=((184, 116, 50), 0, .28), hair_d=((112, 62, 26), 0, .22), hair_l=((232, 172, 92), 0, .32), glow=((255, 206, 110), 0, .5), glow_c=((255, 246, 205), 0, .5), cloth=((40, 31, 25), 0, .16))
+    trouser=((50, 40, 32), 0, .16), wood=((104, 70, 40), 0, .30), wood_d=((58, 36, 21), 0, .24), wood_l=((150, 112, 72), 0, .30), gold=((206, 148, 58), .9, .62), hair=((184, 116, 50), 0, .28), hair_d=((112, 62, 26), 0, .22), hair_l=((232, 172, 92), 0, .32), glow=((255, 190, 84), 0, .5), glow_c=((255, 240, 180), 0, .5), cloth=((40, 31, 25), 0, .16))
 k.ORDER[:] = list(MATERIAL); ORDER = k.ORDER; MAT_ID = 13
 rng = np.random.default_rng(3); _n = {}
 def fbm(x, y, seed=0):
@@ -81,7 +81,7 @@ def plates(s):
     def paint(t): d = np.minimum(np.minimum(t["l"], t["r"]), np.minimum(t["t"], t["b"])); x, y = (t["u"] - .5) * .064, (t["v"] - .5) * .076; ton = (np.abs(y) < .0045) * (x > -.022); return band(d, .0095, .0034, .002) + .0026 * ton, dict(leather=1, leather_d=.6, edge=np.maximum(trim(d, .0095), ton))
     add("strap_buckle", S, 3, 3, spine, paint, inside=bc - bn * .1, lips="tblr", th=.007, lip="steel", dens=1.8)
     # ================= the coat under the belt: two flaps in front, a skirt round the back, dark cloth between
-    def drape(P): y = np.clip((belt_y - .02 - P[:, 1]) / .26, 0, 1); l = np.clip(.5 + P[:, 0] / .16, 0, 1); q = .75 * y ** .8; return {"pelvis": 1 - q + 1e-6, "thigh_l": q * l, "thigh_r": q * (1 - l)}
+    def drape(P): y = np.clip((belt_y - .02 - P[:, 1]) / .20, 0, 1); l = sm(-.055, .055, P[:, 0]); q = .94 * y ** .75; return {"pelvis": 1 - q + 1e-6, "thigh_l": q * l, "thigh_r": q * (1 - l)}
     hem = X["calf_l"][1] + .045
     def S(u, v): T = th(u, 11, 180) - 3 * v * (1 - u); y = belt_y - .012 + (hem + .015 * np.cos(np.radians(T * 4)) - belt_y + .012) * v; return tors.at(T, y, hipR(T) + .004 + (.052 + .016 * bump(T, 60, 40)) * v ** 1.1 + .007 * np.sin(np.radians(T * 8)) * v ** 1.5)
     def paint(t): H, d = cloth(t["P"]); e = np.minimum(t["b"], t["l"]); w = .016; T = th(t["u"], 11, 180); return H + band(e, w, .0024) + groove(e - w - .001, .0014, .0012) + .0014 * np.sin(np.radians(T * 8)) * sm(.1, .6, t["v"]), dict(tunic=1, tunic_d=np.clip(d * .8 + .35 + .35 * sm(.5, 0, t["v"]) - .3 * trim(e, w), 0, .95))
@@ -101,13 +101,13 @@ def plates(s):
         T = np.abs(((-180 + 360 * t["u"]) - 90 + 180) % 360 - 180); a = (T - 24) * .00105; d = np.minimum(t["t"], t["b"]); lace = (np.abs((t["v"] * 6) % 1 - .5) < .22) * (T < 34); st_ = 1 - sm(0, .0008, a); return band(d, .010, .0026) * (a > 0) + .0022 * sm(0, .002, a) + groove(d - .0115, .0014, .0012) + .0024 * lace + .0005 * fbm(t["l"] * 60, t["t"] * 60, 9), dict(steel=1, dark=np.clip(.35 + .5 * fbm(t["l"] * 22, t["t"] * 22, 10), 0, .6), edge=np.maximum(trim(d, .010), bump(a, .002, .002)), leather_d=st_, leather=lace)
     add("bracer", S, 15, [0, .2, .6, 1], "lowerarm_l", paint, inside=mz, lips="tb", th=.007, lip="steel", mirror=True)
     # ================= shoulders: a tall plate with a raised neck edge, two lames under it
-    ax = np.array([.66, .75, 0]); ax /= np.linalg.norm(ax); sd = np.array([ax[1], -ax[0], 0]); c0 = j + [-.020, -.030, .004]
+    ax = np.array([.66, .75, 0]); ax /= np.linalg.norm(ax); sd = np.array([ax[1], -ax[0], 0]); c0 = j + [-.036, -.040, .004]
     def shoulder(R, a0, a1, half, flare, neck):                  # a0..a1: degrees from the neck side over to the arm; half: how far round front and back
         def S(u, v): la = np.radians(-half + 2 * half * u) * (1 - .10 * v); lo = np.radians(a0 + (a1 - a0) * v + 9 * (np.abs(2 * u - 1) ** 2) * (1 - v) * (1 if neck else 0)); r = R + flare * v ** 2 + neck * (1 - sm(0, .22, v)) * (1 - .55 * np.abs(2 * u - 1) ** 2); return c0 + r[..., None] * (np.cos(la)[..., None] * (np.cos(lo)[..., None] * ax + np.sin(lo)[..., None] * sd) + np.sin(la)[..., None] * F * 1.02)
         return S
     def paint(t): d = np.minimum(np.minimum(t["b"], t["t"]), np.minimum(t["l"], t["r"])); w = .013; m = np.clip(.30 + .6 * fbm(t["l"] * 16, t["t"] * 16, 11) + .3 * fbm(t["l"] * 60, t["t"] * 8, 12), 0, .7); return band(d, w, .0034, .0024) + groove(d - w - .0016, .002, .0018) + .0005 * fbm(t["l"] * 70, t["t"] * 70, 13), dict(steel=1, dark=m * sm(w, w + .004, d), edge=trim(d, w))
-    add("pauldron", shoulder(.176, -62, 26, 70, .010, .026), [0, .06, .15, .26, .38, .5, .62, .74, .85, .94, 1], [0, .08, .18, .34, .52, .70, .86, 1], {"clavicle_l": .75, "upperarm_l": .25}, paint, inside=c0, lips="tblr", th=.010, lip="edge", lining="cloth", mirror=True)
-    add("lame1", shoulder(.166, 14, 62, 66, .012, 0), [0, .08, .22, .36, .5, .64, .78, .92, 1], [0, .35, .7, 1], {"clavicle_l": .35, "upperarm_l": .65}, paint, inside=c0, lips="blr", th=.009, lip="edge", lining="cloth", mirror=True)
+    add("pauldron", shoulder(.192, -66, 27, 68, .012, .030), [0, .06, .15, .26, .38, .5, .62, .74, .85, .94, 1], [0, .08, .18, .34, .52, .70, .86, 1], {"clavicle_l": .75, "upperarm_l": .25}, paint, inside=c0, lips="tblr", th=.010, lip="edge", lining="cloth", mirror=True)
+    add("lame1", shoulder(.184, 16, 60, 63, .014, 0), [0, .08, .22, .36, .5, .64, .78, .92, 1], [0, .35, .7, 1], {"clavicle_l": .35, "upperarm_l": .65}, paint, inside=c0, lips="blr", th=.009, lip="edge", lining="cloth", mirror=True)
     # ================= legs: wide trousers into boots
     t0, kn, an = X["thigh_l"], X["calf_l"], X["foot_l"]; Lt = t0[1] - kn[1]; Lc = kn[1] - an[1]; fl = s.V[:, 1].min(); lx = lambda P: np.stack([np.full(P.shape[:-1], kn[0]), P[..., 1], np.full(P.shape[:-1], kn[2])], -1)
     lf = Field(rays, s.V, s.region("thigh", "calf", "foot"), t0, (0, -1, 0), F, (1, 0, 0), .05, t0[1] - an[1], nt=34, na=40, far=.16, st=2.2, sa=2.6)
@@ -127,7 +127,7 @@ def plates(s):
 
 def head(s, add):
     """helm, beard and lantern; all on the head but the beard's end"""
-    X = s.X; F = np.array([0, 0, 1.]); hv = s.V[s.dom == "Head"]; top = hv[:, 1].max(); eye = s.b.parts[1]["V"]; ey = eye[:, 1].mean(); ez = eye[:, 2].max(); hw = np.abs(hv[(hv[:, 1] > ey + .02)][:, 0]).max(); zf, zb = hv[hv[:, 1] > ey + .05][:, 2].max(), hv[:, 2].min(); cz = (zf + zb) / 2; ry0 = hw + .020; rz = (zf - zb) / 2 + .020; by = ey + .030; H = top + .022 - by; s.face = dict(ey=ey, ez=ez, by=by, cz=cz)
+    X = s.X; F = np.array([0, 0, 1.]); hv = s.V[s.dom == "Head"]; top = hv[:, 1].max(); eye = s.b.parts[1]["V"]; ey = eye[:, 1].mean(); ez = eye[:, 2].max(); hw = np.abs(hv[(hv[:, 1] > ey + .02)][:, 0]).max(); zf, zb = hv[hv[:, 1] > ey + .05][:, 2].max(), hv[:, 2].min(); cz = (zf + zb) / 2; ry0 = hw + .020; rz = (zf - zb) / 2 + .020; by = ey + .042; H = top + .022 - by; s.face = dict(ey=ey, ez=ez, by=by, cz=cz)
     def ring(T, y, o=0.):                                       # the helm's outline at height y; T degrees from the front
         T = np.radians(T); q = np.clip((y - by) / H, 0, 1); f = np.sqrt(np.clip(1 - q ** 2.3, 0, 1)); return np.stack([np.sin(T) * (ry0 * f + o), y, cz + np.cos(T) * (rz * f + o)], -1)
     mid = lambda P: np.array([0, ey, cz]) + 0 * P; wear = lambda t, a, b: np.clip(.35 + .5 * fbm(t["l"] * 18, t["t"] * 18, a) + .3 * fbm(t["l"] * 70, t["t"] * 9, b), 0, .75)
@@ -135,50 +135,50 @@ def head(s, add):
     def paint(t): return .0005 * fbm(t["P"][..., 0] * 70, t["P"][..., 1] * 70, 21) + .0004 * fbm(t["l"] * 30, t["t"] * 30, 22), dict(steel=1, dark=np.clip(wear(t, 23, 24) + .15, 0, .85))
     add("helm", S, 13, [0, .15, .30, .45, .60, .74, .87, 1], "Head", paint, inside=mid, mid=True)
     def rivets(l, y, step, r, h=.003): return studs(l, y, step, r, h)
-    def S(u, v): T = 180 * u; return ring(T, by + 0 * T, .010 + .003 * np.sin(np.pi * v)) + np.stack([0 * T, .024 - .050 * v - .010 * bump(T, 0, 30) * v, 0 * T], -1)
+    def S(u, v): T = 180 * u; return ring(T, by + 0 * T, .010 + .003 * np.sin(np.pi * v)) + np.stack([0 * T, .024 - .046 * v - .004 * bump(T, 0, 30) * v, 0 * T], -1)
     def paint(t): d = np.minimum(t["t"], t["b"]); r = rivets(t["l"], t["t"] - .025, .058, .0062); return band(d, .007, .002) + r, dict(steel=1, dark=wear(t, 25, 26) * (1 - trim(d, .006)) * .8, edge=np.maximum(trim(d, .0065), r > .0004))
     add("brow_band", S, 13, 2, "Head", paint, inside=mid, lips="tb", th=.010, lip="edge", mid=True)
     nose = s.nose                                                # the bar over the crown, down to the nose
-    A = np.radians(np.linspace(-6, 172, 40)); arc = np.stack([0 * A, by + H * np.clip(np.sin(A), -1, 1) ** 1. , cz + rz * np.cos(A)], -1); arc[:, 1] = by + (H + .001) * np.sin(np.clip(A, 0, np.pi)); q = np.clip((arc[:, 1] - by) / H, 0, 1); arc[:, 2] = cz + np.sign(np.cos(A)) * rz * np.sqrt(np.clip(1 - q ** 2.3, 0, 1)); fr = np.array([[0, ey - .010, cz + rz + .008], [0, ey + .008, cz + rz + .007], [0, by - .004, cz + rz + .006]]); arc = np.concatenate([fr, arc[2:]]); c_ = np.array([0, by, cz]); o = arc - c_; o[:, 0] = 0; o /= np.linalg.norm(o, axis=1, keepdims=True); o[:3] = F; arc = arc + o * .015; Ls = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(arc, axis=0), axis=1))]); Ls /= Ls[-1]; arc = gaussian_filter(np.stack([np.interp(np.linspace(0, 1, 120), Ls, arc[:, i]) for i in range(3)], 1), (1.5, 0), mode="nearest"); oi = gaussian_filter(np.stack([np.interp(np.linspace(0, 1, 120), Ls, o[:, i]) for i in range(3)], 1), (2, 0), mode="nearest"); kk = np.linspace(0, 1, 120)
+    A = np.radians(np.linspace(-6, 172, 40)); arc = np.stack([0 * A, by + H * np.clip(np.sin(A), -1, 1) ** 1. , cz + rz * np.cos(A)], -1); arc[:, 1] = by + (H + .001) * np.sin(np.clip(A, 0, np.pi)); q = np.clip((arc[:, 1] - by) / H, 0, 1); arc[:, 2] = cz + np.sign(np.cos(A)) * rz * np.sqrt(np.clip(1 - q ** 2.3, 0, 1)); fr = np.array([[0, ey - .010, cz + rz + .008], [0, ey + .008, cz + rz + .007], [0, by - .010, cz + rz + .006]]); arc = np.concatenate([fr, arc[2:]]); c_ = np.array([0, by, cz]); o = arc - c_; o[:, 0] = 0; o /= np.linalg.norm(o, axis=1, keepdims=True); o[:3] = F; arc = arc + o * .015; Ls = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(arc, axis=0), axis=1))]); Ls /= Ls[-1]; arc = gaussian_filter(np.stack([np.interp(np.linspace(0, 1, 120), Ls, arc[:, i]) for i in range(3)], 1), (1.5, 0), mode="nearest"); oi = gaussian_filter(np.stack([np.interp(np.linspace(0, 1, 120), Ls, o[:, i]) for i in range(3)], 1), (2, 0), mode="nearest"); kk = np.linspace(0, 1, 120)
     def S(u, v): p = np.stack([np.interp(v, kk, arc[:, i]) for i in range(3)], -1); n = np.stack([np.interp(v, kk, oi[:, i]) for i in range(3)], -1); w = np.interp(v, [0, .05, .16, 1], [.0145, .0165, .0215, .0215]); a = u * 2 - 1; p[..., 0] += a * w; return p - n * (.005 * a * a)[..., None]
     def paint(t): d = np.minimum(np.minimum(t["l"], t["r"]), t["t"]); r = rivets(t["t"] - .012, (t["u"] - .5) * .043, .052, .0062); return band(d, .006, .0018) + r, dict(steel=1, dark=wear(t, 27, 28) * .8 * (1 - trim(d, .005)), edge=np.maximum(trim(d, .0055), r > .0004))
     add("helm_bar", S, 3, [0, .06, .13, .20, .30, .42, .54, .66, .78, .9, 1], "Head", paint, inside=mid, lips="tlr", th=.012, lip="edge")
     # cheek guards: from the band down beside the beard, the front edge stepped back for the eye
-    fe = lambda v: np.interp(v, [0, .30, .42, .75, 1], [47, 45, 34, 34, 42]); be = lambda v: np.interp(v, [0, .5, 1], [122, 116, 92]); cl = by - .165
+    fe = lambda v: np.interp(v, [0, .30, .42, .75, 1], [47, 45, 34, 34, 42]); be = lambda v: np.interp(v, [0, .5, 1], [132, 124, 96]); cl = by - .165
     def S(u, v): T = fe(v) + (be(v) - fe(v)) * u; y = by - .012 + (cl - by + .012) * v; return ring(T, by + 0 * T, .008 + .026 * v ** 1.2) + np.stack([0 * T, y - by, .012 * v], -1)
     def paint(t): d = np.minimum(np.minimum(t["l"], t["r"]), t["b"]); return band(d, .0085, .0028) + groove(d - .010, .0014, .0012) + .0004 * fbm(t["l"] * 70, t["t"] * 70, 29), dict(steel=1, dark=wear(t, 30, 31) * (1 - trim(d, .008)), edge=trim(d, .008))
     add("cheek_guard", S, [0, .15, .4, .7, 1], [0, .15, .30, .42, .58, .75, 1], "Head", paint, inside=mid, lips="lrb", th=.008, lip="edge", lining="cloth", mirror=True)
-    def S(u, v): T = 112 + 68 * u; y = by - .012 - .105 * v; return ring(T, by + 0 * T, .006 + .034 * v ** 1.4) + np.stack([0 * T, y - by, 0 * T], -1)
+    def S(u, v): T = 108 + 72 * u; y = by - .012 - .105 * v; return ring(T, by + 0 * T, .006 + .034 * v ** 1.4) + np.stack([0 * T, y - by, 0 * T], -1)
     def paint(t): d = t["b"]; return band(d, .0085, .0028) + groove(np.abs(t["t"] - .052), .002, .0018), dict(steel=1, dark=wear(t, 32, 33) * (1 - trim(d, .008)), edge=trim(d, .008))
     add("neck_guard", S, 6, [0, .5, 1], "Head", paint, inside=mid, lips="b", th=.008, lip="edge", lining="cloth", mid=True)
     # ================= beard: one full body, long locks on it, a moustache over the lantern's roof
-    ny = nose[1]; bt_ = ny - .012; end = X["neck_01"][1] - .185; s.beard = (bt_, end); strand = lambda t, sd, n=26: .0017 * np.sin((t["u"] * n * .8 + 1.3 * fbm(t["u"] * 7, t["v"] * 4, sd)) * 2 * np.pi) + .0011 * np.sin((t["u"] * n * 2.3 + 1.6 * fbm(t["u"] * 11, t["v"] * 5, sd + 1)) * 2 * np.pi) + .0008 * fbm(t["u"] * n * 3, t["v"] * 4, sd + 2)
+    ny = nose[1]; bt_ = ny - .020; end = X["neck_01"][1] - .185; s.beard = (bt_, end); strand = lambda t, sd, n=26: .0017 * np.sin((t["u"] * n * .8 + .6 * fbm(t["u"] * 5, t["v"] * 2.5, sd)) * 2 * np.pi) + .0011 * np.sin((t["u"] * n * 2.3 + .8 * fbm(t["u"] * 8, t["v"] * 3, sd + 1)) * 2 * np.pi) + .0008 * fbm(t["u"] * n * 3, t["v"] * 4, sd + 2)
     def hairp(sd, n): 
-        def paint(t): h = strand(t, sd, n); q = np.clip(h / .0030, -1, 1); return h, dict(hair=1, hair_d=np.clip(.35 - .55 * q + .35 * sm(.65, 1, t["v"]), 0, .9), hair_l=np.clip(.55 * q - .05, 0, .6) * (1 - .6 * sm(.6, 1, t["v"])))
+        def paint(t): h = strand(t, sd, n); q = np.clip(h / .0030, -1, 1); return h, dict(hair=1, hair_d=np.clip(.22 - .34 * q + .40 * sm(.60, 1, t["v"]), 0, .8), hair_l=np.clip(.34 * q + .04, 0, .5) * (1 - .6 * sm(.6, 1, t["v"])))
         return paint
     hold = lambda P: (lambda q: {"Head": 1 - .55 * q, "spine_03": .55 * q})(sm(ny - .10, end, P[:, 1])); fz = cz + rz
     def S(u, v): a = -1 + 2 * u; T = np.radians(a * 88); w = np.interp(v, [0, .2, .45, .7, .9, 1], [.100, .128, .146, .132, .086, .030]); dp = np.interp(v, [0, .2, .45, .7, .9, 1], [.085, .110, .124, .122, .108, .086]); y = bt_ + .022 * np.abs(a) ** 2 + (end - bt_ - .022 * np.abs(a) ** 2 + .045 * np.abs(a) ** 1.6) * v; P = np.stack([np.sin(T) * w, y, cz + .010 + np.cos(T) * dp + .012 * v], -1); q = np.hypot(P[..., 0], P[..., 2] + .005); lie = s.body(np.degrees(np.arctan2(P[..., 0], P[..., 2] + .005)), np.minimum(y, X["neck_01"][1] - .02)) + .022; f = np.maximum(1, lie / np.maximum(q, 1e-6)) ** sm(X["neck_01"][1] + .03, X["neck_01"][1] - .03, y); P[..., 0] *= 1 + (f - 1) * .35; P[..., 2] = (P[..., 2] + .005) * f - .005; return P          # it lies on his chest, not in it
-    add("beard", S, 17, [0, .12, .28, .45, .62, .78, .91, 1], hold, hairp(40, 30), inside=lambda P: np.stack([0 * P[..., 0], P[..., 1], np.full(P.shape[:-1], cz)], -1)); core = S
+    add("beard", S, 17, [0, .12, .28, .45, .62, .78, .91, 1], hold, hairp(40, 44), inside=lambda P: np.stack([0 * P[..., 0], P[..., 1], np.full(P.shape[:-1], cz)], -1)); core = S
     r2 = np.random.default_rng(8)
     for i, (a0, v0, v1, w) in enumerate(((-.92, .02, .80, .036), (-.72, .06, .92, .040), (-.50, .12, 1.0, .040), (-.27, .30, 1.08, .040), (-.03, .45, 1.16, .038), (.22, .34, 1.09, .040), (.46, .14, 1.02, .040), (.70, .05, .90, .040), (.91, .02, .82, .036))):
         def S(u, v, a0=a0, v0=v0, v1=v1, w=w, ph=r2.uniform(0, 6)):
             q = v0 + (v1 - v0) * v; aa = a0 * (1 - .10 * v) + .05 * np.sin(4.5 * v + ph) * v; c = core((aa + 1) / 2, np.minimum(q, 1)); c = c + np.stack([0 * q, -np.maximum(q - 1, 0) * .24, 0 * q], -1); T = np.radians(aa * 88); n = np.stack([np.sin(T), 0 * T, np.cos(T)], -1); sx = np.stack([np.cos(T), 0 * T, -np.sin(T)], -1); b = u * 2 - 1; ww = w * np.interp(v, [0, .2, .6, .9, 1], [.35, .9, 1, .5, .05]); return c + n * (.004 + .015 * np.sin(np.pi * np.clip(v * .95 + .05, 0, 1)) * (1 - b * b) - .008 * b * b)[..., None] + sx * (b * ww)[..., None]
-        add(f"lock{i}", S, [0, .3, .7, 1], [0, .25, .5, .75, .92, 1], hold, hairp(42 + 2 * i, 8), inside=lambda P: np.stack([0 * P[..., 0], P[..., 1], np.full(P.shape[:-1], cz)], -1))
-    def S(u, v): x = .004 + .088 * v; y0 = ny - .010 + .008 * np.sin(np.pi * np.clip(v * 1.4, 0, 1)) - .050 * v ** 1.8; w = np.interp(v, [0, .25, .6, .9, 1], [.012, .019, .017, .008, .002]); b = 1 - 2 * u; return np.stack([x, y0 + b * w, fz + .024 - .050 * v ** 1.7 + .012 * (1 - b * b) * np.interp(v, [0, .3, 1], [.8, 1, .3])], -1)
+        add(f"lock{i}", S, [0, .3, .7, 1], [0, .25, .5, .75, .92, 1], hold, hairp(42 + 2 * i, 10), inside=lambda P: np.stack([0 * P[..., 0], P[..., 1], np.full(P.shape[:-1], cz)], -1))
+    def S(u, v): x = .004 + .088 * v; y0 = ny - .021 + .008 * np.sin(np.pi * np.clip(v * 1.4, 0, 1)) - .050 * v ** 1.8; w = np.interp(v, [0, .25, .6, .9, 1], [.012, .019, .017, .008, .002]); b = 1 - 2 * u; return np.stack([x, y0 + b * w, fz + .024 - .050 * v ** 1.7 + .012 * (1 - b * b) * np.interp(v, [0, .3, 1], [.8, 1, .3])], -1)
     add("moustache", S, [0, .33, .67, 1], [0, .2, .45, .7, .9, 1], "Head", hairp(60, 7), inside=lambda P: P * [1, 1, 0] + [0, 0, cz], mirror=True)
-    def S(u, v): x = .010 + .048 * u; b = 1 - 2 * v; w = .0085 * np.interp(u, [0, .3, 1], [.8, 1, .35]); return np.stack([x, ey + .0215 + .006 * u - .012 * u * u + b * w, ez + .012 - .020 * u ** 2 + .006 * (1 - b * b)], -1)
+    def S(u, v): x = .010 + .048 * u; b = 1 - 2 * v; w = .0085 * np.interp(u, [0, .3, 1], [.8, 1, .35]); return np.stack([x, ey + .0190 + .007 * u - .010 * u * u + b * w, ez + .010 - .020 * u ** 2 + .006 * (1 - b * b)], -1)
     add("brow", S, 4, 3, "Head", lambda t: (lambda h: (h, dict(hair=1, hair_d=np.clip(.4 - h * 200, 0, .8))))(.0012 * np.sin((t["v"] * 4 + t["u"] * 9) * 6.28)), inside=lambda P: P - F, mirror=True)
     # his hair and a leather collar close the gap between helm and shirt
     def S(u, v): T = 58 + 122 * u; r = .094 + .030 * v; y = by - .050 + (X["neck_01"][1] + .010 - by + .050) * v; return np.stack([np.sin(np.radians(T)) * r * 1.08, y + 0 * T, cz - .012 + np.cos(np.radians(T)) * r * 1.05 - .018 * v], -1)
     add("nape", S, 9, [0, .35, .7, 1], ease(X["neck_01"][1] - .01, X["Head"][1] + .03, "spine_03", "Head"), hairp(64, 22), inside=lambda P: np.stack([0 * P[..., 0], P[..., 1], np.full(P.shape[:-1], cz)], -1), mid=True)
     # ================= the lantern on his jaw: roof, six panes, foot
-    Z = 1.34; y0 = ny - .038; lc = np.array([0, 0, float(max(core(np.array(.5), np.array(q))[2] for q in np.linspace(.1, .75, 8))) + .050]); s.lantern = (lc, y0); R = .047; hexr = lambda T: np.cos(np.pi / 6) / np.cos((np.radians(T) % (np.pi / 3)) - np.pi / 6)
+    Z = 1.34; y0 = ny - .038; lc = np.array([0, 0, float(max(core(np.array(.5), np.array(q))[2] for q in np.linspace(.1, .75, 8))) + .050]); s.lantern = (lc, y0); R = .047; hexr = lambda T: np.cos(np.pi / 6) / np.cos(((np.radians(T) + np.pi / 6) % (np.pi / 3)) - np.pi / 6)
     axl = lambda P: P * [0, 1, 0] + lc
-    def turned(name, prof, paint, nu=13, nv=None, hexa=True):
+    def turned(name, prof, paint, nu=np.r_[0, np.arange(6) / 6 + 1 / 12, 1], nv=None, hexa=True):
         vs, rr, yy = [np.array(q, float) for q in zip(*prof)]; S = lambda u, v: (lambda T, r: np.stack([lc[0] + r * Z * np.sin(np.radians(T)), y0 + np.interp(v, vs, yy) * Z, lc[2] + r * Z * np.cos(np.radians(T))], -1))(360 * u, np.interp(v, vs, rr) * (hexr(360 * u) if hexa else 1)); add(name, S, nu, vs, "Head", paint, inside=axl, dens=1.6)
     met = lambda a, b: (lambda t: (.0005 * fbm(t["l"] * 90, t["t"] * 90, a) + groove(np.minimum(t["b"], t["t"]) - .004, .0012, .001), dict(dark=1, steel=np.clip(.25 + .5 * fbm(t["l"] * 30, t["t"] * 30, b), 0, .7), edge=trim(t["b"], .003))))
     turned("lamp_roof", [(0, .002, .030), (.12, .013, .029), (.22, .015, .018), (.32, .024, .014), (.85, .060, -.014), (1, .058, -.022)], met(70, 71))
-    def paint(t): x = (t["u"] * 6) % 1; e = np.minimum(np.minimum(x, 1 - x) * R, np.minimum(t["t"], t["b"])); w = .0052; fr_ = trim(e, w); q = np.exp(-(((x - .5) / .42) ** 2 + ((t["v"] - .55) / .42) ** 2)); return .0035 * fr_, dict(glow=1, glow_c=np.clip(q * 1.1, 0, 1), dark=fr_, steel=.4 * fr_)
+    def paint(t): x = (t["u"] * 6 + .5) % 1; e = np.minimum(np.minimum(x, 1 - x) * R, np.minimum(t["t"], t["b"])); w = .0052; fr_ = trim(e, w); q = np.exp(-(((x - .5) / .42) ** 2 + ((t["v"] - .55) / .42) ** 2)); return .0035 * fr_, dict(glow=1, glow_c=np.clip(q * 1.1, 0, 1), dark=fr_, steel=.4 * fr_)
     turned("lamp_glass", [(0, R, -.020), (1, R * .93, -.108)], paint)
     turned("lamp_foot", [(0, .050, -.106), (.45, .053, -.112), (.8, .049, -.122), (1, .002, -.126)], met(72, 73))
 
@@ -216,9 +216,10 @@ def hands(s, add):
     ringp = np.concatenate([Q, Q[:1]]); ku = np.linspace(0, 1, 7)
     def S(u, v): x, y = [np.interp(u, ku, ringp[:, i]) for i in (0, 1)]; return c + np.stack([x, hgt(x, y) - .022 * v, y], -1)
     add("shield_edge", S, 7, 2, "lowerarm_l", lambda t: (.0006 * fbm(t["l"] * 60, t["t"] * 60, 95), dict(edge=1, dark=np.clip(.2 + .5 * fbm(t["l"] * 30, t["t"] * 30, 96), 0, .5))), inside=c, dens=.5)
-    def S(u, v): a, b = (u * 2 - 1), (1 - 2 * v); x, y = (a - b) / 2 * .098, (a + b) / 2 * .125 + bosc[1]; return c + np.stack([x, hgt(x, y) + .004 + .040 * (1 - np.maximum(np.abs(a), np.abs(b))) , y], -1)
-    def paint(t): a, b = np.abs(t["u"] * 2 - 1), np.abs(t["v"] * 2 - 1); m = np.maximum(a, b); return band((1 - m) * .07, .007, .002), dict(gold=1, edge=.25 * trim(np.abs(a - b) * .06, .0016))
-    add("boss", S, 3, 3, "lowerarm_l", paint, inside=c - [0, .3, 0], lips="tblr", th=.012, lip="gold", dens=1.2)
+    for i in range(4):                                           # the gold boss: four flat faces up to a point
+        a, b = D[i] + bosc, D[(i + 1) % 4] + bosc; A3, B3, T3 = [c + np.array([q[0], hgt(q[0], q[1]) + z, q[1]]) for q, z in ((a, .002), (b, .002), (bosc, .046))]
+        def S(u, v, A3=A3, B3=B3, T3=T3): return (A3 * (1 - u[..., None]) + B3 * u[..., None]) * (1 - v[..., None]) + T3 * v[..., None]
+        add(f"boss{i}", S, 2, 2, "lowerarm_l", lambda t: (band(t["t"], .007, .002), dict(gold=1, edge=.35 * np.maximum(trim(t["l"], .0022), trim(t["r"], .0022)))), inside=c - [0, .3, 0])
     for i, x in enumerate((-.075, .045)):                        # two leather loops round his forearm
         def S(u, v, x=x): a = np.pi * u; return np.stack([c[0] + x + .040 * (v - .5), h[1] + .085 - .150 * np.sin(a), h[2] + .078 * np.cos(a)], -1)
         add(f"arm_loop{i}", S, 9, 2, "lowerarm_l", lambda t: (groove(np.minimum(t["t"], t["b"]) - .005, .0012, .001), dict(leather=1, leather_d=.4)), inside=lambda P: np.stack([P[..., 0], np.full(P.shape[:-1], h[1]), np.full(P.shape[:-1], h[2])], -1), lining="leather_d", th=.004)
