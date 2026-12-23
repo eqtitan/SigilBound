@@ -20,13 +20,16 @@ matrix-home-reward-banner
 matrix-home-quests-done
 matrix-titan
 matrix-dungeon
+matrix-arenapvp
 matrix-campaign-act1
 matrix-campaign-ch10
 matrix-campaign-act2
 matrix-orchard-reveal
 matrix-orchard
 matrix-orchard-mythical
+matrix-ashmira-hero-loading
 matrix-ashmira-hero
+matrix-ashmira-hero-skills-end
 matrix-ftue-tutorial-train
 matrix-ftue-summon-joined
 matrix-ftue-home-next

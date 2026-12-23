@@ -297,12 +297,12 @@ namespace Sigilbound.Client
 
         // Battery and heat (owner decision 2026-11-27, performance review #2): the screen may sleep in menus
         // and stays awake only in battle (auto-replay included); the arena isn't drawn behind a menu that
-        // covers the whole screen with an opaque painting (the title screen, Summon).
+        // covers the whole screen with an opaque painting (the title screen and every page with a MenuBackdrop).
         void UpdatePower()
         {
             var sleep = Screen == ScreenId.Battle ? SleepTimeout.NeverSleep : SleepTimeout.SystemSetting;
             if (UnityEngine.Screen.sleepTimeout != sleep) UnityEngine.Screen.sleepTimeout = sleep;
-            bool covered = !_shotNoUi && ((Screen == ScreenId.Intro && Skin.Tex("bg_title") != null) || (Screen == ScreenId.Summon && Skin.Tex("bg_summon") != null));
+            bool covered = !_shotNoUi && ((Screen == ScreenId.Intro && Skin.Tex("bg_title") != null) || BackdropOf(Screen) != null);
             Arena?.SetCovered(covered);
         }
 
@@ -549,8 +549,10 @@ namespace Sigilbound.Client
         {
             // Battle, the modes hub and (in landscape) Home, the map and team setup use the whole width; menus a column.
             bool wide = Screen == ScreenId.Battle || Screen == ScreenId.Modes || ((Screen == ScreenId.Campaign || Screen == ScreenId.Prep || Screen == ScreenId.Home || Screen == ScreenId.Calendar) && Ui.Landscape);
+            if (Ui.Landscape && WidePage(Screen)) wide = true;   // full-width menu pages (MenuPages.cs)
             if (Screen == ScreenId.Friends && Ui.Landscape && FriendsSoonShown) wide = true;   // the coming-soon page beside the team
             Ui.Begin(wide);
+            Column(0, 0);
             GUI.enabled = !ModalOpen; // a modal blocks taps on the screen behind it
             if (Screen == ScreenId.Battle) { Battle.DrawHud(); Tutorial.DrawBattle(this); DrawModalAndToasts(); return; }
             var safe = Ui.Safe;
@@ -563,6 +565,7 @@ namespace Sigilbound.Client
             // Full-width screens keep their content inside the safe area (camera hole, rounded corners: UX review #6).
             float cx0 = wide ? Mathf.Max(0, safe.x) : 0, cx1 = wide ? Mathf.Min(Ui.W, safe.xMax) : Ui.W;
             var content = new Rect(cx0, top + barH, cx1 - cx0, bottom - top - barH - 64);
+            MenuBackdrop(content);
             switch (Screen)
             {
                 case ScreenId.Home: DrawHome(content); break;
