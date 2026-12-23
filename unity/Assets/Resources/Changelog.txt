@@ -8,6 +8,7 @@
 ## 2026-12-22 | Hobb, Silas and Gorrum up close
 fix: Hobb and Silas no longer show pale gaps round their collars; Hobb's face loses its dark specks and coloured squares, and Silas's halo no longer peeks through his hairline.
 fix: Gorrum no longer shows a pale line between his neck and collar, and the dark scraps by his cheek and ear are gone.
+fix: Hobb's neck no longer shows thin slits or a bright dashed line along his shirt collar, and Hobb, Silas and Gorrum have fewer small see-through gaps at their necks and shoulder guards.
 ## 2026-12-22 | Bastian rebuilt
 new: Bastian is rebuilt to match his portrait card: bare-chested under his dark grey hood and ragged cape, swinging his flail from his left fist, with his own set of moves.
 ## 2026-12-22 | Ysolde and Ambrose rebuilt
