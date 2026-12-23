@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Where does linux-preview run? Used by the pick-runner job of .github/workflows/sigilbound-unity.yml.
+# Where do linux-build and linux-preview run? Used by the pick-runner job of .github/workflows/sigilbound-unity.yml.
 # Writes labels=<JSON for runs-on> and where=hosted|laptop to $GITHUB_OUTPUT. Never fails: any doubt means GitHub's runners.
 #   PROOF=yes    only a workflow_dispatch with task=proof may use the laptop; push, PR, build-apk, release and publish
 #                runs always get ubuntu-latest
@@ -11,7 +11,7 @@ set -uo pipefail
 OUT="${GITHUB_OUTPUT:-/dev/stdout}"
 REPO="${GITHUB_REPOSITORY:-eqtitan/SigilBound}"
 LAPTOP='["self-hosted","linux","x64","sigilbound-proof"]'
-say() { echo "linux-preview runs on $1"; [ -z "${GITHUB_STEP_SUMMARY:-}" ] || echo "linux-preview runs on $1" >> "$GITHUB_STEP_SUMMARY"; }
+say() { echo "linux-build and linux-preview run on $1"; [ -z "${GITHUB_STEP_SUMMARY:-}" ] || echo "linux-build and linux-preview run on $1" >> "$GITHUB_STEP_SUMMARY"; }
 hosted() { echo 'labels="ubuntu-latest"' >> "$OUT"; echo "where=hosted" >> "$OUT"; say "GitHub's runner (ubuntu-latest): $1"; exit 0; }
 laptop() { echo "labels=$LAPTOP" >> "$OUT"; echo "where=laptop" >> "$OUT"; say "the owner's laptop: $1"; exit 0; }
 
