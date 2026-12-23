@@ -39,7 +39,9 @@ the Ember Orchard's ember red (`OrchardEmber`), the summon shard tints, a chapte
 Two faces only:
 - **Display: Cinzel (bundled, `Resources/Fonts/Cinzel-*.ttf`).** Screen titles, ribbon banners, modal titles, button
   labels, big numbers on result screens. Caps-friendly; never for paragraphs.
-- **Body: the sans face.** Everything you read in a sentence: descriptions, reward lines, stats, list rows.
+- **Body: SigilBody (bundled, `Resources/Fonts/SigilBody-*.ttf`; `unity/Tools~/fonts/make-body-font.py` builds it from Proza
+  Libre at Arial's line width, with the game's symbols merged in).** Everything you read in a sentence: descriptions, reward
+  lines, stats, list rows. Text a player typed in a script it lacks falls back to the system face (`Ui.PlainText`, `Ui.Field`).
 
 | Role | Face | Size (units, at Default text size) | Colour |
 |---|---|---|---|
@@ -56,9 +58,8 @@ Text never sits on a painted border: it goes inside `Ui.CardInner` / `Ui.CardCon
 One-line text shrinks, then ellipsizes (`Ui.FitLine`, L111). Text over the 3D scene always has a backing
 (`Ui.TextOnArt`'s pill or a panel).
 
-Note on shots: the CI player draws the sans face in italics (the runner's fallback for Unity's built-in font); phones
-draw it upright. Judge weight and size in shots, not slant. Bundling one OFL sans would make shots match phones; it is
-on the backlog (§9) and needs the perf lane's OK for APK size.
+Both faces are bundled, so shots match phones. A new symbol in game text must be added to the body font first (the font test
+in `MenuLayoutTests` lists the ones it holds).
 
 ## 3. Components (use these; nothing else draws chrome)
 
@@ -68,6 +69,8 @@ on the backlog (§9) and needs the perf lane's OK for APK size.
 | Secondary button | `Kind.Secondary` | dark painted plate, cream label | everything else that is an action |
 | Danger | `Kind.Danger` | red painted plate | destructive or stop only, always confirmed |
 | Chip / selected chip | `Kind.Chip` / `Kind.ChipOn` | small plate; ChipOn adds the gold rim, wash, underline and check | filters and toggles; ChipOn is the only "selected" look |
+| Hero card | `App.HeroCard` | portrait filling a `Ui.Row` frame, rarity rim and letter, element, stars, name, level and power on a dark foot; a dark silhouette when undiscovered | Heroes and Codex grids (`MenuLayout.Cards`) |
+| Picture card | `App.DrawModeCard` | a painting (`Ui.Picture`) inside the frame, dark head for the title, medallion and status at the foot (`Ui.Shade`) | Battle modes and Trials |
 | Ghost | `Kind.Ghost` | invisible | tap area over drawn content |
 | Tabs | `Ui.Segmented` | well bar with a gold selected segment | 2-4 tabs, equal widths |
 | Big panel | `Ui.Card(r)` / `Ui.Panel(r)` | painted `card` / `panel` frame, darker centre | content inside `Ui.CardContent(r)` |
@@ -93,6 +96,9 @@ The SBFRAME line in the matrix tour fails the smoke gate when a frame drifts mor
 - 8-unit rhythm: 8 between frames (UI_STANDARD), 14-16 screen padding (`Pad`), 12-14 inside a frame's content rect.
 - Touch targets at least `Ui.Tap` (48 dp); smaller plates get a larger hit rect (`Ui.HitRect`).
 - Lists scroll inside `Scroller`; the header and the screen's primary action stay in view (L141).
+- Landscape pages use the whole width: rects come from `Core/MenuLayout.cs` (tested at every shape), and `App.MenuBackdrop`
+  puts a dimmed painting behind them. Cards that stand side by side in panes use the slim frame (`App.Column` sets
+  `Ui.SlimCards`), because the big gold frame paints 21 units outside its rect.
 - An overlay drawn inside a screen sets `Ui.Cover` (L149).
 
 ## 5. Icons
@@ -145,7 +151,7 @@ a whole panel fill.
 | 8 | Orchard | its own red panel family | batch 1 brings it into the shared frame with an ember fill; the accent stays |
 | 9 | Tours | summon, arena, settings and results are shot at 1280x720 only, not in the phone tour or the matrix (L139) | batch 2 (tour lists) |
 | 11 | Hero list rows, achievement rows, Home achievements line | name, info line and "In team #N" cut at every shape even in English; achievement "Title · description" cut (access-l10n A6, O7) | **batch 2**: team as a compact "#N" chip, rarity word dropped before cutting (the letter tab shows it), achievement description on its own line, Home line shortens |
-| 10 | Typography in shots | CI sans in italics, so shots don't match phones | backlog: bundle one OFL sans (APK cost about 0.3 MB; perf lane) |
+| 10 | Typography in shots | CI sans in italics, so shots don't match phones | fixed: SigilBody is bundled (about 140 KB for both weights) |
 
 There is no shop screen (the game has nothing to buy); shop styling is out of scope until one exists.
 

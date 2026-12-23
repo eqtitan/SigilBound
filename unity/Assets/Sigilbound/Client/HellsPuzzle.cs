@@ -71,29 +71,29 @@ namespace Sigilbound.Client
         public static HellsPuzzle Of(CharacterView v) => v != null ? v.GetComponent<HellsPuzzle>() : null;
 
 #if SB_GLTFAST
-        static GLTFast.GltfImport s_gltf; static Texture2D s_alb, s_mask; static bool s_loading, s_failed;
+        static GLTFast.GltfImport s_gltf; static Texture2D s_alb, s_mask; static bool s_failed;
 
+        // Runs as a shared job (HeroModels.Shared), never in the holder's own coroutine: a view destroyed mid-load took the load
+        // with it, and no later view got the box until a restart (L509).
         static IEnumerator Load()
         {
             if (s_gltf != null || s_failed) yield break;
-            if (s_loading) { while (s_loading) yield return null; yield break; }
-            s_loading = true;
             byte[] glb = null, alb = null, glow = null;
             yield return HeroModels.ReadModelFile("accessories/SB_Acc_hells_puzzle.glb", b => glb = b);
             yield return HeroModels.ReadModelFile("accessories/SB_Acc_hells_puzzle_albedo.jpg", b => alb = b);
             yield return HeroModels.ReadModelFile("accessories/SB_Acc_hells_puzzle_glow.png", b => glow = b);
-            if (glb == null || alb == null) { s_failed = true; s_loading = false; Debug.LogWarning("SBPUZZLE model missing"); yield break; }
+            if (glb == null || alb == null) { s_failed = true; Debug.LogWarning("SBPUZZLE model missing"); yield break; }
             var gltf = HeroModels.NewImport();
             var load = gltf.LoadGltfBinary(glb, null, HeroModels.LegacyClips);
             while (!load.IsCompleted) yield return null;
-            if (load.IsFaulted || !load.Result) { s_failed = true; s_loading = false; gltf.Dispose(); Debug.LogWarning("SBPUZZLE model failed to load"); yield break; }
+            if (load.IsFaulted || !load.Result) { s_failed = true; gltf.Dispose(); Debug.LogWarning("SBPUZZLE model failed to load"); yield break; }
             s_alb = HeroModels.DecodeImage(alb, false);
             var g = HeroModels.DecodeImage(glow, false, true);
             Color32[] gp = null; int gw = 4, gh = 4;
             if (g != null) { gp = g.GetPixels32(); gw = g.width; gh = g.height; Destroy(g); }
             var mask = HeroModels.GlowMask(gp, gw, gh);
             s_mask = new Texture2D(gw, gh, TextureFormat.RGBA32, true, true); s_mask.SetPixels32(mask); s_mask.Apply(true, true);
-            s_gltf = gltf; s_loading = false;
+            s_gltf = gltf;
             Debug.Log("SBPUZZLE model loaded");
         }
 
@@ -173,7 +173,7 @@ namespace Sigilbound.Client
         IEnumerator Hang(HeroModel hero)
         {
 #if SB_GLTFAST
-            yield return Load();
+            yield return HeroModels.Shared("puzzle", Load);
             if (s_gltf == null || hero != _on || hero.Root == null) yield break;
             var holder = hero.Root.transform;
             var pelvis = BodyShaper.Find(holder, "pelvis");

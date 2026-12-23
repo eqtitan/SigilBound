@@ -80,7 +80,7 @@ agathe area=153 loose=0 still=0 sunk=12 float=32 holes=3477
 aldric area=451 loose=0 still=0 sunk=12 float=14 holes=8620
 amber area=137 loose=0 still=0 sunk=22 float=186 holes=9575
 ambrose area=205 loose=0 still=216 sunk=41 float=0 holes=2
-ansel area=413 loose=0 still=310 sunk=25 float=256 holes=4138
+ansel area=0 loose=0 still=0 sunk=10 float=493 holes=0
 # ashmira: offline measure 2026-12-02 (aaa/new-hero-ashmira, PR #85), frames looked at (sweep every 4th frame, battle camera both
 # sides): sunk is her lying Death01 frames with the cape unsimulated (augustin 74, aveline 58); nothing torn or loose. Re-measure
 # with --prepared on her first real build. First real builds (PR #85 runs 47038660394, 47109900932; frames looked at in
@@ -251,7 +251,8 @@ velka area=1695 loose=0 still=0 sunk=16 float=0 holes=6003
 vesper area=133 loose=0 still=228 sunk=19 float=0 holes=12372
 vessa area=0 loose=0 still=0 sunk=0 float=13 holes=639
 vex area=13270 loose=0 still=0 sunk=73 float=12 holes=847
-vorgrim area=27449 loose=0 still=0 sunk=58 float=0 holes=2595
+# vorgrim: body REGENERATED 2026-12-21 (one closed skin, fused plates): lowered from 585 / sunk 83 / holes 34 after the strips were looked at.
+vorgrim area=298 loose=0 still=0 sunk=41 float=0 holes=0
 wendel area=1172 loose=0 still=45 sunk=18 float=0 holes=10214
 wenna area=2426 loose=95 still=0 sunk=95 float=1534 holes=3181
 wick area=566 loose=0 still=41 sunk=13 float=22 holes=3630

@@ -75,12 +75,22 @@ namespace Sigilbound.Core
                 Walk = "Sig_Ysolde_Walk", Run = "Sig_Ysolde_Run", Hit = new[] { "Sig_Ysolde_Hit" }, BigHit = new[] { "Sig_Ysolde_BigHit", "Sig_Ysolde_HitHead" }, Defeat = "Sig_Ysolde_Defeat", Death = "Sig_Ysolde_Death",
                 Support = "Sig_Ysolde_Support", Ult = "Sig_Ysolde_Ult" },
             // Epic. Ambrose Keywarden (rebuilt from his card): the hook hangs out from his greatcoat, hooking cuts, the hook held up for Night Watch; the belt keys stay on their own springs (chain_set.py)
+            // Rare. Brother Ansel (rebuilt from his card, regen-a 2026-12-18): his censer on its chain carried out from the hip and swung as a pendulum through his own set (blenderforge/chain_set.py; the shared clips lifted the arm and pulled his sleeve into a tube)
+            ["ansel"] = new ActionSet { Idle = "Sig_Ansel_Idle", Ready = "Sig_Ansel_Idle", Strike = new[] { "Sig_Ansel_Strike", "Sig_Ansel_Strike2" }, Cast = "Sig_Ansel_Cast", Win = "Sig_Ansel_Win", Flourish = "Sig_Ansel_Flourish",
+                Walk = "Sig_Ansel_Walk", Run = "Sig_Ansel_Run", Hit = new[] { "Sig_Ansel_Hit" }, BigHit = new[] { "Sig_Ansel_BigHit", "Sig_Ansel_HitHead" }, Defeat = "Sig_Ansel_Defeat", Death = "Sig_Ansel_Death",
+                Support = "Sig_Ansel_Support", Ult = "Sig_Ansel_Ult" },
+            // Rare. Dorian Lowe (rebuilt from his card): the anchor on its rope hangs beside his right foot, is dragged on the walk, hauled round for strikes and planted for Tidebreak (chain_set.py)
             ["bastian"] = new ActionSet { Idle = "Sig_Bastian_Idle", Ready = "Sig_Bastian_Idle", Strike = new[] { "Sig_Bastian_Strike", "Sig_Bastian_Strike2" }, Cast = "Sig_Bastian_Cast", Win = "Sig_Bastian_Win", Flourish = "Sig_Bastian_Flourish",
                 Walk = "Sig_Bastian_Walk", Run = "Sig_Bastian_Run", Hit = new[] { "Sig_Bastian_Hit" }, BigHit = new[] { "Sig_Bastian_BigHit", "Sig_Bastian_HitHead" }, Defeat = "Sig_Bastian_Defeat", Death = "Sig_Bastian_Death",
                 Support = "Sig_Bastian_Support", Ult = "Sig_Bastian_Shoot" },
             ["ambrose"] = new ActionSet { Idle = "Sig_Ambrose_Idle", Ready = "Sig_Ambrose_Idle", Strike = new[] { "Sig_Ambrose_Strike", "Sig_Ambrose_Strike2" }, Cast = "Sig_Ambrose_Cast", Win = "Sig_Ambrose_Win", Flourish = "Sig_Ambrose_Flourish",
                 Walk = "Sig_Ambrose_Walk", Run = "Sig_Ambrose_Run", Hit = new[] { "Sig_Ambrose_Hit" }, BigHit = new[] { "Sig_Ambrose_BigHit", "Sig_Ambrose_HitHead" }, Defeat = "Sig_Ambrose_Defeat", Death = "Sig_Ambrose_Death",
                 Support = "Sig_Ambrose_Support", Ult = "Sig_Ambrose_Shoot", Stun = "Sig_Ambrose_Stun" },
+            // Legendary, a model fix: his greatsword is as long as his arm and leg. The shared jog swung it through his head and Death01 put
+            // the point into his chest. He shares Ilsabet's run (the jog with the weapon arm held out to the side; not the walk, its feet
+            // cover 1.1 m/s and the run-in moves him at 12: he would skate); his fall is Death01 with that arm until he is down, then
+            // Death01's own, which lays the blade on the floor beside him (blenderforge/arm_clips.py).
+            ["vorgrim"] = new ActionSet { ModelFix = true, Run = "Sig_Ilsabet_Run", Death = "Sig_Vorgrim_Death" },
         };
 
         // Clips in the clip file whose hero row is not on yet (built for a model still in review): listed so the clip file,

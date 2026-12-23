@@ -250,6 +250,16 @@ static class RelicTests
             "puzzle wiring: the app grants it in tester builds only and shows the thank-you through the pop-up queue");
         check(view.Contains("\"hp_glow\"") && view.Contains("_GlowColor") && view.Contains("new Material(") && view.Contains("HellsPuzzle_Unfold") && view.Contains("\"hip_r\""),
             "puzzle wiring: its own renderer and material (L052), emissive from hp_glow every frame, the unfold clip, hung at hip_r");
+        // The load must outlive the view that asked for it (run 51233359162): it used to run in the holder's own coroutine behind a
+        // static "loading" flag, so a view destroyed mid-load left the flag up and no later view ever got the box.
+        var models = Src("Assets/Sigilbound/Client/HeroModels.cs");
+        int hangAt = view.IndexOf("IEnumerator Hang(", StringComparison.Ordinal), sharedAt = models.IndexOf("IEnumerator Shared(string key", StringComparison.Ordinal);
+        string hang = hangAt < 0 ? "" : view.Substring(hangAt, Math.Min(400, view.Length - hangAt)), shared = sharedAt < 0 ? "" : models.Substring(sharedAt, Math.Min(900, models.Length - sharedAt));
+        check(hang.Contains("HeroModels.Shared(\"puzzle\", Load)") && System.Text.RegularExpressions.Regex.Matches(view, @"\bLoad\b(?=\s*\(\s*\)\s*;)").Count == 0
+              && !System.Text.RegularExpressions.Regex.IsMatch(view, @"while\s*\(\s*s_"),
+            "puzzle load: runs as a shared job, never inside the holder's own coroutine (a view destroyed mid-load left every later one without the box)");
+        check(shared.Contains("DontDestroyOnLoad") && shared.Contains("_loader.StartCoroutine(RunJob(key, work()))"),
+            "puzzle load: shared jobs run on the loader object that lives for the whole game");
         check(springs.Contains("HellsPuzzle = new SpringRig") && springs.Contains("JointRadius = 0.10f") && Src("Assets/Sigilbound/Core/Rig/RigChains.cs").Contains("PuzzleChain = 66"),
             "puzzle wiring: the hang chain (sb_66, chain kind) has its own wide joint radius so the pendant clears the thigh");
         check(bc.Contains("Access.ReduceMotion") && bc.Contains("Quality.I") && bc.Contains("-30%") && bc.Contains(Relics.PuzzleName.Replace("'", "'")),

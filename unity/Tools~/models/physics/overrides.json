@@ -397,11 +397,12 @@
  },
  "vorgrim": {
   "chains": [
-   "tail"
+   "tail",
+   "cape"
   ],
   "batch": "gear-2",
-  "verdict": "pending (gear physics batch 2)",
-  "note": "rig tail_01..06 as Tail chain sb_30; his tail curls up off the floor, so SpringRigs vorgrim:tail uses LieHeight (floor rule only while he lies, L251). Batch 1 tried FloorBand alone (flipped in idle) and the plain ground (stood up in Death01)"
+  "verdict": "pending owner GO (body regenerated 2026-12-21, claude/hero-solids-vorgrim-3; offline strips looked at, no real build yet)",
+  "note": "body regenerated 2026-12-21 (one closed skin; tassets, dragon pauldron and gauntlets are fused plate, so the classifier's skirt proposal on the tassets is not a chain); cape now a 29x50 sheet on the same 6x5 chains; colliders re-measured. Earlier: rebuilt 2026-12-13 by blenderforge/build_vorgrim.sh (accessory_attach): cape chains sb_20..25 x 5 bones with a centre slit, procedural Tail chain sb_30 x 5 bones. SpringRigs vorgrim:tail keeps LieHeight (floor rule only while he lies, L251) and LieGravity; vorgrim:cape meets the tail as capsules (TailR)"
  },
  "perpetua": {
   "chains": [],
@@ -484,6 +485,11 @@
   ],
   "verdict": "pending (art/nyssa-long-capelet)",
   "note": "card parts built by blenderforge/nyssa_parts.py: feathered antennae (Ears kind, one 2-bone chain each, tube mode from the hood socket) and a long capelet (its own mesh): collar and shoulders rigid on the trunk, half sleeves on the upper arms, and a waist-length back drape on one 4 x 3 Cape sheet between her back and the wings (SpringRigs nyssa:cape); min_vert = the capelet's first vertex, parts.json capelet_first_vertex - rerun both if an earlier part changes; her soft wings stay on the skeleton library chains (RigProfiles)"
+ },
+ "ansel": {
+  "chains": [],
+  "verdict": "SHIP robe rigid on the pelvis grade (regen-a 2026-12-18 sweep)",
+  "note": "censer chain from accessory_attach (SpringRigs ansel:chain)"
  },
  "ambrose": {
   "chains": [],

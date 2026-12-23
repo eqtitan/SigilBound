@@ -17,6 +17,15 @@ namespace Sigilbound.Core
         // Low quality (kinematic) runs no steps, so gravity never bends a chain and it keeps its stored shape: a chain modelled out to the side
         // stood there stiff (L474). Above 0 the bones point where stiffness and gravity x this balance, still with no steps.
         public float LowHang = 0f;
+        // > 0: a chain bone low over the floor turns about its own length so its ring tangent (the way to the next chain) lies level
+        // (SpringSolver.FloorRoll). Kneeling and falling, the body's lean rolled the chains and the cloth between two of them went 8 cm
+        // under the ground while the bones sat on it: the ground cut the hem out of Ansel's kneel and death (build 51215106474, L528).
+        // 1 = in full, eased in over the last SpringSolver.FloorRollBand above JointRadius.
+        public float FloorRoll = 0f;
+        // > 0 (FloorRoll gowns): on Low the gown lies along the floor only once its anchor (the waist) is below this height (m), eased in over
+        // SpringSolver.LayRamp. Judged by each bone's height, a standing hem whose tips touched the floor lay and stood up again from frame to
+        // frame (Ansel's Idle on Low, 24 cm flicks, build 51234891080, L529). 0 = by bone height.
+        public float LayBelow = 0f;
         public float MaxAngle = 0f;      // swing limit from the animated rest direction (degrees), 0 = none
         // Collider overrides (0 = the body collider set's own radius / the kind's own collider groups):
         public float ThighR = 0f;        // thigh capsule radius (m)
@@ -122,8 +131,9 @@ namespace Sigilbound.Core
         // a pose of its own; a battle never sets the flag. MenuPose 1 turns it on. MenuSquare stands in for Square, MenuSweep and
         // MenuLift add to Sweep and Lift, MenuRoll turns each wing up about her back's own direction (degrees, both wings rising).
         // It eases out while a strike plays (a tap on the hero page) so ArmYield works from the battle pose, and back in after.
-        // MenuLowRib turns only the lowest rib of the wing on her weapon side (the back's -x) up that many degrees more, so that
-        // sail passes over a sword arm drawn back in the idle stance.
+        // MenuLowRib turns the lowest rib of EACH wing up that many degrees more, so the sail passes over an arm drawn back in the
+        // idle stance. Both on purpose: it used to pick one side by the back's -x, and the game mirrors x on load (glTFast), so the
+        // lift went to her free wing and only her sword arm held the other sail up (L507).
         public float MenuPose = 0f, MenuSquare = 0f, MenuSweep = 0f, MenuRoll = 0f, MenuLift = 0f, MenuLowRib = 0f;
         // > 0: a strike fold zig-zags the closed ribs as the lying fold does (ZigDeg), in the plane of the back, so a closed wing
         // is a bundle at the shoulder blades instead of a long rod (L367 pass 10)
@@ -181,6 +191,18 @@ namespace Sigilbound.Core
     {
         public static readonly Dictionary<string, SpringRig> ById = new Dictionary<string, SpringRig>
         {
+            // Ansel v2 (2026-12-18): the censer swings on one Chain bone from its ring under the left fist; a loose pendulum so it hangs
+            // under the fist when the arm is forward and lies down in Death01. JointRadius = the pot's half width
+            ["ansel:chain"] = new SpringRig { Stiffness = 0.3f, Drag = 0.3f, Gravity = 0.6f, JointRadius = 0.08f, MaxAngle = 110f, LowHang = 1f },
+            // Ansel's floor-length robe (owner decision ansel-long-robe, 2026-12-22; blenderforge/robe_long_ansel.py): the gown recipe of
+            // GEAR_PHYSICS.md, 8 Skirt chains in a full ring held outside the legs (his boots are 10-14 cm round the calf bone)
+            // Softer and heavier than the gown recipe (2.6 / 1): in the BigHit kneel the front stood level over the knees like a tray and
+            // showed the cut thigh under it; at 1.6 / 2 it falls to the floor all the way round (gear_sim low_f/low_l, build 4 review, L527).
+            // LowHang: on Low (no steps) the stored ring stood out level in the kneel with both shins under it; hanging, it drapes there too.
+            // FloorRoll and JointRadius 0.03 (14 chains: one at the front centre, one under each stole column, robe_long_ansel.py): kneeling and lying, the hem between two chains went up to 8 cm
+            // under the ground; now none of it goes more than 5 mm under, and the gold band never under, flat or folded in, in any clip on High or Low
+            // (hem_floor.mjs, L528). On Low a FloorRoll bone that would go into the floor lies out along its chain's own direction (SpringSolver).
+            ["ansel:skirt"] = new SpringRig { Stiffness = 1.6f, Drag = 0.6f, Gravity = 2f, JointRadius = 0.03f, MaxAngle = 50f, HoldThighR = 0.12f, HoldCalfR = 0.11f, Inertia = 0.5f, LowHang = 1f, FloorRoll = 1f, LayBelow = 0.72f },
             // Dorian v2 (2026-12-18): the anchor on a 5-bone chain below the rope grip in his right fist (the defaults held it stiff
             // off the lying hand in Death01)
             ["dorian:chain"] = new SpringRig { Stiffness = 0.8f, Drag = 0.5f, Gravity = 1.0f, JointRadius = 0.025f, MaxAngle = 60f, Inertia = 0.8f, LowHang = 1f },
@@ -306,7 +328,11 @@ namespace Sigilbound.Core
             ["wick:cape"] = new SpringRig { Stiffness = 2.2f, Drag = 0.55f, Gravity = 1f, JointRadius = 0.025f, MaxAngle = 16f, Inflate = 0.045f, FloorBand = 0.05f, GravityFrom = 0.98f, GravityFull = 1.08f, Inertia = 0.8f },
             // Vorgrim's tail curls up off the floor at rest (L251): plain ground while he stands, the floor rule for the whole
             // chain once its root is under 10 cm (he lies; standing, crouching and kneeling keep the root at 17 cm or more)
-            ["vorgrim:tail"] = new SpringRig { Stiffness = 4.0f, Drag = 0.5f, Gravity = 0f, JointRadius = 0.04f, MaxAngle = 30f, FloorBand = 0.05f, LieHeight = 0.1f, Inertia = 0.5f },
+            // Vorgrim's cape (rebuild 2026-12-13: 6 strands x 5 bones; no slit since L518, his tail hangs under it): CAPE_STANDARD heavy wool, a little
+            // stiffer (1.8 -> 0.8, D 0.5 -> 0.6, G 1.2, MaxPull 3), and his tail as capsules (TailR) so the cloth meets it instead of the tail
+            // lying across the cape (cape_measure: Hit_Kneel deepest bone in a collider 0.4 -> 0 cm). Ported as parked on c4f5eb55; open faults L511.
+            ["vorgrim:cape"] = new SpringRig { Stiffness = 1.8f, StiffnessTip = 0.8f, Drag = 0.5f, DragTip = 0.6f, Gravity = 1.2f, JointRadius = 0.03f, MaxAngle = 24f, Inflate = 0.045f, FloorBand = 0.06f, Inertia = 0.8f, Hang = 1f, Sheet = 1f, Segments = 1f, Under = 1f, TailR = 0.09f, MaxPull = 3f, LowHang = 0.55f },
+            ["vorgrim:tail"] = new SpringRig { Stiffness = 4.0f, Drag = 0.5f, Gravity = 0f, JointRadius = 0.06f, MaxAngle = 20f, FloorBand = 0.05f, LieHeight = 0.1f, LieGravity = 3f, Inertia = 0.5f },
         };
 
         // Hell's Puzzle's 3-link hang chain (ChainKinds.PuzzleChain, any holder): the chain kind's motion, but each joint

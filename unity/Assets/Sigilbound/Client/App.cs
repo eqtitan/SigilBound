@@ -258,6 +258,13 @@ namespace Sigilbound.Client
         public int ModalSerial { get; private set; } // counts modals opened: Auto Climb notices one that isn't its results screen
         public void CloseModal() { if (_modalBody != null) _modalClosedAt = Time.unscaledTime; _modalBody = null; _modalTitle = null; }
         public bool ModalOpen => _modalBody != null;
+        // The open dialog's box in screen pixels, bottom-left origin like a captured screenshot's pixels; set where it is drawn.
+        public Rect ModalPx { get; private set; }
+        static Rect BoxPx(Rect r)
+        {
+            Vector3 a = GUI.matrix.MultiplyPoint3x4(new Vector3(r.xMin, r.yMin, 0)), b = GUI.matrix.MultiplyPoint3x4(new Vector3(r.xMax, r.yMax, 0));
+            return Rect.MinMaxRect(a.x, UnityEngine.Screen.height - b.y, b.x, UnityEngine.Screen.height - a.y);
+        }
 
         // Where a screen with more than one way in was opened from (UI/UX consistency review #10: Back from the Titan,
         // dungeons or arena always went to Trials, even when they were opened from the Battle tab).
@@ -297,12 +304,12 @@ namespace Sigilbound.Client
 
         // Battery and heat (owner decision 2026-11-27, performance review #2): the screen may sleep in menus
         // and stays awake only in battle (auto-replay included); the arena isn't drawn behind a menu that
-        // covers the whole screen with an opaque painting (the title screen, Summon).
+        // covers the whole screen with an opaque painting (the title screen and every page with a MenuBackdrop).
         void UpdatePower()
         {
             var sleep = Screen == ScreenId.Battle ? SleepTimeout.NeverSleep : SleepTimeout.SystemSetting;
             if (UnityEngine.Screen.sleepTimeout != sleep) UnityEngine.Screen.sleepTimeout = sleep;
-            bool covered = !_shotNoUi && ((Screen == ScreenId.Intro && Skin.Tex("bg_title") != null) || (Screen == ScreenId.Summon && Skin.Tex("bg_summon") != null));
+            bool covered = !_shotNoUi && ((Screen == ScreenId.Intro && Skin.Tex("bg_title") != null) || BackdropOf(Screen) != null);
             Arena?.SetCovered(covered);
         }
 
@@ -549,8 +556,10 @@ namespace Sigilbound.Client
         {
             // Battle, the modes hub and (in landscape) Home, the map and team setup use the whole width; menus a column.
             bool wide = Screen == ScreenId.Battle || Screen == ScreenId.Modes || ((Screen == ScreenId.Campaign || Screen == ScreenId.Prep || Screen == ScreenId.Home || Screen == ScreenId.Calendar) && Ui.Landscape);
+            if (Ui.Landscape && WidePage(Screen)) wide = true;   // full-width menu pages (MenuPages.cs)
             if (Screen == ScreenId.Friends && Ui.Landscape && FriendsSoonShown) wide = true;   // the coming-soon page beside the team
             Ui.Begin(wide);
+            Column(0, 0);
             GUI.enabled = !ModalOpen; // a modal blocks taps on the screen behind it
             if (Screen == ScreenId.Battle) { Battle.DrawHud(); Tutorial.DrawBattle(this); DrawModalAndToasts(); return; }
             var safe = Ui.Safe;
@@ -563,6 +572,7 @@ namespace Sigilbound.Client
             // Full-width screens keep their content inside the safe area (camera hole, rounded corners: UX review #6).
             float cx0 = wide ? Mathf.Max(0, safe.x) : 0, cx1 = wide ? Mathf.Min(Ui.W, safe.xMax) : Ui.W;
             var content = new Rect(cx0, top + barH, cx1 - cx0, bottom - top - barH - 64);
+            MenuBackdrop(content);
             switch (Screen)
             {
                 case ScreenId.Home: DrawHome(content); break;
@@ -773,6 +783,7 @@ namespace Sigilbound.Client
                 float mw = UiLayout.ModalWidth(safe.width, _modalMaxW); // centred, at most ModalW (or WideModalW) wide
                 var box = new Rect(safe.center.x - mw / 2, Mathf.Max(Ui.Safe.y + 20, (Ui.H - _modalHeight) / 2), mw, _modalHeight);
                 Ui.Card(box, true); // the web's framed .mbox
+                ModalPx = BoxPx(box);   // the shot tours compare a dialog's own area (ShotsMode SBSHOTDIFF window, L510)
                 float xw = _modalClosable ? Mathf.Max(44, Ui.Tap) + 8 : 0;
                 if (!string.IsNullOrEmpty(_modalTitle)) Ui.Heading(new Rect(box.x + xw, box.y + 14, box.width - 2 * xw, 34), _modalTitle, 24, TextAnchor.MiddleCenter);
                 if (_modalClosable)

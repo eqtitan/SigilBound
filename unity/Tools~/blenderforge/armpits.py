@@ -186,7 +186,7 @@ def soften(body, radii, joints):
         # four bones a point: take the fifth weight off the kept ones first, so a bone fades out instead of being cut off. Where six
         # overlap (the breastbone) a hard cut gave neighbours different bones and the skin folded into shards (L205)
         o = np.argsort(-w1[i]); w1[i] = np.clip(w1[i] - w1[i][o[4]], 0, None) if len(o) > 4 else w1[i]; top = o[:4]; st = w1[i][top].sum()
-        for g in list(me.vertices[i].groups): body.vertex_groups[g.group].remove([i])
+        for gi in [g.group for g in me.vertices[i].groups]: body.vertex_groups[gi].remove([i])   # indices first: a removal moves the list, and a kept element then reads a wild group number (IndexError, Vorgrim v3)
         for k in top:
             if w1[i][k] / st > 0.004: body.vertex_groups[int(k)].add([i], float(w1[i][k] / st), "REPLACE")
     print(f"[soften] weights spread over {radii[0] * 100:.0f} cm, {radii[1] * 100:.0f} at the shoulders, {radii[2] * 100:.0f} at the hips")
@@ -207,7 +207,7 @@ def layers(body, region, radius=0.025):
         out[i] = (k[:, None] * W[[idx[n] for _, n, _ in near]]).sum(0) / k.sum()
     for i, w in out.items():
         top = np.argsort(-w)[:4]; st = w[top].sum()
-        for g in list(me.vertices[i].groups): body.vertex_groups[g.group].remove([i])
+        for gi in [g.group for g in me.vertices[i].groups]: body.vertex_groups[gi].remove([i])
         for k in top:
             if w[k] / st > 0.004: body.vertex_groups[int(k)].add([i], float(w[k] / st), "REPLACE")
     print("[layers] %d points share weights with their neighbours within %.1f cm" % (len(idx), radius * 100))

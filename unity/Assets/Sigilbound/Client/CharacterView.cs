@@ -724,6 +724,42 @@ namespace Sigilbound.Client
         }
         Coroutine _hitCo; float _auraAt;
 
+        // The struck body flashes at its edges in the attacker's element colour (MECHANICS.md 4.3), through a property block, so
+        // no shared material changes. Not on the Titan (its seams answer) nor on a two-form hero (her glow owns the block).
+        MaterialPropertyBlock _flashMpb; Renderer[] _flashRends; GameObject _flashOf; float _flashAt; bool _flashing;
+        public void HitFlash(Element el, bool big)
+        {
+            var root = _model?.Root;
+            if (root == null || Unit.Titan || (Unit.Hero != null && Unit.Hero.HasForms) || Access.FlashScale <= 0f) return;
+            if (_flashOf != root) { _flashOf = root; _flashRends = System.Array.FindAll(root.GetComponentsInChildren<Renderer>(true), r => r is SkinnedMeshRenderer || r is MeshRenderer); }
+            _flashAt = Time.time;
+            _flashCol = SkillFx.Of(el).Main; _flashCol /= Mathf.Max(0.01f, _flashCol.maxColorComponent);
+            _flashGain = (float)(big ? BattleFx.HitFlashBig : BattleFx.HitFlashRim) * Access.FlashScale;
+            if (!_flashing) StartCoroutine(FlashRoutine());
+        }
+        Color _flashCol; float _flashGain;
+        IEnumerator FlashRoutine()
+        {
+            _flashing = true; _flashMpb ??= new MaterialPropertyBlock();
+            while (this != null)
+            {
+                float k = (float)BattleFx.HitFlash(Time.time - _flashAt);
+                foreach (var r in _flashRends)
+                {
+                    if (r == null) continue;
+                    var m = r.sharedMaterial; if (m == null || !m.HasProperty("_RimColor") || !m.HasProperty("_Rim")) continue;
+                    if (k <= 0f) { r.SetPropertyBlock(null); continue; }
+                    _flashMpb.Clear();
+                    _flashMpb.SetColor("_RimColor", Color.Lerp(m.GetColor("_RimColor"), _flashCol * _flashGain, k));
+                    _flashMpb.SetFloat("_Rim", Mathf.Lerp(m.GetFloat("_Rim"), 1.6f, k));
+                    r.SetPropertyBlock(_flashMpb);
+                }
+                if (k <= 0f) break;
+                yield return null;
+            }
+            _flashing = false;
+        }
+
         // Two forms (ASHMIRA_FORMS.md): the hand items follow the unit's form; a switch after the first frame gets the
         // one-second transformation beat (a flame burst and a small rise). A model swapped in later (the HD model arriving
         // after the stand-in) is set again.
@@ -1042,9 +1078,9 @@ namespace Sigilbound.Client
             {
                 string clip = m.ClipName(back && m.Has("Run_Back") ? "Run_Back" : "Run");
                 float scale = Model != null ? Model.localScale.x : 1f;
-                float speed = (float)Travel.ClipSpeed(clip, dist, dur, scale) / Mathf.Max(0.3f, m.Tempo);
+                float speed = (float)Travel.ClipSpeed(clip, dist, dur, scale, Unit.Template.Id) / Mathf.Max(0.3f, m.Tempo);
                 m.RunAt(speed, back);
-                BattleController.Beat?.Invoke($"travel {Unit.Template.Id} {(back ? "back" : "in")} dist={dist:0.00} time={dur:0.000} clip={clip ?? "-"} speed={speed * m.Tempo:0.00} slide={Travel.Slide(clip, dist, dur, scale):0.00}");
+                BattleController.Beat?.Invoke($"travel {Unit.Template.Id} {(back ? "back" : "in")} dist={dist:0.00} time={dur:0.000} clip={clip ?? "-"} speed={speed * m.Tempo:0.00} slide={Travel.Slide(clip, dist, dur, scale, Unit.Template.Id):0.00}");
             }
             for (float t = 0; t < dur; t += Time.deltaTime)
             {

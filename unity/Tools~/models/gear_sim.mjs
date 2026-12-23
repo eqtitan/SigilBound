@@ -9,7 +9,7 @@
 //   node gear_sim.mjs HERO [options]
 //     --glb FILE        a candidate GLB instead of heroes_hd/SB_Hero_<HERO>_HD.glb
 //     --clips A,B,..    clips to play (default: idle, run, the first strike, hit, Death01, victory = the hero's clipcheck.txt set)
-//     --views a,b       cameras (default back,battle_l,front): front back side_l side_r battle_l battle_r (el 33, az +-70) q_bl q_br
+//     --views a,b       cameras (default back,battle_l,front): front back side_l side_r battle_l battle_r (el 33, az +-70) q_bl q_br low_f low_l low_r (el 2: grazing the floor, lower than any game camera; the views are orthographic, so below 0 looks up from under the floor)
 //     --out DIR         output folder (default gear_out/HERO)
 //     --size N          cell size in px (default 260)
 //     --no-spring       sb_ chains held at their animated rest (the "before" of a chain change, or a hero without chains)
@@ -80,6 +80,8 @@ const add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]], sub = (a, b) => [
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 const len = (a) => Math.hypot(a[0], a[1], a[2]), nrm = (a) => { const l = len(a); return l > 1e-9 ? mul(a, 1 / l) : [0, 0, 0]; };
 const qmul = (a, b) => [a[3] * b[0] + a[0] * b[3] + a[1] * b[2] - a[2] * b[1], a[3] * b[1] - a[0] * b[2] + a[1] * b[3] + a[2] * b[0], a[3] * b[2] + a[0] * b[1] - a[1] * b[0] + a[2] * b[3], a[3] * b[3] - a[0] * b[0] - a[1] * b[1] - a[2] * b[2]];
+// SpringRig.FloorRoll: the roll eases in over the last 8 cm above the floor, and in full once the tangent tips 0.25 (Core/SpringSolver.cs)
+const FLOOR_ROLL_BAND = 0.08, FLOOR_ROLL_TIP = 0.25;
 const qinv = (q) => [-q[0], -q[1], -q[2], q[3]];
 const qn = (q) => { const l = Math.hypot(...q); return l > 1e-9 ? q.map((x) => x / l) : [0, 0, 0, 1]; };
 const qrot = (q, v) => { const u = [q[0], q[1], q[2]], t = mul(cross(u, v), 2); return add(add(v, mul(t, q[3])), cross(u, t)); };
@@ -110,6 +112,8 @@ function mmul(a, b) { const o = new Float64Array(16); for (let c = 0; c < 4; c++
 // ---------- the solver: Core/SpringSolver.cs ----------
 const LIE_SIN = Math.sin(20 * Math.PI / 180);   // SpringRig.LieGravityFull
 export function lieGravityShare(s) { const u = Math.max(0, Math.min(1, s / LIE_SIN)); return u * u * (3 - 2 * u); }
+const LAY_RAMP = 0.18, LAY_TIP = 0.25;   // SpringSolver.LayRamp / LayTip (SpringRig.LayBelow, L529)
+function turnDir(a, b, t) { const c = Math.max(-1, Math.min(1, dot(a, b))), th = Math.acos(c), s = Math.sin(th); if (s < 1e-3) return t < 0.5 ? a : b; return mul(add(mul(a, Math.sin((1 - t) * th)), mul(b, Math.sin(t * th))), 1 / s); }   // SpringSolver.Turn (L529)
 export class Solver {
   constructor(parent, anchor, lpos, lrot, axis, rig) {
     Object.assign(this, { parent, anchor, lpos, lrot, axis, rig });
@@ -118,6 +122,11 @@ export class Solver {
     const n = parent.length; this.L = axis.map((a) => Math.max(1e-5, len(a)));
     this.cur = Array(n).fill(null); this.prev = Array(n).fill(null); this.head = Array(n); this.rot = Array(n); this.flat = Array(n).fill(false); this.lie = Array(n).fill(false); this.arot = Array(n);
     this.local = lrot.slice(); this.started = false; this.acc = 0;
+    if (rig.FloorRoll > 0) {   // SpringRig.FloorRoll (Core/SpringSolver.cs): each joint's ring tangent (towards the next chain) in its own frame
+      const brot = []; this.side = Array(n).fill(null);
+      for (let i = 0; i < n; i++) brot[i] = parent[i] < 0 ? lrot[i] : qmul(brot[parent[i]], lrot[i]);
+      for (let i = 0; i < n; i++) { const c = this.chainOf[i], r = this.rootOf[c], o = this.out[c]; if (!o) continue; const tg = cross(nrm(qrot(lrot[r], axis[r])), o); if (len(tg) > 0.5) this.side[i] = qrot(qinv(brot[i]), nrm(tg)); }
+    }
     // the joint's place down its chain, 0 at the root .. 1 at the last joint (SpringRig.StiffnessTip, Core/SpringSolver.cs)
     const depth = [], root = [], deepest = Array(n).fill(0);
     for (let i = 0; i < n; i++) { depth[i] = parent[i] < 0 ? 0 : depth[parent[i]] + 1; root[i] = parent[i] < 0 ? i : root[parent[i]]; deepest[root[i]] = Math.max(deepest[root[i]], depth[i]); }
@@ -148,9 +157,13 @@ export class Solver {
   strikeZig() { const g = this.rig.StrikeGather || 0; let c = (this.strikeT || 0) / 0.3; c = g > 0 ? Math.max(0, (c - g) / (1 - g)) : c; return c * c * (3 - 2 * c); }   // Core/SpringSolver.StrikeZigAmount
   strikeGather() { const g = this.rig.StrikeGather || 0; let c = g > 0 ? Math.min(1, (this.strikeT || 0) / 0.3 / g) : 1; return c * c * (3 - 2 * c); }   // Core/SpringSolver.StrikeGatherAmount
   setMenu(on) { this.menu = !!on; this.menuT = on && this.rig.MenuPose > 0 ? 1 : 0; }   // Core/SpringSolver.SetMenu
-  lowRib() {   // Core/SpringSolver: the lowest rib of the wing on her weapon side (the back's -x), for SpringRig.MenuLowRib
-    if (this.lowRibI === undefined) { this.lowRibI = -1; let best = 9; for (let i = 0; i < this.parent.length; i++) { if (this.parent[i] >= 0 || !this.sweepSg || !(this.sweepSg[i] < 0)) continue; const y = dot(qrot(this.lrot[i], this.axis[i]), this.upA) / Math.hypot(...this.axis[i]); if (y < best) { best = y; this.lowRibI = i; } } }
-    return this.lowRibI;
+  isLowRib(i) {   // Core/SpringSolver.IsLowRib: each wing's lowest rib, for SpringRig.MenuLowRib
+    if (!this.lowRibs) {
+      if (!this.sweepSg) return false;
+      const low = {}; this.parent.forEach((q, k) => { const sg = this.sweepSg[k]; if (q >= 0 || !sg) return; const y = dot(qrot(this.lrot[k], this.axis[k]), this.upA) / Math.hypot(...this.axis[k]); if (!low[sg] || y < low[sg].y) low[sg] = { y, k }; });
+      this.lowRibs = Object.values(low).map((x) => x.k);
+    }
+    return this.lowRibs.includes(i);
   }
   menuAmount() { const t = this.menuT || 0; return t * t * (3 - 2 * t); }
   strikeAmount() { let c = (this.strikeT || 0) / 0.3; return c * c * (3 - 2 * c); }
@@ -174,12 +187,24 @@ export class Solver {
     let b = fold; if (restR[0] * b[0] + restR[1] * b[1] + restR[2] * b[2] + restR[3] * b[3] < 0) b = b.map(x => -x);
     return qn(restR.map((x, k) => x + (b[k] - x) * t));
   }
+  // SpringRig.FloorRoll (Core/SpringSolver.FloorRoll): a robe bone low over the floor turns about its own length so its ring tangent
+  // (the way to the next chain) lies level. Kneeling and falling the body's lean rolled the chains, the tangent stood near upright and
+  // the cloth between two chains went 8 cm under the ground while the bones sat on it (Ansel, build 51215106474, L528)
+  floorRoll(i, q, head, next, jr) {
+    const s0 = this.side && this.side[i]; if (!s0) return q;
+    const f = Math.min(1, Math.max(0, 1 - (next[1] - jr) / FLOOR_ROLL_BAND)) * Math.min(1, this.rig.FloorRoll); if (f <= 0) return q;
+    const a = nrm(sub(next, head)); let s = qrot(q, s0); s = nrm(sub(s, mul(a, dot(s, a))));
+    let tg = cross(a, [0, 1, 0]); if (len(tg) < 1e-3) return q; tg = nrm(tg); if (dot(tg, s) < 0) tg = mul(tg, -1);
+    const k = f * Math.min(1, Math.abs(s[1]) / FLOOR_ROLL_TIP); if (k <= 0) return q;   // a bone near upright: every tangent is near level already
+    const ang = Math.atan2(dot(cross(s, tg), a), dot(s, tg)) * k, sn = Math.sin(ang / 2);
+    return qn(qmul([a[0] * sn, a[1] * sn, a[2] * sn, Math.cos(ang / 2)], q));
+  }
   restOf(pr, i) {   // Core/SpringSolver.RestOf: a swept fan's root turned about the back's vertical (SpringRig.Sweep), eased out while it folds
     const sg = this.parent[i] < 0 && this.sweepSg ? this.sweepSg[i] : 0;
     if (!sg) return qn(qmul(pr, this.lrot[i]));
     const open = 1 - this.foldAmount(), u = this.upA, x = nrm(cross(u, this.backA));
     const m = this.menuAmount(), bk = this.backA;   // SpringRig.MenuPose (Core/SpringSolver.RestOf): shown on a menu, the fans take their menu sweep, roll and lift
-    const r = ((this.rig.MenuRoll || 0) + (i === this.lowRib() ? this.rig.MenuLowRib || 0 : 0)) * m * open * -sg * Math.PI / 360, sr = Math.sin(r);
+    const r = ((this.rig.MenuRoll || 0) + (this.isLowRib(i) ? this.rig.MenuLowRib || 0 : 0)) * m * open * -sg * Math.PI / 360, sr = Math.sin(r);
     const h = ((this.rig.Sweep || 0) + (this.rig.MenuSweep || 0) * m + this.yieldOf(i)) * open * sg * Math.PI / 360, sn = Math.sin(h), l = ((this.rig.Lift || 0) + (this.rig.MenuLift || 0) * m) * open * Math.PI / 360, sl = Math.sin(l);   // Lift: about the back's side axis, its back turning down (fan upright)
     const q = qn(qmul(qmul(qmul(qmul(pr, [bk[0] * sr, bk[1] * sr, bk[2] * sr, Math.cos(r)]), [u[0] * sn, u[1] * sn, u[2] * sn, Math.cos(h)]), [x[0] * sl, x[1] * sl, x[2] * sl, Math.cos(l)]), this.lrot[i]));
     const sq = this.squareRot(pr, open); return sq ? qn(qmul(sq, q)) : q;
@@ -479,13 +504,19 @@ export class Solver {
         next = add(add(add(this.cur[i], mul(sub(this.cur[i], this.prev[i]), 1 - dI)), mul(restDir, sI / L)), [0, -grav, 0]);
         if (fl > 0) next = add(next, [0, Math.fround(fl * this.down[i] * this.down[i] * Math.sin(this.flTime * 7.5 - this.down[i] * 3 + this.chain[i] * 1.7)), 0]);
       }
-      if (kinematic && R.LowHang > 0 && R.FloorGrip > 0 && !(band > 0) && next[1] < jr) {   // Core/SpringSolver: a floor chain lies along the floor on Low (L506)
+      let laid = false;   // SpringSolver: laid along the floor on Low, past the swing limit by design
+      let layW = 0;   // SpringSolver: a gown lies on Low only once the body is down (SpringRig.LayBelow), eased in (L529)
+      if (R.FloorRoll > 0) layW = R.LayBelow > 0 ? Math.min(1, Math.max(0, (R.LayBelow - aPos[this.anchor[this.rootOf[this.chainOf[i]]]][1]) / LAY_RAMP)) * Math.min(1, Math.max(0, (jr - next[1]) / (LAY_TIP * L))) : head[1] < jr + 0.5 * L ? 1 : 0;
+      if (kinematic && R.LowHang > 0 && (R.FloorGrip > 0 || layW > 0) && !(band > 0) && next[1] < jr) {   // a gown bone only once it is low enough to lie (standing it would flare like a bell)   // Core/SpringSolver: a floor chain lies along the floor on Low (L506)
         let hz = [restDir[0], 0, restDir[2]], hl = Math.hypot(hz[0], hz[2]);
         if (hl < 1e-3 * L && this.parent[i] >= 0) { const pd = this.rot[this.parent[i]] && qrot(this.rot[this.parent[i]], this.axis[this.parent[i]]); if (pd) { hz = [pd[0], 0, pd[2]]; hl = Math.hypot(hz[0], hz[2]); } }
-        if (hl > 1e-4 * L) { const sy = Math.min(0.95, Math.max(-0.95, (jr - head[1]) / L)), c = Math.sqrt(1 - sy * sy) / hl; next = add(head, [hz[0] * c * L, sy * L, hz[2] * c * L]); }
+        if (R.FloorRoll > 0) {   // SpringSolver: a gown on the floor lies out along its chain's own direction round the body (as contain keeps it; Ansel Low, Defeat, L528)
+          const n0 = this.out[this.chainOf[i]]; if (n0) { const o = qrot(aRot[this.anchor[this.rootOf[this.chainOf[i]]]], n0), ol = Math.hypot(o[0], o[2]); if (ol > 0.3) { hz = [o[0] / ol, 0, o[2] / ol]; hl = 1; } }
+        }
+        if (hl > 1e-4 * L) { const sy = Math.min(0.95, Math.max(-0.95, (jr - head[1]) / L)), c = Math.sqrt(1 - sy * sy) / hl, lay = add(head, [hz[0] * c * L, sy * L, hz[2] * c * L]); next = layW >= 1 || !(R.FloorRoll > 0) ? lay : add(head, mul(turnDir(nrm(sub(next, head)), nrm(sub(lay, head)), layW), L)); laid = R.FloorRoll > 0; }
       }
       next = add(head, mul(nrm(sub(next, head)), L));
-      if (cosMax > -1.5) {
+      if (cosMax > -1.5 && !laid) {
         const d = mul(sub(next, head), 1 / L), r = mul(restDir, 1 / L), c = dot(d, r);
         if (c < cosMax) { let perp = nrm(sub(d, mul(r, c))); const sn = Math.sqrt(Math.max(0, 1 - cosMax * cosMax)); if (len(perp) < 0.5) perp = nrm(cross(r, [1, 0, 0])); next = add(head, mul(add(mul(r, cosMax), mul(perp, sn)), L)); }
       }
@@ -495,7 +526,7 @@ export class Solver {
       if (this.rig.HoldThighR > 0 && this.rig.HoldCalfR > 0 && this.legs) next = this.contain(i, head, next, L, aRot, aPos);
       if (this.layN && next[1] < jr) { next = [next[0], jr, next[2]]; next = add(head, mul(nrm(sub(next, head)), L)); }   // LayFlat: tips above the floor before the lay (L364)
       if (!kinematic) { this.prev[i] = this.started ? add(this.cur[i], mul(sub(next, this.cur[i]), grip)) : next; this.cur[i] = next; }
-      const q = qn(qmul(fromTo(boneDir, sub(next, head)), restR));
+      const q = this.floorRoll(i, qn(qmul(fromTo(boneDir, sub(next, head)), restR)), head, next, jr);
       this.rot[i] = q; this.head[i] = head; this.local[i] = qn(qmul(qinv(pr), q));
       this.restTip = this.restTip || []; this.restTip[i] = add(head, boneDir); this.tip = this.tip || []; this.tip[i] = next;
     }
@@ -703,7 +734,8 @@ function skinAll(h, world) {
 }
 
 // ---------- rendering: fixed camera per view, back faces culled like the hero shader (L035), floor drawn (L043) ----------
-export const VIEWS = { front: [0, 8], back: [180, 8], side_l: [90, 5], side_r: [-90, 5], battle_l: [70, 33], battle_r: [-70, 33], q_bl: [145, 12], q_br: [-145, 12], top: [180, 70], top_s: [90, 70], top_f: [0, 70], tour: [-55, 33] };   // tour = the real build's clip-tour camera (ShotsMode clip tour, front side, el 33)
+const SOLID_FLOOR = process.env.SB_SOLID_FLOOR === "1";
+export const VIEWS = { front: [0, 8], back: [180, 8], side_l: [90, 5], side_r: [-90, 5], battle_l: [70, 33], battle_r: [-70, 33], q_bl: [145, 12], q_br: [-145, 12], top: [180, 70], top_s: [90, 70], top_f: [0, 70], tour: [-55, 33], low_f: [0, 2], low_l: [60, 2], low_r: [-60, 2] };   // tour = the real build's clip-tour camera (ShotsMode clip tour, front side, el 33)
 function camera(view, S, ctr, rad) {
   const [azd, eld] = VIEWS[view]; const az = azd * Math.PI / 180, el = eld * Math.PI / 180;
   const fwd = [-Math.sin(az) * Math.cos(el), -Math.sin(el), -Math.cos(az) * Math.cos(el)], right = [Math.cos(az), 0, -Math.sin(az)];
@@ -733,6 +765,7 @@ function render(h, P, alb, cam, offX = 0) {
     for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
       const px = x + 0.5, py = y + 0.5, l1 = ((by - cy) * (px - cx) + (cx - bx) * (py - cy)) / den, l2 = ((cy - ay) * (px - cx) + (ax - cx) * (py - cy)) / den, l3 = 1 - l1 - l2;
       if (l1 < 0 || l2 < 0 || l3 < 0) continue;
+      if (SOLID_FLOOR && l1 * P[A * 3 + 1] + l2 * P[B * 3 + 1] + l3 * P[C * 3 + 1] < 0) continue;   // SB_SOLID_FLOOR=1: the arena ground is opaque, so what sinks below it is hidden, as in the game
       const z = l1 * az + l2 * bz + l3 * cz, o = y * S + x; if (z >= zb[o]) continue; zb[o] = z;
       let r = 175, g = 175, b = 175;
       if (alb && h.onTex[A]) {

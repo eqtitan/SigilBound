@@ -88,6 +88,18 @@ namespace Sigilbound.Core
         public int StepsTaken { get; private set; }
         // a gown holding the legs (SpringRig.HoldThighR / HoldCalfR): each chain's outward direction in its anchor's space, and the
         // legs the game feeds in every frame
+        // SpringRig.FloorRoll: each joint's ring tangent (the way to the next chain) in its own frame, null without FloorRoll
+        readonly SVec[] _side;
+        // turns unit direction a toward b by the share t of the angle between them, at an even rate (a straight mix of a side hem bone's pose,
+        // in under the body, and its lay, out from it, swung through the middle at once: 10 cm in 5 mm of the body going down, L529)
+        static SVec Turn(SVec a, SVec b, float t)
+        {
+            float c = Math.Max(-1f, Math.Min(1f, SVec.Dot(a, b))), th = (float)Math.Acos(c), s = (float)Math.Sin(th);
+            if (s < 1e-3f) return t < 0.5f ? a : b;
+            return (a * (float)Math.Sin((1f - t) * th) + b * (float)Math.Sin(t * th)) * (1f / s);
+        }
+        public const float LayRamp = 0.18f, LayTip = 0.25f;   // SpringRig.LayBelow: the Low lay eases in over 18 cm of the body going down, and over a bone's first quarter into the floor (L529)
+        public const float FloorRollBand = 0.08f, FloorRollTip = 0.25f;   // eased in over the last 8 cm above the floor; in full once the tangent tips 0.25
         readonly SVec[] _out; readonly float[] _need; readonly int[] _root; readonly SCapsule[] _legs = new SCapsule[4]; SVec _hips, _down; bool _haveLegs; readonly float _half; float _stand = 1f;
         // What the last step did to each joint (screenshot tour SBSPRING, diagnosis only; nothing reads it back):
         // HitBody / HitGround = pushed out of a body capsule / the floor, HitClamp = held at the swing limit (MaxAngle).
@@ -110,6 +122,12 @@ namespace Sigilbound.Core
                 var rr = new SQuat[n]; _lieSpan = new SVec(0, 0, 0);
                 for (int i = 0; i < n; i++) { rr[i] = parent[i] < 0 ? lrot[i] : rr[parent[i]] * lrot[i]; if (_root[i] == 0) _lieSpan += rr[i].Normalized.Rotate(axis[i]); }
                 _lieSpanL = Math.Max(1e-5f, _lieSpan.Length);
+            }
+            if (Rig.FloorRoll > 0f)
+            {
+                _side = new SVec[n]; var brot = new SQuat[n];
+                for (int i = 0; i < n; i++) brot[i] = parent[i] < 0 ? lrot[i] : brot[parent[i]] * lrot[i];
+                for (int i = 0; i < n; i++) { int r = _root[i]; var tg = SVec.Cross(lrot[r].Rotate(axis[r]).Normalized, _out[i]); if (tg.Length > 0.5f) _side[i] = brot[i].Inverse.Rotate(tg.Normalized); }
             }
             var az = new System.Collections.Generic.List<double>(); for (int i = 0; i < n; i++) if (parent[i] < 0 && _out[i].Length > 0.5f) az.Add(Math.Atan2(_out[i].X, _out[i].Z));
             az.Sort(); double gap = 0; for (int i = 0; i < az.Count; i++) gap = Math.Max(gap, i > 0 ? az[i] - az[i - 1] : az[0] + 2 * Math.PI - az[az.Count - 1]);
@@ -556,20 +574,31 @@ namespace Sigilbound.Core
                     _rot[i] = qh; _head[i] = head; Local[i] = (pr.Inverse * qh).Normalized;
                     continue;
                 }
-                SVec next;
+                SVec next; bool laid = false;   // laid along the floor on Low (below): past the swing limit by design
                 if (kinematic || !_started)
                 {
                     next = head + restDir;
                     if (sag > 0f) next = next + new SVec(0, -sag * L, 0);   // where stiffness and LieGravity balance: Low quality has no steps to fall in
-                    if (kinematic && Rig.LowHang > 0f && Rig.FloorGrip > 0f && band <= 0f && next.Y < jr)
+                    float layW = 0f;   // a gown lies on Low only once the body is down, eased in: by bone height a standing hem whose tips touched the floor lay and
+                    // stood up again from frame to frame (24 cm flicks in Ansel's Idle on Low, build 51234891080, L529)
+                    if (Rig.FloorRoll > 0f) layW = Rig.LayBelow > 0f ? Math.Min(1f, Math.Max(0f, (Rig.LayBelow - anchorPos[_anchor[_root[i]]].Y) / LayRamp)) * Math.Min(1f, Math.Max(0f, (jr - next.Y) / (LayTip * L)))
+                                                                : head.Y < jr + 0.5f * L ? 1f : 0f;
+                    if (kinematic && Rig.LowHang > 0f && (Rig.FloorGrip > 0f || layW > 0f) && band <= 0f && next.Y < jr)   // a gown bone only once it is low enough to lie (standing, its hem would flare out like a bell)
                     {   // ...but a chain that rests on the floor on High lies along it on Low: hung straight down from a hand on the floor, the
                         // floor pushed every link back up and the chain stood in a column under the ball (Bastian Low, build 51145124346, L506)
                         var hz = new SVec(restDir.X, 0, restDir.Z); float hl = hz.Length;
                         if (hl < 1e-3f * L && _parent[i] >= 0) { var pd = _rot[_parent[i]].Rotate(_axis[_parent[i]]); hz = new SVec(pd.X, 0, pd.Z); hl = hz.Length; }
+                        if (Rig.FloorRoll > 0f)
+                        {   // a gown on the floor lies out along its chain's own direction round the body (as HoldLegs keeps it): laid along its
+                            // kneeling pose a side hem bone pointed round the ring, HoldLegs pulled it back into its sector and the robe folded its
+                            // gold hem under itself at the sides (Ansel Low, Defeat, L528)
+                            var o = anchorRot[_anchor[_root[i]]].Rotate(_out[i]); o = new SVec(o.X, 0, o.Z);
+                            if (o.Length > 0.3f) { hz = o.Normalized; hl = 1f; }
+                        }
                         if (hl > 1e-4f * L)
                         {
                             float sy = Math.Min(0.95f, Math.Max(-0.95f, (jr - head.Y) / L));
-                            next = head + (hz * (1f / hl) * (float)Math.Sqrt(1f - sy * sy) + new SVec(0, sy, 0)) * L;
+                            var lay = head + (hz * (1f / hl) * (float)Math.Sqrt(1f - sy * sy) + new SVec(0, sy, 0)) * L; next = layW >= 1f || Rig.FloorRoll <= 0f ? lay : head + Turn((next - head).Normalized, (lay - head).Normalized, layW) * L; laid = Rig.FloorRoll > 0f;
                         }
                     }
                 }
@@ -581,7 +610,7 @@ namespace Sigilbound.Core
                     if (fl > 0f) next = next + new SVec(0, fl * _downT[i] * _downT[i] * (float)Math.Sin(_flTime * SpringRig.FlutterHz - _downT[i] * 3f + _chain[i] * 1.7f), 0);
                 }
                 next = head + (next - head).Normalized * L;
-                if (cosMax > -1.5f)
+                if (cosMax > -1.5f && !laid)
                 {   // swing limit (physics standard): a teleporting clip root (a dash) can't whip the chain past MaxAngle
                     var d = (next - head) * (1f / L); var r = restDir * (1f / L); float c = SVec.Dot(d, r);
                     if (c < cosMax)
@@ -607,11 +636,26 @@ namespace Sigilbound.Core
                     _prev[i] = _started ? _cur[i] + (next - _cur[i]) * grip : next;
                     _cur[i] = next;
                 }
-                var q = (SQuat.FromTo(boneDir, next - head) * restR).Normalized;
+                var q = FloorRoll(i, (SQuat.FromTo(boneDir, next - head) * restR).Normalized, head, next, jr);
                 _rot[i] = q; _head[i] = head;
                 Local[i] = (pr.Inverse * q).Normalized;
             }
             if (Rig.Sheet > 0f && !kinematic) SheetPass(anchorRot, anchorPos, caps, nCaps, jr);
+        }
+
+        // SpringRig.FloorRoll (gear_sim.mjs floorRoll): a bone low over the floor turns about its own length so its ring tangent lies level.
+        // A swing (FromTo) keeps the roll the body's lean gave the chain: kneeling and falling the tangent stood near upright, and the
+        // cloth between two chains went under the ground while the bones sat on it (L528). A near-upright bone is left alone: every
+        // tangent of it is near level already, and the one exactly level is a quarter turn away.
+        SQuat FloorRoll(int i, SQuat q, SVec head, SVec next, float jr)
+        {
+            if (_side == null || _side[i].Length < 0.5f) return q;
+            float f = Math.Min(1f, Math.Max(0f, 1f - (next.Y - jr) / FloorRollBand)) * Math.Min(1f, Rig.FloorRoll); if (f <= 0f) return q;
+            var a = (next - head).Normalized; var s = q.Rotate(_side[i]); s = (s - a * SVec.Dot(s, a)).Normalized;
+            var tg = SVec.Cross(a, new SVec(0, 1, 0)); if (tg.Length < 1e-3f) return q; tg = tg.Normalized; if (SVec.Dot(tg, s) < 0f) tg = tg * -1f;
+            float k = f * Math.Min(1f, Math.Abs(s.Y) / FloorRollTip); if (k <= 0f) return q;
+            float ang = (float)Math.Atan2(SVec.Dot(SVec.Cross(s, tg), a), SVec.Dot(s, tg)) * k, sn = (float)Math.Sin(ang / 2);
+            return (new SQuat(a.X * sn, a.Y * sn, a.Z * sn, (float)Math.Cos(ang / 2)) * q).Normalized;
         }
 
         // Push joint i's tail (next) out of the capsules (two passes): the tip as a point, or with SpringRig.Segments the whole bone
@@ -908,7 +952,7 @@ namespace Sigilbound.Core
             if (_haveBack && (Rig.Sweep > 0f || Rig.Lift > 0f || Rig.Square > 0f || Rig.Plumb > 0f || Rig.ArmYield > 0f || Rig.MenuPose > 0f))
             {   // SpringRig.Sweep: each root's turn sign, from its side in the fan's plane (as LayRot's strike fold): a turn +a about up
                 // moves the back's +x (up x back) toward the front, so a wing on +x turns by -a
-                _sweepSg = new float[_parent.Length]; var x = SVec.Cross(_upA, _backA).Normalized; float lowY = 9f; _lowRib = -1;
+                _sweepSg = new float[_parent.Length]; var x = SVec.Cross(_upA, _backA).Normalized; float lowP = 9f, lowN = 9f; _lowRibP = _lowRibN = -1;
                 for (int i = 0; i < _parent.Length; i++)
                 {
                     if (_parent[i] >= 0 || _layN[i].Length < 0.5f) continue;
@@ -916,11 +960,15 @@ namespace Sigilbound.Core
                     var down = _upA * -1f; down = (down - nA * SVec.Dot(down, nA)).Normalized;
                     var side = d - nA * SVec.Dot(d, nA); side = side - down * SVec.Dot(side, down);
                     _sweepSg[i] = SVec.Dot(side, x) >= 0f ? -1f : 1f;
-                    if (_sweepSg[i] < 0f) { float y = SVec.Dot(d, _upA) / Math.Max(1e-6f, d.Length); if (y < lowY) { lowY = y; _lowRib = i; } }
+                    float y = SVec.Dot(d, _upA) / Math.Max(1e-6f, d.Length);
+                    if (_sweepSg[i] < 0f) { if (y < lowN) { lowN = y; _lowRibN = i; } } else if (y < lowP) { lowP = y; _lowRibP = i; }
                 }
             }
         }
-        float[] _sweepSg; int _lowRib = -1;
+        float[] _sweepSg; int _lowRibP = -1, _lowRibN = -1;   // each wing's lowest rib (SpringRig.MenuLowRib)
+        public bool IsLowRib(int i) => i >= 0 && (i == _lowRibN || i == _lowRibP && !LowRibOneSide);
+        // proofs only (ShotsMode's page capture, lift=old): the lift on the back's -x wing alone, as before L507. Play never sets it
+        public static bool LowRibOneSide;
 
         // ---- SpringRig.LieSpread ----
         // the fan levels over this stretch of her back tipping over (the sine of its tip from upright, as TiltFrom / TiltTo)
@@ -1061,8 +1109,8 @@ namespace Sigilbound.Core
             float m = MenuAmount;
             float open = 1f - FoldAmount(), h = (Rig.Sweep + Rig.MenuSweep * m + _yld[_sweepSg[i] > 0f ? 0 : 1]) * open * _sweepSg[i] * (float)Math.PI / 360f, sn = (float)Math.Sin(h);
             // SpringRig.MenuRoll: about her back's own direction, each wing's tip rising (the wing on the back's +x turns by +a)
-            // SpringRig.MenuLowRib: the lowest rib of the weapon-side wing turns up that much more, over her drawn-back sword arm
-            float r = (Rig.MenuRoll + (i == _lowRib ? Rig.MenuLowRib : 0f)) * m * open * -_sweepSg[i] * (float)Math.PI / 360f, sr = (float)Math.Sin(r);
+            // SpringRig.MenuLowRib: the lowest rib of each wing turns up that much more, clear of a drawn-back arm
+            float r = (Rig.MenuRoll + (IsLowRib(i) ? Rig.MenuLowRib : 0f)) * m * open * -_sweepSg[i] * (float)Math.PI / 360f, sr = (float)Math.Sin(r);
             // SpringRig.Lift: about the back's side axis, the back turning down, so a level fan stands upright as the card's wings
             float l = (Rig.Lift + Rig.MenuLift * m) * open * (float)Math.PI / 360f, sl = (float)Math.Sin(l); var x = SVec.Cross(_upA, _backA).Normalized;
             var q = (pr * new SQuat(_backA.X * sr, _backA.Y * sr, _backA.Z * sr, (float)Math.Cos(r)) * new SQuat(_upA.X * sn, _upA.Y * sn, _upA.Z * sn, (float)Math.Cos(h)) * new SQuat(x.X * sl, x.Y * sl, x.Z * sl, (float)Math.Cos(l)) * _lrot[i]).Normalized;

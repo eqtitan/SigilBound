@@ -42,7 +42,7 @@ converted from glTF to GLB without other changes. The female heroes' baked model
 
 ## Unity-only clips for the high-detail rig: `ubc_anims.glb` (phase F/G)
 
-The file holds 159 clips. 46 of them are all the clips of **Quaternius, Universal Animation Library (Standard / free tier)**, CC0 1.0, from the same GitHub mirror as above (github.com/J-Ponzo/gltf-universal-animation-library, `glTF/AnimationLibrary_Godot_Standard.gltf`, with the pack's CC0 LICENSE). Retargeted onto the Universal Base Characters 65-joint skeleton by `unity/Tools~/blenderforge/ual_retarget.py` (world-space rotation deltas per bone; hips translation scaled by leg length). **Before a store release, re-download from quaternius.com or itch and confirm the clips match.**
+The file holds 175 clips. 46 of them are all the clips of **Quaternius, Universal Animation Library (Standard / free tier)**, CC0 1.0, from the same GitHub mirror as above (github.com/J-Ponzo/gltf-universal-animation-library, `glTF/AnimationLibrary_Godot_Standard.gltf`, with the pack's CC0 LICENSE). Retargeted onto the Universal Base Characters 65-joint skeleton by `unity/Tools~/blenderforge/ual_retarget.py` (world-space rotation deltas per bone; hips translation scaled by leg length). **Before a store release, re-download from quaternius.com or itch and confirm the clips match.**
 
 The other 22 clips are the project's own, keyed in Blender on the same skeleton by
 `unity/Tools~/blenderforge/make_clips.py`: Defeat_Slump, Spear_Thrust, Hit_Kneel, Ult_LeapSlam, Ult_Whirlwind,
@@ -54,7 +54,7 @@ stay under a floor-length gown). `Tests~/CreditsTests.cs` checks that every clip
 
 The heroes' own clips (hero action sets by rarity, `Core/Kit/HeroActions.cs`) are the project's own too, keyed in Blender on the same skeleton by `unity/Tools~/blenderforge/make_hero_clips.py` and merged into the file by `unity/Tools~/models/merge_clips.mjs` (no motion capture or outside animation): Sig_Ashmira_WardenIdle, Sig_Ashmira_SeedToss, Sig_Ashmira_Grace, Sig_Ashmira_Win, Sig_Ashmira_Flourish, Sig_Ashmira_Ignite, Sig_Ashmira_QueenIdle, Sig_Ashmira_SeedBlade, Sig_Ashmira_RisingCut, Sig_Ashmira_Blaze, Sig_Ashmira_Ripen, Sig_Ashmira_Pyre, Sig_Ilsabet_CometLash, Sig_Ilsabet_Backswing, Sig_Ilsabet_MeteorRing, Sig_Ilsabet_Starfall, Sig_Ilsabet_Win, Sig_Ilsabet_Flourish, Sig_Ilsabet_Idle, and her flail held in its guard through the shared walk, jog, hits, death and defeat (copies of those clips with her right arm re-posed: Sig_Ilsabet_Walk, Sig_Ilsabet_Run, Sig_Ilsabet_Hit, Sig_Ilsabet_BigHit, Sig_Ilsabet_HitHead, Sig_Ilsabet_Death, Sig_Ilsabet_Defeat, Sig_Ilsabet_Support, Sig_Ilsabet_Shoot).
 
-Dorian's, Ysolde's, Ambrose's and Bastian's own clip sets (2026-12-18) are the project's own as well, keyed by the template `unity/Tools~/blenderforge/chain_set.py` (run inside make_hero_clips.py) on the same skeleton and merged by merge_clips.mjs; Idle, Strike, Strike2, Cast, Ult, Win and Flourish are authored, the rest are copies of the shared clips with the weapon arm re-posed into its carry. No motion capture or outside animation: Sig_Dorian_Idle, Sig_Dorian_Strike, Sig_Dorian_Strike2, Sig_Dorian_Cast, Sig_Dorian_Ult, Sig_Dorian_Win, Sig_Dorian_Flourish, Sig_Dorian_Walk, Sig_Dorian_Run, Sig_Dorian_Hit, Sig_Dorian_BigHit, Sig_Dorian_HitHead, Sig_Dorian_Death, Sig_Dorian_Defeat, Sig_Dorian_Support, Sig_Dorian_Shoot; Sig_Ysolde_Idle, Sig_Ysolde_Strike, Sig_Ysolde_Strike2, Sig_Ysolde_Cast, Sig_Ysolde_Ult, Sig_Ysolde_Win, Sig_Ysolde_Flourish, Sig_Ysolde_Walk, Sig_Ysolde_Run, Sig_Ysolde_Hit, Sig_Ysolde_BigHit, Sig_Ysolde_HitHead, Sig_Ysolde_Death, Sig_Ysolde_Defeat, Sig_Ysolde_Support, Sig_Ysolde_Shoot, Sig_Ambrose_Idle, Sig_Ambrose_Strike, Sig_Ambrose_Strike2, Sig_Ambrose_Cast, Sig_Ambrose_Ult, Sig_Ambrose_Win, Sig_Ambrose_Flourish, Sig_Ambrose_Walk, Sig_Ambrose_Run, Sig_Ambrose_Hit, Sig_Ambrose_BigHit, Sig_Ambrose_HitHead, Sig_Ambrose_Death, Sig_Ambrose_Defeat, Sig_Ambrose_Support, Sig_Ambrose_Shoot, Sig_Ambrose_Stun; Sig_Bastian_Idle, Sig_Bastian_Strike, Sig_Bastian_Strike2, Sig_Bastian_Cast, Sig_Bastian_Ult, Sig_Bastian_Win, Sig_Bastian_Flourish, Sig_Bastian_Walk, Sig_Bastian_Run, Sig_Bastian_Hit, Sig_Bastian_BigHit, Sig_Bastian_HitHead, Sig_Bastian_Death, Sig_Bastian_Defeat, Sig_Bastian_Support, Sig_Bastian_Shoot.
+Ansel's, Dorian's, Ysolde's, Ambrose's and Bastian's own clip sets (2026-12-18) are the project's own as well, keyed by the template `unity/Tools~/blenderforge/chain_set.py` (run inside make_hero_clips.py) on the same skeleton and merged by merge_clips.mjs; Idle, Strike, Strike2, Cast, Ult, Win and Flourish are authored, the rest are copies of the shared clips with the weapon arm re-posed into its carry. No motion capture or outside animation: Sig_Ansel_Idle, Sig_Ansel_Strike, Sig_Ansel_Strike2, Sig_Ansel_Cast, Sig_Ansel_Ult, Sig_Ansel_Win, Sig_Ansel_Flourish, Sig_Ansel_Walk, Sig_Ansel_Run, Sig_Ansel_Hit, Sig_Ansel_BigHit, Sig_Ansel_HitHead, Sig_Ansel_Death, Sig_Ansel_Defeat, Sig_Ansel_Support, Sig_Ansel_Shoot; Sig_Dorian_Idle, Sig_Dorian_Strike, Sig_Dorian_Strike2, Sig_Dorian_Cast, Sig_Dorian_Ult, Sig_Dorian_Win, Sig_Dorian_Flourish, Sig_Dorian_Walk, Sig_Dorian_Run, Sig_Dorian_Hit, Sig_Dorian_BigHit, Sig_Dorian_HitHead, Sig_Dorian_Death, Sig_Dorian_Defeat, Sig_Dorian_Support, Sig_Dorian_Shoot; Sig_Ysolde_Idle, Sig_Ysolde_Strike, Sig_Ysolde_Strike2, Sig_Ysolde_Cast, Sig_Ysolde_Ult, Sig_Ysolde_Win, Sig_Ysolde_Flourish, Sig_Ysolde_Walk, Sig_Ysolde_Run, Sig_Ysolde_Hit, Sig_Ysolde_BigHit, Sig_Ysolde_HitHead, Sig_Ysolde_Death, Sig_Ysolde_Defeat, Sig_Ysolde_Support, Sig_Ysolde_Shoot, Sig_Ambrose_Idle, Sig_Ambrose_Strike, Sig_Ambrose_Strike2, Sig_Ambrose_Cast, Sig_Ambrose_Ult, Sig_Ambrose_Win, Sig_Ambrose_Flourish, Sig_Ambrose_Walk, Sig_Ambrose_Run, Sig_Ambrose_Hit, Sig_Ambrose_BigHit, Sig_Ambrose_HitHead, Sig_Ambrose_Death, Sig_Ambrose_Defeat, Sig_Ambrose_Support, Sig_Ambrose_Shoot, Sig_Ambrose_Stun; Sig_Bastian_Idle, Sig_Bastian_Strike, Sig_Bastian_Strike2, Sig_Bastian_Cast, Sig_Bastian_Ult, Sig_Bastian_Win, Sig_Bastian_Flourish, Sig_Bastian_Walk, Sig_Bastian_Run, Sig_Bastian_Hit, Sig_Bastian_BigHit, Sig_Bastian_HitHead, Sig_Bastian_Death, Sig_Bastian_Defeat, Sig_Bastian_Support, Sig_Bastian_Shoot. Vorgrim's fall (Sig_Vorgrim_Death, 2026-12-22) joins two of the file's own clips with `unity/Tools~/blenderforge/arm_clips.py`.
 
 ## High-detail heroes: kit parts (Universal Base Characters and Modular Character Outfits)
 
@@ -115,6 +115,20 @@ Remodel wave R1 (repairs, 2026-12-04): Marrow Cinderhulk, Fennick Sootpaw, Astri
 way (concepts from their portraits with fal.ai `fal-ai/nano-banana`, owner picks; a base body and each separate part - Fennick's
 rocket pack and pole, Marrow's pillar, Astrid's glider wings and spear, Caspian's trident - its own image and fal.ai `fal-ai/trellis`
 mesh; Marrow's body was made again in a T-pose from his concept); same terms.
+
+Vorgrim Ashscale full rebuild (2026-12-13, owner option B): a cape-less, tail-less, weaponless base body and his greatsword as
+images made with Google Gemini (gemini-3-pro-image-preview), his cape alone as an image made with fal.ai `fal-ai/nano-banana`
+(his concept sheet as the reference), and the body, sword and cape meshes made with fal.ai TRELLIS (MIT) from those images;
+prompts, cut-outs and models in `unity/Tools~/artgen/sources/vorgrim/`. Rigged and assembled by
+`unity/Tools~/blenderforge/build_vorgrim.sh`; the tail is procedural. Same terms; the model is the project's own art.
+
+Vorgrim Ashscale body regenerated from his card (2026-12-21, owner decision): a new base-body concept made with Google Gemini
+(gemini-3-pro-image-preview, edit of the 12-13 concept toward the portrait: curved horns, dragon face, the lava star and cracks on
+the breastplate, a dragon-head pauldron on his left shoulder), background cleaned to flat grey, and one body mesh made with
+fal.ai `fal-ai/trellis-2` (TRELLIS.2, MIT; 1024, 4096 texture, seed 21) from it. Remeshed to one closed skin and repainted from
+the concept by `blenderforge/paint_vorgrim.py` (projection on the front, steel lifted for game light, glow and metal maps); the
+12-13 greatsword and cape are reused and the tail is procedural. Prompts, concept, remeshed body and camera fits in
+`unity/Tools~/artgen/sources/vorgrim/v3/`; built by `blenderforge/build_vorgrim.sh`. Same terms; the model is the project's own art.
 
 Remodels 2026-11-28: Wystan Quillmere (tunic robe) and Vorgrim Ashscale (half-cloak) from new front images made
 with Google Gemini (owner-approved prompts) and turned into meshes with fal.ai `fal-ai/trellis` (MIT model), same terms.
@@ -291,4 +305,14 @@ with fal.ai `fal-ai/trellis-2` (TRELLIS-2 by Microsoft, MIT licence) and the par
 same terms as above. Remeshing, rigging, the chain links (procedural), repaints and the normal and AO maps baked from the
 high-detail meshes were made in-project with the blenderforge tools. Prompts, images and notes are in
 `unity/Tools~/artgen/sources/<id>/v2/`. The models are the project's own art.
+
+## Ansel (rebuilt from his portrait card, 2026-12-18; long robe 2026-12-22)
+
+Rebuilt the same way as Dorian: an owner-picked concept made with Google's Gemini image model through fal.ai's hosted
+`fal-ai/nano-banana` endpoint (project-written prompts, the portrait card as the reference), a base body without props and his
+censer as its own image. The body was turned into a high-detail mesh with fal.ai `fal-ai/trellis-2` (TRELLIS-2 by Microsoft, MIT
+licence) and the censer with fal.ai `fal-ai/trellis` (MIT model), same terms as above. Remeshing, rigging, the chain links
+(procedural), repaints and the normal and AO maps baked from the high-detail mesh were made in-project with the blenderforge
+tools. His floor-length robe is procedural, made in-project by `unity/Tools~/blenderforge/robe_long_ansel.py` from his own model
+and paint. Prompts, images and notes are in `unity/Tools~/artgen/sources/ansel/v2/`. The model is the project's own art.
 

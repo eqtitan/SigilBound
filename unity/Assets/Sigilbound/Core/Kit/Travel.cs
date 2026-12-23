@@ -27,6 +27,19 @@ namespace Sigilbound.Core
             ["Jog_Fwd_Loop"] = 6.0, ["Sprint_Loop"] = 8.7, ["Walk_Loop"] = 1.1, ["Walk_Formal_Loop"] = 1.1,
         };
 
+        // The same for one hero's run clip that has no row above (a row there would change the hero the clip was made for).
+        public static readonly Dictionary<string, (string clip, double speed)> HeroGround = new Dictionary<string, (string, double)>
+        {
+            ["vorgrim"] = ("Sig_Ilsabet_Run", 6.0),   // the jog's own legs under another arm
+        };
+        static bool Ground(string clip, string hero, out double g)
+        {
+            g = 0;
+            if (clip == null) return false;
+            if (hero != null && HeroGround.TryGetValue(hero, out var h) && h.clip == clip) { g = h.speed; return true; }
+            return GroundSpeed.TryGetValue(clip, out g);
+        }
+
         public static double Time(double dist) => Clamp(dist / Speed, MinTime, MaxTime);
         public static double BackTime(double dist) => Clamp(dist / BackSpeed, BackMinTime, BackMaxTime);
 
@@ -43,17 +56,17 @@ namespace Sigilbound.Core
 
         // Play speed for `clip` so its feet push at the steady speed of `dist` metres in `time` seconds, for a model drawn at
         // `scale`. Unknown clips play at 1.4 (the old run speed).
-        public static double ClipSpeed(string clip, double dist, double time, double scale)
+        public static double ClipSpeed(string clip, double dist, double time, double scale, string hero = null)
         {
-            if (clip == null || !GroundSpeed.TryGetValue(clip, out var g) || time <= 0) return 1.4;
+            if (!Ground(clip, hero, out var g) || time <= 0) return 1.4;
             double ground = g * Math.Max(0.3, scale);
             return Clamp(dist / time * Peak / ground, MinClip, MaxClip);
         }
         // How fast the feet slide at the steady speed with that play speed (m/s; 0 = locked).
-        public static double Slide(string clip, double dist, double time, double scale)
+        public static double Slide(string clip, double dist, double time, double scale, string hero = null)
         {
-            if (clip == null || !GroundSpeed.TryGetValue(clip, out var g) || time <= 0) return double.NaN;
-            return Math.Abs(dist / time * Peak - ClipSpeed(clip, dist, time, scale) * g * Math.Max(0.3, scale));
+            if (!Ground(clip, hero, out var g) || time <= 0) return double.NaN;
+            return Math.Abs(dist / time * Peak - ClipSpeed(clip, dist, time, scale, hero) * g * Math.Max(0.3, scale));
         }
 
         static double Clamp(double x, double lo, double hi) => x < lo ? lo : x > hi ? hi : x;
