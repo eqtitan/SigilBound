@@ -135,6 +135,9 @@ namespace Sigilbound.Client
                 Application.targetFrameRate = QualitySettings.vSyncCount > 0 ? -1 : fpsT;
             }
 #endif
+            // Each texture's own anisotropic level counts. Unity's default PC level forces a high one on every texture: the
+            // ground's three reads then cost four times as much, and the PC proof drew what phones do not (L540).
+            QualitySettings.anisotropicFiltering = AnisotropicFiltering.Enable;
             if (Sun != null) Sun.shadows = Tier == 0 ? LightShadows.None : Tier >= 2 ? LightShadows.Soft : LightShadows.Hard;
 #if SB_URP
             if (GraphicsSettings.currentRenderPipeline is UniversalRenderPipelineAsset urp)

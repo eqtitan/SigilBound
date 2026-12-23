@@ -839,7 +839,7 @@ jobs:
           done
           echo "::error::Linux build listed but not downloadable after 3 tries (L362)"; exit 1
       - name: Put a proof's Linux build on the unity-proof release
-        # So a cloud session can run the build it is proving: artifact storage is blocked there, release files are not (L508).
+        # So a cloud session can run the build it is proving: artifact storage is blocked there, release files are not (L535).
         # Its own prerelease, replaced by the next proof; it never touches unity-preview or a player build.
         if: ${{ success() && github.event_name == 'workflow_dispatch' && inputs.task == 'proof' }}
         continue-on-error: true

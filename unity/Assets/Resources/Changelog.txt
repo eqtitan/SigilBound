@@ -9,6 +9,18 @@
 new: Clemence is rebuilt from her portrait: white and gold plate, her own face and hair, and a shield with a real glass lens you can see through.
 change: She moves with her sword and shield held clear of her body, and she blinks and calls out in battle.
 
+## 2026-12-23 | Battlefields come alive
+new: Battlefields have real ground: grass, sand, mud, cracked earth and stone you can see up close.
+new: Trees and bushes have leaves, and grass grows round the fight and moves in the wind.
+new: Rocks, walls, wood and bark show their cracks and grain.
+fix: Hollow enemies have one clean red outline instead of tangled pink lines.
+
+## 2026-12-23 | Fallen heroes lie on the ground
+fix: When a hero falls, the weapon lies on the ground beside them instead of sinking through the floor. This covers nearly every hero, Clemence and Ulfgar included.
+fix: Shields carried on the arm lie flat when their hero falls.
+fix: Feet and shins stay on top of the ground when a hero drops to one knee or falls, instead of sinking into it.
+new: Wynn's falcon takes flight when he goes down.
+
 ## 2026-12-23 | New battle paintings
 new: Campaign, Hard Campaign, Dungeons, the Arena and Kharvok each have their own painting on the Battle and Trials screens.
 new: Kharvok looms behind his own page.

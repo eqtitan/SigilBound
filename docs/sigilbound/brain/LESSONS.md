@@ -5657,3 +5657,83 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Fast loop: compile Core and Client against the preview player's DLLs and run its matrix tour locally (2 minutes instead of a CI build).
 - Related: L017, L111, L172, L368
 - Evidence: PR #318, proof run 51226251777; before and after pictures of the phone matrix.
+
+## L533 - A list of heroes whose weapon goes through the floor was always short: over 100 did it
+- Status: open
+- Systems: animation, hero-models, rig-runtime, character-td
+- Symptom: weapons stood upright beside a lying hero or went through the floor. PR #179 laid them for 15 named heroes; Clemence's sword and shield and Ulfgar's axe were later approved with the fault noted.
+- Cause: a weapon is part of the body mesh, skinned to the hand, and the shared Death01 and Defeat_Slump clips were made for an empty hand. So it is a fault of every armed hero, not of the ones somebody noticed: measured on the shipped models, over 100 weapons went 0.3 to 1.8 m under in Defeat_Slump. The leg rule had the same kind of list (5 of about 120 heroes who needed it).
+- Fix: Core/Kit/PropDrop.cs and Core/Rig/LegFloor.cs are on for everyone, each with a short Off list and the reason beside it. Client/PropDropLayer.cs measures a model while it loads and keeps the result (15-40 ms on a PC, a hitch if done as a hero falls).
+- Prevention: a fault that comes from a shared clip gets a rule with exceptions, not a list of sufferers. Run Tools~/models/prop_check.mjs, leg_check.mjs and sunk_check.mjs over the roster before deciding who is on it. The rules leave a body that is itself under the floor alone: those heroes need the ground clamp (PR #222).
+- Related: L046, L125, L301, L507
+- Evidence: Tests~/PropDropTests.cs, Tests~/GloamTests.cs; PRs #179, #222, #224
+
+## L534 - Poppy and Perpetua hang in the air when defeated: the hips' travel is turned by the hero's own hip tilt
+- Status: open
+- Systems: animation, rig-runtime, hero-models
+- Symptom: in Defeat_Slump Poppy lies about 0.9 m up and Perpetua about 0.2 m (lowest skin).
+- Cause: Client/RigExtras re-expresses each shared clip on the hero's rest pose: position = T1 + D x (p - T0), D being the turn between the two rest rotations of that same bone. The hips' parent is not turned, so their travel should not be either. Where a model's hips rest tilted (Poppy 77 degrees, Perpetua 47, Lune 28), part of "down" becomes "sideways".
+- Fix: none yet. Leaving the hips' travel unturned puts both on the floor offline, but it changes every shared clip of 20 heroes, so it needs its own before and after pair.
+- Prevention: a bone's travel turns with its parent's fix, not its own. Measure a lying hero's lowest skin as well as what is under the floor: sunk_check reads 0% for a hero in the air.
+- Related: L533
+- Evidence: run 48807394010 Defeat_Slump frames of poppy and perpetua; Client/RigExtras.cs LateUpdate
+
+## L535 - A cloud session could not see its own build, so visual work there was blind
+- Status: solved
+- Systems: ci, qa, tooling
+- Symptom: a Claude cloud session can dispatch a proof but gets HTTP 403 on every Actions artifact (the storage host is blocked by its network policy), so it cannot look at the shots or run the build.
+- Cause: artifacts are served from a separate storage host. Release files are served by GitHub itself and are allowed.
+- Fix: a proof now also puts its Linux build on the `unity-proof` prerelease (its own, never unity-preview). The step belongs in `linux-preview`: `linux-build` is read-only, and there it fails with a 403 under a green run. Download it with `gh api -H "Accept: application/octet-stream" repos/OWNER/REPO/releases/assets/ID` and run it with xvfb-run, `LIBGL_ALWAYS_SOFTWARE=1`, `-force-glcore` and `-sbShots=DIR` (about 9 minutes for 128 shots on 4 cores).
+- Prevention: before planning visual work in a cloud session, download the current preview build and shoot the "before" pictures first; it proves the route works.
+- Related: L004, L005
+- Evidence: .github/workflows/sigilbound-unity.yml, step "Put a proof's Linux build on the unity-proof release"
+
+## L536 - The shader check skipped every multi_compile_local variant
+- Status: solved
+- Systems: ci, tooling, scenes
+- Symptom: found while adding Sigilbound/Scenery: tools expanded only `multi_compile` and `multi_compile_fragment`, so its ground and leaf variants would have shipped unchecked while the check said ok.
+- Cause: the pragma pattern in shadercheck.py did not know the `_local` form.
+- Fix: the pattern takes `multi_compile_local` and `multi_compile_local_fragment` too.
+- Prevention: when a shader uses a new kind of pragma, count the variants the check prints before trusting its green.
+- Related: L016
+- Evidence: unity/Tools~/shadercheck/shadercheck.py
+
+## L537 - An always-included shader with a Lit fallback made Unity build 589,824 variants of URP/Lit
+- Status: solved
+- Systems: ci, scenes, tooling
+- Symptom: proof 51153119204 sat 45 minutes in "Build the Linux preview" (3 minutes is normal) with no error. The log, readable only after cancelling, counted "15906 / 589824 variants ready" for Universal Render Pipeline/Lit.
+- Cause: Sigilbound/Scenery is in UrpSetup.RuntimeShaders (always included) and ended in `FallBack "Universal Render Pipeline/Lit"`. Unity includes the fallback too, and nothing strips an always-included shader by the materials that use it. The new shader itself had 12 variants and took 2 seconds.
+- Fix: `FallBack Off` in SigilScenery.shader; SurfaceKit already keeps the plain look when the shader is unsupported.
+- Prevention: SurfaceTests fails when a project shader in RuntimeShaders has any fallback but Off. If the build step passes 10 minutes, cancel and read the log instead of waiting.
+- Related: L004, L005, L536
+- Evidence: Actions run 51153119204, unity/Assets/Sigilbound/Editor/UrpSetup.cs, unity/Tests~/SurfaceTests.cs
+
+## L538 - Boss lairs went white: a texture read inside a branch that neighbouring pixels do not share
+- Status: solved
+- Systems: scenes, qa, tooling
+- Symptom: proof 51172823136 (its own gates passed) showed every boss lair 14 to 49% pure white, with black dots along lines on the landmark. The first fix, derivatives taken before the branch, changed nothing in the next proof (51188340670).
+- Cause: Sigilbound/Scenery read its surface inside `if (class > 0)`. Where painted stone meets plain paint on one landmark, the read of the pixel at the border came back as not-a-number, and bloom spread it. The compiler had moved the derivatives back into the branch, so the first fix never reached the driver. Small props wear one class each and never showed it.
+- Fix: no branch on the class; the read always happens and is blended out. Proven in the running game: 141 broken pixels, then 0. Also: surfaces are unpacked (RGBA32) on PC, because the CPU renderer unpacks each texel it reads and the matrix tour ran out of time.
+- Prevention: do not test a shader theory with a build an hour long. Mesa swaps shaders in the running player: MESA_SHADER_DUMP_PATH=DIR writes the real GLSL (FS_<hash>.glsl; the .shader_test files of CAPTURE_PATH are never read back), edit it (paint isnan pixels green), MESA_SHADER_READ_PATH=DIR runs it, with -sbShotsVideo -sbVideoNoHeroes -sbCapture=arena:stage=05-6,seconds=0.5: 50 seconds a try. tools/shot-magenta.mjs fails a shot over 10% white; SurfaceTests bans the branch.
+- Related: L101, L535, L537
+- Evidence: Actions runs 51172823136 and 51188340670, unity/Assets/Sigilbound/Client/Shaders/SigilScenery.shader, tools/shot-magenta.mjs
+
+## L539 - Whole trees vanished from fights because their new leaves made the box bigger
+- Status: solved
+- Systems: scenes, qa
+- Symptom: proof 51199061139, stage 2-6: the big oak behind the enemies on main was gone. The lead judged the 15 lairs one by one and missed it; a fresh reviewer who compared SBHIDE lines with main found it (2-6 hid 16 props instead of 14).
+- Cause: SceneryKit.Leafy recalculated the mesh's box with leaves that overhang by up to 0.5 m, and Arena.HideBetween hides any prop whose box touches a sight line.
+- Fix: the leafy mesh keeps the kit mesh's box (mesh.bounds = src.bounds), so the battle camera decides as before.
+- Prevention: SurfaceTests checks the box. After any change to a prop's mesh, compare the SBHIDE lines of player.log with main's for the same stages: a missing prop looks like a tidy picture.
+- Related: L446, L450, L538
+- Evidence: Actions run 51199061139, unity/Assets/Sigilbound/Client/SceneryKit.cs, unity/Assets/Sigilbound/Client/Arena.cs
+
+## L540 - The PC build forced costly anisotropic filtering on every texture, so a proof tour ran out of time
+- Status: solved
+- Systems: scenes, qa, tooling
+- Symptom: display-matrix part 3 of proof 51206396227 missed its last shot at 490 s; main takes about 270 s. A two-second capture of stage 5-1 cost 163 CPU seconds against main's 121.
+- Cause: the repo has no QualitySettings.asset, so Unity's default PC level is used, and it appears to force anisotropic filtering on. The surfaces import with level 1, but that was ignored: the ground's three reads cost 23 CPU seconds, and 6 at the same mip without anisotropy.
+- Fix: Quality.Apply sets QualitySettings.anisotropicFiltering to Enable, so each texture's own level counts.
+- Prevention: SurfaceTests checks the line. When timing shader parts, look at a frame from every run: a first round of tests with the wrong Mesa variable changed nothing, and its timings read as "nothing costs anything". Compare CPU seconds (bash time, user), not wall time, and with today's main, not an old build.
+- Related: L005, L538
+- Evidence: Actions run 51206396227, unity/Assets/Sigilbound/Client/Quality.cs

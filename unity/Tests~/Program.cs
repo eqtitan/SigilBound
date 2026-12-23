@@ -15,6 +15,7 @@ static class Program
         // `dotnet run --project Tests~ -- idles`: each hero's in-game idle clip (review renders pose with it).
         if (args.Length > 0 && args[0] == "lore") { LoreTests.Run(Check); BrainTests.Run(Check); Console.WriteLine(failures == 0 ? "All checks passed." : $"{failures} FAILED"); return failures == 0 ? 0 : 1; }
         if (args.Length > 0 && args[0] == "credits") { CreditsTests.Run(Check); BattleBranchTests.Run(Check); ClipCoverageTests.Run(Check); SaveFixtureTests.Run(Check); Console.WriteLine(failures == 0 ? "All checks passed." : $"{failures} FAILED"); return failures == 0 ? 0 : 1; }
+        if (args.Length > 0 && args[0] == "propdrop") { PropDropTests.Run(Check); Console.WriteLine(failures == 0 ? "All checks passed." : $"{failures} FAILED"); return failures == 0 ? 0 : 1; }
         if (args.Length > 0 && args[0] == "idles")
         {
             foreach (var hd in Heroes) Console.WriteLine($"{hd.Id} {Sigilbound.Core.AnimStyle.Hd(hd.Id).Idle}");
@@ -127,6 +128,9 @@ static class Program
         // `-- skymock <dir>`: offline mock-ups of the real sky from Core/SkyColors (PPM images).
         if (args.Length > 1 && args[0] == "skymock") { SkyMock.Run(args[1]); return 0; }
         if (args.Length > 0 && args[0] == "sky") { SkyTests.Probe(args.Length > 1 && args[1] == "csv"); return 0; }
+        // `-- surfaces OUT_DIR CHAPTER STAGE [tier]`: one stage's scene with its leaf cards, meadow and surfaces (Tools~/scenery/surface_preview.py).
+        if (args.Length > 3 && args[0] == "surfaces") { SurfaceTests.Dump(args[1], int.Parse(args[2]), int.Parse(args[3]), args.Length > 4 ? int.Parse(args[4]) : 2); return 0; }
+        if (args.Length > 0 && args[0] == "surfacetests") { SurfaceTests.Run(Check); Console.WriteLine(failures == 0 ? "All checks passed." : $"{failures} FAILED"); return failures == 0 ? 0 : 1; }
         // `-- scenetests`: only the scene generator checks (Core/SceneGen.cs).
         if (args.Length > 0 && args[0] == "actioncam") { ActionCamTests.Run(Check); Console.WriteLine(failures == 0 ? "All checks passed." : $"{failures} FAILED"); return failures == 0 ? 0 : 1; }
         if (args.Length > 0 && args[0] == "battleline") { BattleLineTests.Run(Check); Console.WriteLine(failures == 0 ? "All checks passed." : $"{failures} FAILED"); return failures == 0 ? 0 : 1; }
@@ -230,6 +234,7 @@ static class Program
         SoftShadeTests.Run(Check);
         LairRevealTests.Run(Check);
         SceneGenTests.Run(Check);
+        SurfaceTests.Run(Check);
         SkyTests.Run(Check);
         SaveSafetyTests.Run(Check);
         RelicTests.Run(Check);
@@ -286,6 +291,7 @@ static class Program
         CiWorkflowTests.Run(Check);
         SimGateTests.Run(Check);
         FakeNullTests.Run(Check);
+        PropDropTests.Run(Check);
         LiveOpsTests.Run(Check);
         HuntTests.Run(Check);
         MarketTests.Run(Check);

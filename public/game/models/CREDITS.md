@@ -219,6 +219,11 @@ of **Basis Universal** (https://github.com/BinomialLLC/basis_universal, **Apache
 KTX for Unity authors), which includes libktx and the Basis Universal transcoder (Apache License 2.0). The images
 themselves are the heroes' own textures, on the same terms as above.
 
+## Battlefield surfaces and leaf atlas (project-made, 2026-12-22)
+
+The tiling ground, rock, stone, bark and wood textures and the leaf atlas in `unity/Assets/Resources/Surfaces/` are made in
+code by the project (`unity/Tools~/scenery/surfaces.py`, numpy). No photo sources and no AI images.
+
 ## Image-to-3D scenery landmarks (campaign scenes, 2026-11-28)
 
 The 16 campaign landmarks in `unity/Assets/Resources/Scenery/Landmarks/` (drowned mill, cottage, wagon,
@@ -273,6 +278,7 @@ text of a licence a credit names. Add a row when you ship a new kind of file.
 | `StreamingAssets/Models/heroes_hd/titan.json` | Generated hero data (project-made) | Sigilbound (project art) |
 | `StreamingAssets/Models/heroes_hd/titan_clips.json` | Titan and creature clips (project-made) | Sigilbound (project art) |
 | `StreamingAssets/Models/accessories/SB_Acc_hells_puzzle*` | Accessory: Hell's Puzzle (2026-11-29; ships in StreamingAssets/Models/accessories, 21 cm rebuild) | Sigilbound (project art) |
+| `Resources/Surfaces/*.png` | Battlefield surfaces and leaf atlas (project-made, 2026-12-22) | Sigilbound (project art) |
 | `Resources/Scenery/Landmarks/*.bytes` | Image-to-3D scenery landmarks (campaign scenes, 2026-11-28) | Hero and Titan meshes made with TRELLIS by Microsoft (MIT licence) from the project's own art |
 | `(code) Core/SpringSolver.cs` | Spring bones (code) | Spring bones after UniVRM by the VRM Consortium (MIT licence) |
 

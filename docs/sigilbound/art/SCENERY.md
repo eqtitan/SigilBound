@@ -317,3 +317,24 @@ sunken cathedral, king's barrow, toll house, warehouse, chapel, shipwreck, gateh
   16:9 and portrait, the lair reveal's first key, and a plan with the lane, road, placements by layer and the cameras'
   footprints, then a contact sheet per chapter. These are previews, not game screenshots.
 - `-- scenetests` runs only the scene checks (about 4 s); `-- scenedebug CHAPTER` prints each stop's landmark framing.
+
+## 9. Close-up surfaces and foliage (2026-12-22)
+The painted ground and the props' ramp stay the colour of everything. On Medium and up a surface shader adds what paint cannot
+hold. Low keeps the plain painted look (URP Lit, the kit's smooth crowns, no meadow).
+
+- **Surfaces** (`Resources/Surfaces/*.png`, made by `unity/Tools~/scenery/surfaces.py`): ten tiling surfaces authored at 2048 and
+  shipped at 1024 (ASTC 6x6, about 0.6 MB each). One texture holds everything: R value (its mean is 0.5, so no floor gets darker
+  or lighter), G normal y, B height, A normal x.
+- **Which goes where** (`Core/Surfaces.cs`): each biome has a base and a worn surface, their tile sizes, wetness and how much grass
+  grows. The painted ground's **alpha** says how worn a spot is (the road, the trodden ring, the forge's stones). The ramp's alpha
+  says which of rock, stone, bark or wood a material row wears (class / 4), and image-to-3D landmarks get it the same way.
+- **Shader** (`Client/Shaders/SigilScenery.shader`, applied by `Client/SurfaceKit.cs`): URP's own PBR, so the battle light is
+  unchanged. Ground: 4 texture reads (paint, base, base again larger and turned so no tile repeats, worn), mixed by height. Props:
+  read from the one to three sides that show (never inside a branch on the class, L538), in their own space, so nothing needs UVs and a swaying piece carries its surface along.
+- **Leaf cards** (`Core/Foliage.cs`): each smooth leaf lump of the kit becomes cut-out cards round a dark core, with the lump's
+  round normals and no more triangles than before, so the generator's boxes and budgets hold. No new prop files.
+- **Meadow** (`Surfaces.Meadow`): grass clumps outside the fight, off the road and the water, in the ground's own colour, appended
+  to the clutter submesh of the one "Ground" renderer (L432): no extra renderer. At most 1400 clumps (5600 triangles) on High.
+- **Wind**: `_SBWind`; Reduce motion stops it.
+- **Checks**: `Tests~/SurfaceTests.cs` (`dotnet run -c Release -- surfacetests`). Quick look without Unity:
+  `dotnet run -c Release -- surfaces DIR CHAPTER STAGE`, then `python surface_preview.py DIR OUT.jpg`.

@@ -1,9 +1,11 @@
 // The Hollow enemies' look (art review M2, PMO P2-9; ART_DIRECTION 1.5): a clean, continuous red outline and two
 // glowing red eyes on a dark violet body, instead of the old scattered pink speckles (a normal-mapped fresnel rim
 // and the hero's own glow mask, both recoloured red, on a near-black albedo).
-//   - outline: Shaders/SigilHollowOutline.shader, an inverted hull added as an extra material on each renderer
-//     (Unity draws the mesh again with it). Constant pixel width by tier (Core BattleFx.OutlineWidth); one unlit
-//     pass per enemy, so Low keeps it. HDR red on High/Ultra so bloom catches it.
+//   - outline: Shaders/SigilHollowOutline.shader as TWO extra materials on each renderer: a stencil MASK of the enemy's own
+//     visible surface, then the inverted-hull OUTLINE, drawn only outside that mask. One line round the whole silhouette;
+//     before, every piece outlined the pieces in front of it and the enemies read as pink wireframes (owner review
+//     2026-12-02 stage C, first built in #91). Constant pixel width by tier (Core BattleFx.OutlineWidth), an HDR red
+//     on High and Ultra. Each enemy has its own stencil number, so a front one keeps its line over the one behind; two unlit position-only draws per piece, so Low keeps it.
 //   - eyes: two soft additive dots on the face, parented to the head bone so they follow every clip. Steady (no
 //     flicker or pulse, so Settings > Flash effects has nothing to dim); their HDR gain stays under the tier's bloom.
 // The HD model's own speckle sources are switched off where its material is made (HeroModels.HdMaterial).
@@ -14,28 +16,65 @@ namespace Sigilbound.Client
 {
     public static class HollowLook
     {
-        static Material _outline, _eyes; static int _outlineFor = -1; static Texture2D _dot;
+        static Material _eyes; static int _outlineFor = -1; static Texture2D _dot;
         static int TierNow => Quality.I != null ? Quality.I.Tier : 2;
+
+        public const int MaskQueue = 2465, OutlineQueue = 2470;   // after every opaque and alpha-tested body piece (2000-2450)
 
         static Color Red(float gain) { var r = BattleFx.HollowRed; return new Color((float)r[0] * gain, (float)r[1] * gain, (float)r[2] * gain, 1); }
 
-        // The shared outline material, re-sized when the tier or the screen height changes.
-        public static Material Outline()
+        // Two materials per stencil number, shared by every piece of the enemy that has it. The lines are re-sized when the tier
+        // or the screen height changes.
+        static readonly Material[] _outlines = new Material[BattleFx.StencilIds], _masks = new Material[BattleFx.StencilIds];
+        static readonly Transform[] _owner = new Transform[BattleFx.StencilIds]; static int _next;
+
+        static int SlotOf(Transform view)
+        {
+            var taken = new int[_owner.Length];
+            for (int i = 0; i < taken.Length; i++) taken[i] = _owner[i] == null ? 0 : _owner[i] == view ? 2 : 1;   // destroyed views read null
+            int slot = BattleFx.StencilSlot(taken, _next); _next = slot + 1; _owner[slot] = view;
+            return slot;
+        }
+
+        static Material Make(string name, int slot, int queue)
+        {
+            var sh = Shader.Find("Sigilbound/HollowOutline");
+            if (sh == null || !sh.isSupported) return null;   // no outline rather than a magenta hull
+            var m = new Material(sh) { name = name + slot, renderQueue = queue };   // the shader's defaults are the outline's
+            m.SetFloat("_StencilRef", (slot + 1) * BattleFx.StencilStep);
+            return m;
+        }
+
+        static Material Outline(int slot)
         {
             int tier = TierNow, key = tier * 100000 + Screen.height;
-            if (_outline == null)
-            {
-                var sh = Shader.Find("Sigilbound/HollowOutline");
-                if (sh == null || !sh.isSupported) return null;   // no outline rather than a magenta hull
-                _outline = new Material(sh) { name = "HollowOutline" };
-            }
-            if (_outlineFor != key)
-            {
-                _outlineFor = key;
-                _outline.SetFloat("_Width", (float)BattleFx.OutlineWidth(tier, Screen.height));
-                _outline.SetColor("_OutlineColor", Red((float)BattleFx.OutlineGain(tier)));
-            }
-            return _outline;
+            var m = _outlines[slot] != null ? _outlines[slot] : _outlines[slot] = Make("HollowOutline", slot, OutlineQueue);
+            if (m == null) return null;
+            if (_outlineFor != key) { _outlineFor = key; foreach (var o in _outlines) if (o != null) Size(o, tier); }
+            Size(m, tier);
+            return m;
+        }
+
+        static void Size(Material m, int tier)
+        {
+            m.SetFloat("_Width", (float)BattleFx.OutlineWidth(tier, Screen.height));
+            m.SetColor("_OutlineColor", Red((float)BattleFx.OutlineGain(tier)));
+        }
+
+        // The stencil mask: the enemy's own visible surface (no colour, no width), drawn before every outline. Where two enemies
+        // overlap it holds the front one's number: the front line passes over the body behind, the line behind fails the depth test.
+        static Material Mask(int slot)
+        {
+            if (_masks[slot] != null) return _masks[slot];
+            var m = _masks[slot] = Make("HollowMask", slot, MaskQueue);
+            if (m == null) return null;
+            m.SetFloat("_Width", 0);
+            m.SetFloat("_Cull", (float)UnityEngine.Rendering.CullMode.Off);
+            m.SetFloat("_StencilComp", (float)UnityEngine.Rendering.CompareFunction.Always);
+            m.SetFloat("_StencilPass", (float)UnityEngine.Rendering.StencilOp.Replace);
+            m.SetFloat("_ColorMask", 0);
+            m.SetFloat("_OffsetF", -1); m.SetFloat("_OffsetU", -1);
+            return m;
         }
 
         // Dresses a loaded enemy model: the outline on every mesh, and eyes when it is a high-detail hero (the older
@@ -43,16 +82,16 @@ namespace Sigilbound.Client
         public static void Apply(Transform holder, Transform view, bool hd)
         {
             if (holder == null) return;
-            var mat = Outline();
-            if (mat != null)
+            int slot = SlotOf(view != null ? view : holder); Material mat = Outline(slot), mask = Mask(slot);
+            if (mat != null && mask != null)
                 foreach (var r in holder.GetComponentsInChildren<Renderer>(true))
                 {
                     if (!(r is SkinnedMeshRenderer) && !(r is MeshRenderer)) continue;   // not particles, lines or trails
                     var mats = r.sharedMaterials;
                     if (mats.Length == 0 || System.Array.IndexOf(mats, mat) >= 0) continue;
                     if (System.Array.Exists(mats, m => m != null && m.shader != null && m.shader.name == "Sigilbound/HeroGlass")) continue;   // a glass lens: the frame's outline is enough
-                    var more = new Material[mats.Length + 1];
-                    mats.CopyTo(more, 0); more[mats.Length] = mat;
+                    var more = new Material[mats.Length + 2];
+                    mats.CopyTo(more, 0); more[mats.Length] = mask; more[mats.Length + 1] = mat;
                     r.sharedMaterials = more;
                 }
             if (hd) Eyes(holder, view);

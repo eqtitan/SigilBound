@@ -243,6 +243,16 @@ if [ -f "$SHOTS" ] && grep -q '^clip check tour on' "$SHOTS"; then
     if [ -n "$overs" ]; then bad "heroes past their accepted tear line (SBTEAR-HERO vs tear_baseline.txt; look at the frames, fix or accept):"; sed 's/^/    /' <<<"$overs"
     else echo "ok: $nt clip-check heroes within their accepted tear lines (SBTEAR-HERO)"; fi
   fi
+  # Laid props (Client/PropDropLayer.cs): SBPROP compares the hand as the rule laid it with the hand as drawn. MOVED means a later
+  # layer moved the body, so every other number on the line describes a pose nobody sees (Brega's hammer logged flat on the floor
+  # while the ground clamp drew it 0.35 m up, proof 47982472676).
+  moved=$(grep '^SBPROP ' "$SHOTS" | grep 'MOVED=' || true)
+  if [ -n "$moved" ]; then bad "a laid prop was moved after the prop rule (SBPROP MOVED=, logged pose is not the drawn one):"; head -n 6 <<<"$moved" | sed 's/^/    /'
+  fi
+  # only the last two frames of a clip (4 and 5): in frame 3 the hero is still coming down and the weapon with them (Fennick)
+  off=$(grep -E '^SBPROP [^ ]+ [^ ]+ [45] ' "$SHOTS" | grep 'OFFFLOOR' || true)
+  if [ -n "$off" ]; then bad "a lying hero's prop hangs off the floor (SBPROP OFFFLOOR, propLow= is the drawn prop's lowest point in metres):"; head -n 6 <<<"$off" | sed 's/^/    /'; fi
+  if [ -z "$moved$off" ] && grep -q '^SBPROP ' "$SHOTS"; then echo "ok: laid props are drawn where the rule put them, on the floor (SBPROP)"; fi
 fi
 
 if [ ! -f "$PLAYER" ]; then
@@ -307,7 +317,7 @@ if [ -f "$SHOTS" ] && grep -q "^SBPLATES " "$SHOTS"; then grep "^SBPLATES " "$SH
 if command -v node > /dev/null; then
   mag=$(node tools/shot-magenta.mjs "$DIR" 2>&1); rc=$?
   echo "$mag" | grep "^bad: [^0-9]" | sed "s/^/  /" || true
-  if [ "$rc" -eq 1 ]; then bad "$(echo "$mag" | tail -n 1 | sed "s/^bad: //") - a missing or destroyed material (L101)"
+  if [ "$rc" -eq 1 ]; then bad "$(echo "$mag" | tail -n 1 | sed "s/^bad: //") - a missing or destroyed material (L101), or a shader writing infinite light (L538)"
   else echo "$mag" | tail -n 1; fi
 fi
 

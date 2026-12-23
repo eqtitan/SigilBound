@@ -109,5 +109,5 @@ Shader "Sigilbound/HeroGlass"
             ENDHLSL
         }
     }
-    Fallback Off
+    FallBack Off
 }
