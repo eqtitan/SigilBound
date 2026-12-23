@@ -11,6 +11,10 @@ fix: Shields carried on the arm lie flat when their hero falls.
 fix: Feet and shins stay on top of the ground when a hero drops to one knee or falls, instead of sinking into it.
 new: Wynn's falcon takes flight when he goes down.
 
+## 2026-12-22 | Bastian's grey cape
+fix: Bastian's cape and hood are dark worn grey, as on his portrait card, instead of pale or blue.
+## 2026-12-22 | Hell's Puzzle always hangs | tester
+fix: Hell's Puzzle no longer goes missing until a restart when a battle starts while it is still loading.
 ## 2026-12-22 | Hask's shield
 fix: Hask's shield is dull green in a steel frame, as in his portrait, and the inside of his shoulder guards is dark steel.
 

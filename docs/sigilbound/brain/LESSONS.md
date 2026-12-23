@@ -5404,7 +5404,27 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L055, L061, L414
 - Evidence: unity/Assets/Sigilbound/Client/BattleController.ActionCam.cs, unity/Tests~/ActionCamTests.cs
 
-## L509 - A list of heroes whose weapon goes through the floor was always short: over 100 did it
+## L509 - A shared load ran inside one hero's coroutine: when that view was destroyed, Hell's Puzzle never loaded again
+- Status: solved
+- Systems: runtime, tests
+- Symptom: run 51233359162 logged "SBPUZZLE cam=battle reason=noBox": the box never hung and its cutscene was skipped, though damage and chains played. By the code, a player who enters a battle during the first load gets no box until a restart (not reproduced on a device).
+- Cause: HellsPuzzle.Load set a static s_loading flag and ran in the holder view's own coroutine. The view was rebuilt mid-load, Unity stopped the coroutine silently, the flag stayed up, and every later view waited on it forever. HeroModels had the same bug long ago and its cure (Shared) was not reused.
+- Fix: the puzzle loads through HeroModels.Shared("puzzle", Load): the job runs on the loader object that lives for the whole game, and an exception ends it instead of leaving views waiting. The flag is gone.
+- Prevention: a once-only load that several views wait for goes through HeroModels.Shared, never behind a static "loading" flag in a view's coroutine. RelicTests checks the puzzle's wiring in the sources; it does not run Unity's coroutines.
+- Related: L032, L102, L159
+- Evidence: unity/Assets/Sigilbound/Client/HellsPuzzle.cs, HeroModels.cs Shared; unity/Tests~/RelicTests.cs "puzzle load"; run 51233359162
+
+## L510 - A dialog's page change measured on the whole dimmed screen sat on the same-screen line, and main went red
+- Status: solved
+- Systems: ci, qa
+- Symptom: main builds 2493, 2496 and 2500 failed display-matrix part 3 at desktop-16x9 only: "SBSHOTDIFF matrix-consent-details vs matrix-consent 0.39% SAME". Good builds measured 0.41 and 0.50. The auto-revert then undid two good PRs (#329, #330), and 2500's tree was identical to good build 2490.
+- Cause: the check compares a 64x36 point-sampled grey thumbnail of the whole screen against the 0.4% line. The consent dialog is about a third of a dimmed screen and its change is small text, so on desktop it moved the average only 0.39-0.53%, and the drifting leaves behind decided pass or fail. The screen did change.
+- Fix: the consent page pair (ShotsMode.WindowPairs) is compared on the dialog's own box in both pictures (App.ModalPx, set where the dialog is drawn): 2.86-3.15% on all 8 matrix shapes for the real change, 0.00% for the same page twice (runs 51265231743, 51315210282; offline mirror reproduced CI's 0.41 and 0.39 exactly). ShotSameMax stays 0.004 and every other pair keeps the whole screen.
+- Prevention: StageGateUiTests checks the line and the window pair. A new tour step whose change is only a dialog's text joins WindowPairs; measure it offline on a real matrix artifact before trusting a whole-screen number near the line.
+- Related: L175, L460
+- Evidence: unity/Assets/Sigilbound/Client/ShotsMode.cs, unity/Assets/Sigilbound/Client/App.cs, unity/Tests~/StageGateUiTests.cs
+
+## L511 - A list of heroes whose weapon goes through the floor was always short: over 100 did it
 - Status: open
 - Systems: animation, hero-models, rig-runtime, character-td
 - Symptom: weapons stood upright beside a lying hero or went through the floor. PR #179 laid them for 15 named heroes; Clemence's sword and shield and Ulfgar's axe were later approved with the fault noted.
@@ -5414,12 +5434,12 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L046, L125, L301, L507
 - Evidence: Tests~/PropDropTests.cs, Tests~/GloamTests.cs; PRs #179, #222, #224
 
-## L510 - Poppy and Perpetua hang in the air when defeated: the hips' travel is turned by the hero's own hip tilt
+## L512 - Poppy and Perpetua hang in the air when defeated: the hips' travel is turned by the hero's own hip tilt
 - Status: open
 - Systems: animation, rig-runtime, hero-models
 - Symptom: in Defeat_Slump Poppy lies about 0.9 m up and Perpetua about 0.2 m (lowest skin).
 - Cause: Client/RigExtras re-expresses each shared clip on the hero's rest pose: position = T1 + D x (p - T0), D being the turn between the two rest rotations of that same bone. The hips' parent is not turned, so their travel should not be either. Where a model's hips rest tilted (Poppy 77 degrees, Perpetua 47, Lune 28), part of "down" becomes "sideways".
 - Fix: none yet. Leaving the hips' travel unturned puts both on the floor offline, but it changes every shared clip of 20 heroes, so it needs its own before and after pair.
 - Prevention: a bone's travel turns with its parent's fix, not its own. Measure a lying hero's lowest skin as well as what is under the floor: sunk_check reads 0% for a hero in the air.
-- Related: L509
+- Related: L511
 - Evidence: run 48807394010 Defeat_Slump frames of poppy and perpetua; Client/RigExtras.cs LateUpdate

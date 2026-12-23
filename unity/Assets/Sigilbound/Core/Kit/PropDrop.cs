@@ -17,7 +17,7 @@ namespace Sigilbound.Core
         // the ones somebody had noticed was always short. The rule finds the prop on the model itself; a hero without one is untouched.
         // Off: odo and obrecht lay theirs with turns made for them (Core/Rig/FallPose.cs); ambrose, bastian, dorian, ilsabet and ysolde
         // fall in clips of their own, made with a chain weapon that hangs on springs; vessa holds nothing, and the rule took her claws for one;
-        // poppy and perpetua hang in the air when defeated (lesson L510), so a prop laid on the floor would stand up beside them.
+        // poppy and perpetua hang in the air when defeated (lesson L512), so a prop laid on the floor would stand up beside them.
         public static readonly HashSet<string> Off = new HashSet<string> { "odo", "obrecht", "ambrose", "bastian", "dorian", "ilsabet", "perpetua", "poppy", "vessa", "ysolde" };
 
         public const double MinFar = 0.22, MinReach = 0.35, Fade = 0.35, FloorClear = 0.03;
