@@ -945,7 +945,8 @@ namespace Sigilbound.Client
         // Heroes whose element rim is narrower and softer than the shader's own (from 0.5, strength 0.7). The rim is added on top
         // of the paint, so on near-black armour the Flame colour turned every sloping surface flesh pink: Ilsabet's lower back
         // read as bare skin from the battle camera and her lifted hip cloth as pink card (build 48817855661, L391).
-        static readonly Dictionary<string, (float from, float strength)> RimOf = new Dictionary<string, (float, float)> { ["ilsabet"] = (0.72f, 0.3f) };
+        // Vorgrim, the same: a cream wedge under his shin when he kneels and pale collar and arm edges on the hero page (build 51214730517).
+        static readonly Dictionary<string, (float from, float strength)> RimOf = new Dictionary<string, (float, float)> { ["ilsabet"] = (0.72f, 0.3f), ["vorgrim"] = (0.72f, 0.3f) };
 
         // Heroes whose cloth keeps only a share of the edge light where it turns edge-on (shader _CalmRect/_CalmEdge, L454): one UV
         // rect of the hero's texture, in glTF UV (the shader also tests 1 - v). Leofric's dark cape caught the boosted dark-paint

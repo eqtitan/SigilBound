@@ -352,6 +352,7 @@ ds_ = dragon & dsteel & ~mouth & ~deye & ~teeth_d; ref_ = steel & ~dragon & (w >
 if ds_.any():
     ld = lum(res); gn = float(np.clip(1.15 * np.median(ld[ref_]) / max(np.median(ld[ds_]), 1), 1.0, 2.2)); top_ = np.minimum(gn, 150 / np.maximum(ld, 1)); print(f"[paint] shoulder dragon: steel median {np.median(ld[ds_]):.0f} against the plates' {np.median(ld[ref_]):.0f}, lifted x{gn:.2f}")
     tint = np.median(res[ref_], 0); tint /= lum(tint); res[ds_] = (0.25 * res[ds_] + 0.75 * ld[ds_][:, None] * tint) * np.maximum(top_, 1)[ds_][:, None]   # and their tint, not blue
+    ld = lum(res); mr_ = 1.15 * float(np.median(ld[ref_])); tgt_ = np.minimum(mr_ * np.clip(ld / mr_, 0.05, 6) ** 0.55, 1.45 * mr_); res[ds_] *= (tgt_ / np.maximum(ld, 1))[ds_][:, None]   # calm contrast: the lift alone made the snout's worn paint a pale blotch with a black hole (hero page, build 51214730517)
 
 # --- lava: the card's own web, traced crack by crack in the front plane. The projected paint gave a few wide yellow fields with the
 # web lost around them (seen at 3x on the hero page, 2026-12-22), so what is left of it on the torso goes back to steel first.
