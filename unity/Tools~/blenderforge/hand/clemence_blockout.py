@@ -8,7 +8,7 @@ built, the right side mirrored. To block out another hero: change BODY, the tabl
 """
 import sys, os, math, numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import body_template as bt; g = bt.g
-BODY = dict(height=1.0, head=1.07, shoulders=1.06, chest_w=1.04, waist_w=1.12, waist_d=1.10, hips_w=.96, arm_w=1.08, neck_w=1.02, torso=.97, leg=1.03, jaw=2, chin=1, lips=-1, brow=-1.5)
+BODY = dict(height=1.0, head=1.07, shoulders=1.06, chest_w=1.04, waist_w=1.12, waist_d=1.10, hips_w=.96, arm_w=1.08, neck_w=1.02, torso=.97, leg=1.03)
 MATS = ["skin", "suit", "steel", "gold", "leather", "hair", "lining", "eye", "brow", "glass", "blade", "bronze", "boot"]
 D = math.radians; sm = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((np.asarray(x, float) - a) / (b - a), 0, 1)); bump = lambda x, c, w: np.exp(-((np.asarray(x, float) - c) / w) ** 2)
 
@@ -23,11 +23,11 @@ def rays(O, R, V, F, far=.35):
 
 class Model:
     def __init__(s):
-        s.b = b = bt.Body("Female"); b.shape(BODY); s.P = []; s.jn = b.jn; s.X = {n: b.B[i, :3, 3].copy() for i, n in enumerate(b.jn)}; p = b.parts[2]
+        s.b = b = bt.Body("Female"); import clemence_head as ch; s.head = b; ch.make_head(b, log=lambda *a: None); b.shape(BODY); s.P = []; s.jn = b.jn; s.X = {n: b.B[i, :3, 3].copy() for i, n in enumerate(b.jn)}; p = b.parts[2]
         s.V, s.F = p["V"], p["F"]; s.dom = np.array(b.jn)[p["J"][np.arange(len(s.V)), p["W"].argmax(1)]]
         fd = s.dom[s.F]; hand = np.isin(fd, [n for n in b.jn if n.startswith(("hand", "index", "middle", "ring", "pinky", "thumb"))]).all(1); mat = np.where(np.isin(fd, ["Head"]).any(1) | (fd == "neck_01").all(1), 0, np.where(hand, 4, 1))
-        keep = ~np.isin(fd, ["foot_l", "foot_r", "ball_l", "ball_r"]).all(1); s.P.append(dict(name="body", V=s.V, F=s.F[keep], J=p["J"], W=p["W"], m=mat[keep]))   # the feet are inside the boots
-        for q, n, m in ((b.parts[0], "brows", 8), (b.parts[1], "eyes", 7)): s.P.append(dict(name=n, V=q["V"], F=q["F"], J=q["J"], W=q["W"], m=np.full(len(q["F"]), m)))
+        keep = ~np.isin(fd, ["foot_l", "foot_r", "ball_l", "ball_r"]).all(1); s.P.append(dict(name="body", V=s.V, F=s.F[keep], J=p["J"], W=p["W"], m=mat[keep], uv=ch.uv_of(b, 2), tex="skin"))   # the feet are inside the boots
+        for q, n, m in ((b.parts[0], "brows", 8), (b.parts[1], "eyes", 7), (b.parts[3], "hair", 5)): s.P.append(dict(name=n, V=q["V"], F=q["F"], J=q["J"], W=q["W"], m=np.full(len(q["F"]), m), uv=q["uv"] if n == "hair" else ch.uv_of(b, 8 - m), tex=n, **({"N": q["N"]} if "N" in q else {})))
     def region(s, *pre): return s.F[np.array([d.startswith(pre) for d in s.dom])[s.F].all(1)]
     def add(s, name, V, F, mat, w, mirror=False, flat=False):
         """w: a bone name, or {bone: weight array or number}"""
@@ -154,17 +154,6 @@ def build(parts):
     fl = s.V[:, 1].min(); ha, to = np.array([an[0], fl + .034, -.135]), np.array([an[0], fl + .024, .122])
     def toes(P): k = sm(.035, .085, P[:, 2]); return {"foot_l": 1 - k, "ball_l": k}
     s.boot("sabaton", ha, to, fl, toes)
-    # --- hair: a closed bob, parted on her left, clear of the face, ends at the jaw and turned in (locks come in stage 2)
-    hv = s.V[s.dom == "Head"]; top = hv[:, 1].max(); H = top - hv[:, 1].min(); c = np.array([0, top - .40 * H, .52 * hv[:, 2].min() + .48 * hv[:, 2].max()]); hd = s.region("Head"); m = 44; A = np.arange(m) * 360 / m; A = np.where(A > 180, A - 360, A); n = 12; P = np.zeros((n, m, 3))
-    side = sm(24, 60, np.abs(A + 5)); end = top - H * (.86 + .06 * sm(110, 175, np.abs(A)) + .018 * np.cos(np.radians(A * 7)))
-    for i in range(n):
-        u = i / (n - 1); ph = np.radians(4 + (46 + 46 * side - 4) * np.minimum(u / .55, 1)); ph = np.where(side > .02, np.radians(.3 + 91.7 * np.minimum(u / .55, 1)) * side + (1 - side) * np.radians(.3 + 47.7 * u), np.radians(.3 + 47.7 * u))
-        R = np.c_[np.sin(ph) * np.sin(np.radians(A)), np.cos(ph), np.sin(ph) * np.cos(np.radians(A))]; d = rays(np.repeat(c[None], m, 0), R, s.V, hd, .2); d = np.where(np.isnan(d), .10, d)
-        P[i] = c + R * (d + (.014 + .016 * np.sin(ph)) * (side + (1 - side) * (1 - .85 * u ** 2)))[:, None]
-        if u > .55:                                              # below the temples the hair hangs: straight down, fuller at the cheek, turned in at the ends
-            k = (u - .55) / .45; w0 = P0; q = w0.copy(); q[:, 1] = w0[:, 1] + (end - w0[:, 1]) * k; ra = q - [0, 0, c[2]]; ra[:, 1] = 0; ra /= np.linalg.norm(ra, axis=1, keepdims=True); q += ra * (.016 * math.sin(math.pi * min(k * 1.15, 1)) - .020 * k ** 3); P[i] = q * side[:, None] + P[i] * (1 - side[:, None])
-        else: P0 = P[i].copy()
-    s.sheet("hair", P, "hair", "Head", closed=True, inner="hair", th=.008, away=c)
     # --- sword in her right fist, shield strapped to her left forearm: fist beside the boss, not behind it, as on the card
     hr = X["hand_r"]; M = np.eye(4); M[:3, :3] = np.array([[1, 0, 0], [0, 0, 1], [0, 1, 0]], float).T @ np.eye(3); M[:3, 0] = (1, 0, 0); M[:3, 1] = (0, -1, 0); M[:3, 2] = (0, 0, 1); M[:3, 3] = (X["middle_01_r"][0] - .012, hr[1] - .030, X["middle_01_r"][2] + .010)
     M[:3, 0] = (0, 1, 0); M[:3, 1] = (-1, 0, 0); s.glb(os.path.join(parts, "clemence_sword.glb"), M @ yup(), "hand_r", "sword", {"clemence_sword": lambda q: np.where(q[:, 1] > .097, "blade", np.where(np.abs(q[:, 1] - .005) < .055, "leather", "gold"))})
@@ -197,8 +186,9 @@ POSES = [("Sword_Idle", .3), ("Sword_Attack", .42), ("Jog_Fwd_Loop", .30), ("Hit
 if __name__ == "__main__":
     OUT = sys.argv[1]; parts = sys.argv[2]; os.makedirs(OUT, exist_ok=True); s = build(parts); C = g.Clips(os.path.join(bt.BF, "../models/ubc_anims.glb")); sc = {}
     sc["names"] = np.array([p["name"] for p in s.P]); n = {}
-    for i, p in enumerate(s.P): sc[f"F{i}"] = p["F"]; sc[f"m{i}"] = p["m"]; sc[f"bind|{i}"] = p["V"]; k = p["name"].replace("_rim", "").replace("_in", "").rsplit("_l", 1)[0].rsplit("_r", 1)[0]; n[k] = n.get(k, 0) + len(p["F"])
+    for i, p in enumerate(s.P): sc[f"F{i}"] = p["F"]; sc[f"m{i}"] = p["m"]; sc[f"bind|{i}"] = p["V"]; sc.update({f"uv{i}": p["uv"]} if "uv" in p else {}); sc.update({f"N{i}": p["N"]} if "N" in p else {}); k = p["name"].replace("_rim", "").replace("_in", "").rsplit("_l", 1)[0].rsplit("_r", 1)[0]; n[k] = n.get(k, 0) + len(p["F"])
     Ms = {f"{c}@{u}": s.b.mats(C, c, u) for c, u in POSES}; Ms["card"] = cardpose(s.b, C)
     for k, M in Ms.items():
-        for i, p in enumerate(s.P): sc[f"{k}|{i}"] = bt.skin(M, p["V"], p["J"], p["W"]).astype("f4")
+        for i, p in enumerate(s.P): sc[f"{k}|{i}"] = bt.skin(M, p["V"], p["J"], p["W"]).astype("f4"); sc.update({f"{k}_N{i}": (bt.skin(M, p["V"] + p["N"] * .01, p["J"], p["W"]) - bt.skin(M, p["V"], p["J"], p["W"])) * 100} if "N" in p else {})
+    import clemence_head as ch; save = lambda a, n: ch.Image.fromarray(np.clip(a, 0, 255).astype("u1")).save(os.path.join(OUT, n)); bb = ch.make_head(bt.Body("Female"), log=lambda *a: None); save(ch.paint_skin(bb), "skin.png"); save(ch.paint_eyes(bb), "eyes.png"); save(ch.hair_map(), "hair.png")
     np.savez(os.path.join(OUT, "scene.npz"), **sc); tot = sum(n.values()); print("[blockout] triangles:", ", ".join(f"{k} {v}" for k, v in n.items())); print(f"[blockout] {tot} in all; without the body {tot - n['body']}; top of her head {max(p['V'][:, 1].max() for p in s.P if p['name'] == 'hair'):.2f} m")

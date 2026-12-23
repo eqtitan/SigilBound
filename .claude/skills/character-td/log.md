@@ -147,3 +147,10 @@ Stage 1, blockout (Clemence). Run: `blender -b --python clemence_parts.py -- PAR
 - Drop back faces in the preview (transparent when Backfacing). Before that, a collar and hip plates facing inward looked merely dark. A prop placed with a mirrored matrix goes black: `glb()` now stops on it.
 - Held things: run `check_clearance.py` before settling a grip. The card's grip can be right for the card and still cross her face in the run.
 - Failed: tilting the shield by eye (it only turns about the forearm; aim the forearm first); rays with a long reach at the wrist (they hit the thumb and made fins: keep `far` short).
+Stage 2, head (Clemence): three blind reviews said "almost" (6, 5.5, 5.5 of 10), so NOT passed yet. Run: `python clemence_head.py OUT`, then `blender -b --python render_head.py -- OUT` (40 s); `render_blockout.py -- OUT bust|cardlight` for the head on the body.
+- `face_fit.py`: mark about 23 points on an 8x enlargement of the card, solve the camera, move the base face to them. Keep the fit loose (points 1-2 px off): an exact fit to a small painting made a gaunt, creased face. Never move the eyeballs; push the lids out onto them.
+- What the fit can't see goes in TWEAK (mm, both sides) and in paint by position (`paint_skin`): cheek hollow, nose planes and lid shadow did more for the likeness than moving points.
+- Hair = cap + about 26 locks from a side part. Lay the hairline where the card has it: a fringe over the outer brow cost more likeness than any face error. Every lock needs an inside face, or daylight shows between layers (L035). Light it with normals pointing out of the head, or each lock shines like plastic.
+- Compare in the card's light too (`cardlight`), and say so: gold light flatters.
+- What the reviews kept naming: brows too hard and steep, eyes too bright and outlined, hair a stiff helmet with chopped ends. Geometry brows and card-shaped ends are the likely cause: paint the brows and use alpha strands if the shader allows it.
+- Delete old renders before each run. Twice a crashed script left the previous picture in place and it looked like "no change".
