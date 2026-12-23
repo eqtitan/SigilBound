@@ -9,6 +9,17 @@
 new: Clemence is rebuilt from her portrait: white and gold plate, her own face and hair, and a shield with a real glass lens you can see through.
 change: She moves with her sword and shield held clear of her body, and she blinks and calls out in battle.
 
+## 2026-12-23 | Augustin's cape
+fix: Augustin's cape is the deep crimson of his card, and it hangs closer to his back while he stands.
+fix: His tail is shorter and stays under his cape, so it no longer shows through in Roar of Dawn, his hits or when he falls.
+## 2026-12-23 | Ansel rebuilt
+new: Ansel is rebuilt to match his portrait card: a floor-length crimson robe with gold stole bands that sways as he moves, and his censer on its chain, with his own set of moves.
+change: Ansel now fights as a support with his censer instead of swinging it like a sword.
+fix: Ansel's robe stays whole when he kneels and falls: its hem and gold trim lie on the ground, and its front falls over his knees.
+## 2026-12-23 | Vorgrim rebuilt
+new: Vorgrim Ashscale is rebuilt to match his portrait card: blackened plate cracked with lava, his greatsword, a burning cape and a tail that moves with him.
+## 2026-12-23 | Malachar's shield and gauntlets
+fix: Malachar's shield is dark wood in a grey steel frame, and his forearms and gauntlets are dark plate, as in his portrait.
 ## 2026-12-22 | Bastian's grey cape
 fix: Bastian's cape and hood are dark worn grey, as on his portrait card, instead of pale or blue.
 ## 2026-12-22 | Hell's Puzzle always hangs | tester

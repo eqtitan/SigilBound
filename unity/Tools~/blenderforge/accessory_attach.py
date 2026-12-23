@@ -76,6 +76,7 @@ def args():
     ap.add_argument("--hem", type=float, default=0.0, help="cape hem: 0 = knee, 1 = ankle")
     ap.add_argument("--planar", action="append", default=[], help="ITEM=IMAGE: map a chain cape's sheet straight onto its painted image (no TRELLIS atlas, holes filled)")
     ap.add_argument("--planar-flip", action="append", default=[], help="ITEM: mirror the --planar image left-right")
+    ap.add_argument("--planar-hem", type=float, default=0.0, help="with --planar: this share of the sheet, from the hem up, is cut along the painted image's own outline (a torn hem that is really torn)")
     ap.add_argument("--flare", type=float, default=0.0, help="cape hem width added, as a fraction of the shoulder width")
     ap.add_argument("--chains", type=int, default=5); ap.add_argument("--bones", type=int, default=4)
     ap.add_argument("--links", type=int, default=3); ap.add_argument("--yaw", action="append", default=[])
@@ -113,11 +114,21 @@ def args():
     ap.add_argument("--cape-hug", type=float, default=0.0, help="cape: pull the top band (this many m from the top, fading "
                     "out) in onto the back surface + --cape-clear, so a cape hung off a high backplate stays on the body (Vorgrim)")
     ap.add_argument("--cape-cliff", type=float, default=0.06, help="cape: depth step (m) over which a sheet quad is dropped")
+    ap.add_argument("--cape-grid", default="44x76", help="cape: the rebuilt sheet's quads across x down (both sides are built: 44x76 is about 7,500 triangles; 28x50 about 3,200, for a hero whose body needs the band)")
     ap.add_argument("--cape-fill", type=int, default=0, help="cape: passes that fill sheet pinholes from their neighbours")
     ap.add_argument("--cape-std", action="store_true", help="cape standard (docs/sigilbound/standards/CAPE_STANDARD.md, 2026-12-13): "
                     "strands follow the cape's local width (A-line), a rigid collar row, --cape-lean degrees back off the spine")
     ap.add_argument("--cape-collar", type=float, default=0.05, help="with --cape-std: the top band (m) weighted 100%% to spine_03")
     ap.add_argument("--cape-lean", type=float, default=7.0, help="with --cape-std: rest lean back off the spine (degrees)")
+    ap.add_argument("--cape-slit", type=float, default=0.0, help="with --cape-std: a centre slit from the hem up to this height (m), "
+                    "so a tail rooted under the cape passes through it (CAPE_STANDARD.md 3); the two panels get separate chains (even --chains)")
+    ap.add_argument("--cape-slit-w", type=float, default=0.0, help="with --cape-slit: the slit opens to this width (m) at the hem, closing to one "
+                    "quad column at its top, so a swinging tail clears both edges")
+    ap.add_argument("--tail-path", default="", help="the tail's own rest curve instead of the built-in ones: X,Y,Z;X,Y,Z;... in metres from the tail's anchor "
+                    "(+y back, his left +x), drawn as a smooth curve at that length. Points before 0,0,0 run inside the body, so the root's cap is never seen; "
+                    "the skin follows the pelvis up to the anchor (Vorgrim)")
+    ap.add_argument("--tail-side", type=float, default=1.0, help="scales the tail's sideways curl (1 = as before); under a slit cape "
+                    "a small value keeps it in the slit instead of out past one edge (Vorgrim)")
     ap.add_argument("--back-x", type=float, default=0.0, help="cape: measure the back from torso points within this |x| only (m); "
                     "0 = the whole cape span. For backs with spiked pauldrons that would hang the cape far off the spine (Vorgrim)")
     ap.add_argument("--palm", action="append", default=[], help="ITEM=OUT,UP hand item: the grip point from the wrist joint, metres along the hand and up in the T-pose (default 0.06,-0.015; a fist generated closed wants its own middle)")
@@ -239,7 +250,7 @@ def oval_links(n, pitch, top, rmaj, rmin, stretch=1.7, seg=12, sid=6, axis=Vecto
     return out
 
 
-def cloth_shell(o, thick=0.0, nx=44, nz=76, cliff=0.06, relax=3, fill=0, planar=False):
+def cloth_shell(o, thick=0.0, nx=44, nz=76, cliff=0.06, relax=3, fill=0, planar=False, outline=None):
     """Image-to-3D models a cape as worn by an invented mannequin (pilot 2026-11-28: a whole torso and legs inside, and
     bits of it survive any face-culling rule). So the cape is rebuilt as a sheet: its outer side is the one that looks
     like a smooth surface from outside (lowest spread of first-hit depth); an nx x nz grid of rays from that side
@@ -324,6 +335,16 @@ def cloth_shell(o, thick=0.0, nx=44, nz=76, cliff=0.06, relax=3, fill=0, planar=
                 ns = [grid[k] for k in ((i - 1, j), (i + 1, j), (i, j - 1), (i, j + 1)) if k in grid]
                 if len(ns) >= 3: add[(i, j)] = (sum((n[0] for n in ns), Vector()) / len(ns), ns[0][1])
         grid.update(add)
+    # --planar-hem: below this row the sheet is the painting's own torn edge, not the generated cloth's (round holes over a dark strip,
+    # Vorgrim L518): every grid point there exists, at the depth of the cloth nearest above it, and the quads are cut along the outline
+    jcut = -1
+    if planar and outline is not None:
+        share, inside = outline; jcut = int(nz * share)
+        for i in range(nx + 1):
+            for j in range(jcut, -1, -1):
+                if (i, j) in grid: continue
+                k = min((k for k in grid if k[1] >= j), key=lambda k: (k[0] - i) ** 2 + (k[1] - j) ** 2)
+                grid[(i, j)] = (Vector((lo.x + (hi.x - lo.x) * i / nx, grid[k][0].y, lo.z + (hi.z - lo.z) * j / nz)), (i / nx, j / nz))
     # soften the relief (depth only, UVs stay): steep walls between grid rows show their inside from the battle camera's
     # angle as dark specks and jagged spikes along the edges (pilot review 2026-11-29)
     for _ in range(relax):
@@ -334,12 +355,36 @@ def cloth_shell(o, thick=0.0, nx=44, nz=76, cliff=0.06, relax=3, fill=0, planar=
         for k, y in ny.items(): grid[k][0].y = y
     nb = bmesh.new(); ul = nb.loops.layers.uv.new("UVMap"); vid = {}
     for k, (co, uv) in grid.items(): vid[k] = nb.verts.new(co)
-    nquads = nseam = 0
+    nquads = nseam = 0; cross = {}; cutv = set()
+    def edge_vert(a_, b_):   # where the painted outline crosses the grid edge between an inside point and an outside one
+        k_ = (min(a_, b_), max(a_, b_))
+        if k_ not in cross:
+            (pa, ua), (pb, ub) = grid[a_], grid[b_]; t0, t1 = 0.0, 1.0
+            for _ in range(10):
+                t = (t0 + t1) / 2
+                if inside(ua[0] + (ub[0] - ua[0]) * t, ua[1] + (ub[1] - ua[1]) * t): t0 = t
+                else: t1 = t
+            t0 = max(t0, 0.08); v_ = nb.verts.new(pa.lerp(pb, t0)); cutv.add(v_)
+            cross[k_] = (v_, (ua[0] + (ub[0] - ua[0]) * t0, ua[1] + (ub[1] - ua[1]) * t0))
+        return cross[k_]
     for i in range(nx):
         for j in range(nz):
             ks = [(i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1)]
             if not all(k in vid for k in ks): continue
             if max(grid[k][0].y for k in ks) - min(grid[k][0].y for k in ks) > cliff: continue   # a cliff: two layers
+            if j < jcut:
+                isin = [inside(*grid[k][1]) for k in ks]
+                if not any(isin): continue
+                if not all(isin):
+                    poly = []
+                    for q in range(4):
+                        a_, b_ = ks[q], ks[(q + 1) % 4]
+                        if isin[q]: poly.append((vid[a_], grid[a_][1]))
+                        if isin[q] != isin[(q + 1) % 4]: poly.append(edge_vert(a_, b_) if isin[q] else edge_vert(b_, a_))
+                    if side >= 0: poly.reverse()
+                    f = nb.faces.new([v_ for v_, _ in poly]); nquads += 1
+                    for l, (_, u_) in zip(f.loops, poly): l[ul].uv = u_
+                    continue
             vs = [vid[k] for k in ks] if side < 0 else [vid[k] for k in reversed(ks)]
             f = nb.faces.new(vs); nquads += 1
             uvs = [grid[k][1] for k in ks]
@@ -355,11 +400,24 @@ def cloth_shell(o, thick=0.0, nx=44, nz=76, cliff=0.06, relax=3, fill=0, planar=
                 k = next(k for k in ks if vid[k] == l.vert); l[ul].uv = grid[k][1]
     nb.verts.ensure_lookup_table()
     bmesh.ops.delete(nb, geom=[v for v in nb.verts if not v.link_faces], context="VERTS")
+    if jcut >= 0:   # a torn scrap the cut left on its own would float in the air: keep the one big piece
+        nb.faces.ensure_lookup_table(); left = set(nb.faces); best = set()
+        while left:
+            st = [left.pop()]; comp = set(st)
+            while st:
+                for e in st.pop().edges:
+                    for g in e.link_faces:
+                        if g in left: left.discard(g); comp.add(g); st.append(g)
+            if len(comp) > len(best): best = comp
+        gone = [g for g in nb.faces if g not in best]
+        if gone: bmesh.ops.delete(nb, geom=gone, context="FACES")
+        print(f"[acc] cloth: hem cut along the painted outline, {len(cutv)} edge points, {len(gone)} loose faces dropped"); cutv = {v for v in cutv if v.is_valid}
     # the grid's outline is a staircase: relax the boundary loop in x/z (UVs follow), a few passes
     for _ in range(4):
         bnd = [v for v in nb.verts if v.is_boundary]
         new = {}
         for v in bnd:
+            if v in cutv: continue   # already on the painted outline
             nbr = [e.other_vert(v) for e in v.link_edges if e.is_boundary]
             if len(nbr) == 2:
                 m = (nbr[0].co + nbr[1].co) / 2; new[v] = Vector((v.co.x + (m.x - v.co.x) * 0.6, v.co.y, v.co.z + (m.z - v.co.z) * 0.6))
@@ -475,7 +533,17 @@ def add_tail(a, arm, body, atlas, rect, AW, H, uv_name, head, BP):
         # and behind her left leg, not the gap between the thighs (from the front it showed as a red stripe to the floor)
         ctrl = [Vector(c) for c in ((0, 0, 0), (0.04, 0.045, -0.09), (0.08, 0.06, -0.28), (0.09, 0.08, -0.50),
                                     (0.13, 0.15, -0.66), (0.21, 0.24, -0.76))]
-    ctrl = [Vector((c.x, c.y * a.tail_sweep, c.z)) for c in ctrl]
+    ctrl = [Vector((c.x * a.tail_side, c.y * a.tail_sweep, c.z)) for c in ctrl]
+    bury = 0.05
+    if a.tail_path:
+        ctrl = [Vector([float(q) for q in p.split(",")]) for p in a.tail_path.split(";")]; i0 = min(range(len(ctrl)), key=lambda i: ctrl[i].length)
+        ext = [ctrl[0] * 2 - ctrl[1]] + ctrl + [ctrl[-1] * 2 - ctrl[-2]]; fine = []   # Catmull-Rom through the points: straight pieces met at hard kinks
+        for i in range(1, len(ext) - 2):
+            p0, p1, p2, p3 = ext[i - 1:i + 3]
+            for j in range(12):
+                t = j / 12; fine.append(0.5 * (2 * p1 + (p2 - p0) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t * t + (3 * p1 - p0 - 3 * p2 + p3) * t ** 3))
+        fine.append(ctrl[-1]); L = sum((fine[i + 1] - fine[i]).length for i in range(len(fine) - 1))
+        bury = sum((fine[i + 1] - fine[i]).length for i in range(i0 * 12)) + 0.05; ctrl = fine
     # resample the control polyline by arc length to L
     seg = [(ctrl[i + 1] - ctrl[i]).length for i in range(len(ctrl) - 1)]; tot = sum(seg); k = L / tot
     def at(s):   # s in 0..1 of the length
@@ -484,7 +552,7 @@ def add_tail(a, arm, body, atlas, rect, AW, H, uv_name, head, BP):
             if d <= ln or i == len(seg) - 1:
                 return anc + (ctrl[i] + (ctrl[i + 1] - ctrl[i]) * min(1.0, d / ln)) * k
             d -= ln
-    RINGS, SIDES = N * 6, 8
+    RINGS, SIDES = 36 if a.tail_path else N * 6, 8
     pts = [at(i / RINGS) for i in range(RINGS + 1)]
     # texture cell: skin colour, lighter along the top of the tube, a little darker toward the tip
     sx0, sy0, sw = rect; img = Image.new("RGB", (sw, sw)); dr = ImageDraw.Draw(img)
@@ -546,8 +614,9 @@ def add_tail(a, arm, body, atlas, rect, AW, H, uv_name, head, BP):
     mw = arm.matrix_world; inv = mw.inverted()
     bpy.context.view_layer.objects.active = arm; bpy.ops.object.select_all(action="DESELECT"); arm.select_set(True)
     bpy.ops.object.mode_set(mode="EDIT"); eb = arm.data.edit_bones; names = []
+    s0 = (bury - 0.05) / L; bone_s = lambda j: s0 + (1 - s0) * j / N   # a buried root has no joints of its own: inside the hips the collider would push them out
     for j in range(N + 1):
-        nm = f"sb_30_{j}"; b = eb.new(nm); h = at(j / N); t_ = at((j + 1) / N) if j < N else h + td * 0.1
+        nm = f"sb_30_{j}"; b = eb.new(nm); h = at(bone_s(j)); t_ = at(bone_s(j + 1)) if j < N else h + td * 0.1
         b.head, b.tail = inv @ h, inv @ t_; b.parent = eb["pelvis"] if j == 0 else eb[names[-1]]
         b.use_connect = j > 0; b.use_deform = j < N; names.append(nm)
     bpy.ops.object.mode_set(mode="OBJECT")
@@ -557,9 +626,9 @@ def add_tail(a, arm, body, atlas, rect, AW, H, uv_name, head, BP):
     for vi, v in enumerate(o.data.vertices):
         nr = (RINGS + 1) * SIDES   # tube rings, then the second root cap (SIDES verts, root weights), then the spade
         s = tpar[vi // SIDES] if vi < nr else (0.0 if vi < nr + SIDES else 1.0)
-        g = min(max(s * N - 0.5, 0), N - 1); j0 = min(int(g), N - 2); f = g - j0
+        g = min(max((s - s0) / (1 - s0) * N - 0.5, 0), N - 1); j0 = min(int(g), N - 2); f = g - j0
         w = {names[j0]: 1 - f, names[j0 + 1]: f}
-        pel = max(0.0, 1 - s * L / 0.05)
+        pel = min(1.0, max(0.0, (bury - s * L) / 0.05))   # buried: whole on the pelvis up to the anchor, then 5 cm of blend
         if pel > 0: w = {n: x * (1 - pel) for n, x in w.items()}; w["pelvis"] = pel
         for n, x in w.items():
             if x > 0: groups.setdefault(n, []).append((v.index, x))
@@ -904,7 +973,14 @@ def main():
         if hang: o, img, gimg, ibones = hang_item(path)
         else:
             o, img = item_mesh(path, MAX_TRIS["chain"] if chain else int(a.tris.get(key, MAX_TRIS["rigid"])))
-            if chain: cloth_shell(o, cliff=a.cape_cliff, fill=a.cape_fill, planar=key in a.planar)   # strip the invented wearer first: the inner side is flagged for the texture step
+            hem_ = None
+            if chain and key in a.planar and a.planar_hem > 0:
+                from PIL import Image as _Im
+                al_ = _Im.open(a.planar[key]).convert("RGBA").getchannel("A"); al_ = al_.crop(al_.point(lambda q: 255 if q > 128 else 0).getbbox())
+                if key in a.planar_flip: al_ = al_.transpose(_Im.FLIP_LEFT_RIGHT)
+                px_ = al_.load(); aw_, ah_ = al_.size
+                hem_ = (a.planar_hem, lambda u, v: px_[min(aw_ - 1, max(0, int(u * aw_))), min(ah_ - 1, max(0, int((1 - v) * ah_)))] > 128)
+            if chain: cloth_shell(o, nx=int(a.cape_grid.split('x')[0]), nz=int(a.cape_grid.split('x')[1]), cliff=a.cape_cliff, fill=a.cape_fill, planar=key in a.planar, outline=hem_)   # strip the invented wearer first: the inner side is flagged for the texture step
         # texture into the slot (right third; slot_rect), UVs remapped
         sx0, sy0, sw = slot_rect(slot)
         if img is not None:
@@ -1158,6 +1234,19 @@ def main():
             if a.cape_std:   # the rest pose leans back off the spine: the cape hangs with air off the back
                 ztop = max(v.co.z for v in o.data.vertices); tl = math.tan(math.radians(a.cape_lean))
                 for v in o.data.vertices: v.co.y += (ztop - v.co.z) * tl
+            if a.cape_std and a.cape_slit > 0:   # the slit: drop the one column of sheet quads that crosses the centre line
+                bm_ = bmesh.new(); bm_.from_mesh(o.data)
+                zh_ = min(v.co.z for v in bm_.verts)   # --cape-slit-w: a V opening this wide at the hem, closing at the slit top
+                def open_(f):
+                    c = f.calc_center_median()
+                    if c.z >= a.cape_slit: return False
+                    if min(v.co.x for v in f.verts) < 0 < max(v.co.x for v in f.verts): return True
+                    hw = 0.5 * a.cape_slit_w * (a.cape_slit - c.z) / max(a.cape_slit - zh_, 1e-3)
+                    return abs(c.x) < hw
+                cut = [f for f in bm_.faces if open_(f)]
+                bmesh.ops.delete(bm_, geom=cut, context="FACES"); bm_.to_mesh(o.data); bm_.free(); o.data.update()
+                if a.chains % 2: sys.exit("--cape-slit needs an even --chains (one set of strands per panel)")
+                print(f"[acc] {key}: centre slit up to {a.cape_slit:.2f} m, {len(cut)} faces cut")
             if a.yoke_seat:
                 # --yoke-seat (Ashmira, real-build review 2026-12-05: "air between the cape's yoke and her shoulders"; the cape
                 # touched nothing but the tail, tear_check float): the top band is drawn in onto the back and shoulders, its
@@ -1195,6 +1284,12 @@ def main():
                 band = {}
                 for p in P:
                     b_ = int(math.floor(p.z / 0.04)); l_, r_ = band.get(b_, (9, -9)); band[b_] = (min(l_, p.x), max(r_, p.x))
+                if a.planar_hem > 0 and key in a.planar:
+                    # a torn hem ends in a few middle tatters: read at their height the cape looked 15 cm wide, every chain's tip
+                    # bent in to the middle and a tatter hung stretched between two chains. Below the cut the width never shrinks.
+                    bt = int(math.floor((lo.z + (hi.z - lo.z) * a.planar_hem) / 0.04)); l_, r_ = band.get(bt, (lo.x, hi.x))
+                    for b_ in range(bt, int(math.floor(lo.z / 0.04)) - 1, -1):
+                        q_ = band.get(b_, (l_, r_)); l_, r_ = min(l_, q_[0]), max(r_, q_[1]); band[b_] = (l_, r_)
                 def xr(z):
                     b_ = int(math.floor(z / 0.04))
                     for d_ in range(0, 40):
@@ -1236,6 +1331,8 @@ def main():
                 # across: the two neighbouring chains
                 x0_, x1_ = colx(0, p.z), colx(K - 1, p.z)
                 f = (p.x - x0_) / (x1_ - x0_) * (K - 1); f = min(max(f, 0), K - 1)
+                if a.cape_std and a.cape_slit > 0 and p.z < a.cape_slit + 0.05:   # each panel only on its own strands
+                    f = min(f, K / 2 - 1) if p.x < 0 else max(f, K / 2)
                 k0 = min(int(f), K - 2); wk = [(k0, 1 - (f - k0)), (k0 + 1, f - k0)]
                 # along: tent around the bone midpoints
                 g = min(max(t - 0.5, 0), J - 1); j0 = min(int(g), J - 2) if J > 1 else 0

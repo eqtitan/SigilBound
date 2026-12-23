@@ -17,6 +17,15 @@ namespace Sigilbound.Core
         // Low quality (kinematic) runs no steps, so gravity never bends a chain and it keeps its stored shape: a chain modelled out to the side
         // stood there stiff (L474). Above 0 the bones point where stiffness and gravity x this balance, still with no steps.
         public float LowHang = 0f;
+        // > 0: a chain bone low over the floor turns about its own length so its ring tangent (the way to the next chain) lies level
+        // (SpringSolver.FloorRoll). Kneeling and falling, the body's lean rolled the chains and the cloth between two of them went 8 cm
+        // under the ground while the bones sat on it: the ground cut the hem out of Ansel's kneel and death (build 51215106474, L528).
+        // 1 = in full, eased in over the last SpringSolver.FloorRollBand above JointRadius.
+        public float FloorRoll = 0f;
+        // > 0 (FloorRoll gowns): on Low the gown lies along the floor only once its anchor (the waist) is below this height (m), eased in over
+        // SpringSolver.LayRamp. Judged by each bone's height, a standing hem whose tips touched the floor lay and stood up again from frame to
+        // frame (Ansel's Idle on Low, 24 cm flicks, build 51234891080, L529). 0 = by bone height.
+        public float LayBelow = 0f;
         public float MaxAngle = 0f;      // swing limit from the animated rest direction (degrees), 0 = none
         // Collider overrides (0 = the body collider set's own radius / the kind's own collider groups):
         public float ThighR = 0f;        // thigh capsule radius (m)
@@ -182,6 +191,18 @@ namespace Sigilbound.Core
     {
         public static readonly Dictionary<string, SpringRig> ById = new Dictionary<string, SpringRig>
         {
+            // Ansel v2 (2026-12-18): the censer swings on one Chain bone from its ring under the left fist; a loose pendulum so it hangs
+            // under the fist when the arm is forward and lies down in Death01. JointRadius = the pot's half width
+            ["ansel:chain"] = new SpringRig { Stiffness = 0.3f, Drag = 0.3f, Gravity = 0.6f, JointRadius = 0.08f, MaxAngle = 110f, LowHang = 1f },
+            // Ansel's floor-length robe (owner decision ansel-long-robe, 2026-12-22; blenderforge/robe_long_ansel.py): the gown recipe of
+            // GEAR_PHYSICS.md, 8 Skirt chains in a full ring held outside the legs (his boots are 10-14 cm round the calf bone)
+            // Softer and heavier than the gown recipe (2.6 / 1): in the BigHit kneel the front stood level over the knees like a tray and
+            // showed the cut thigh under it; at 1.6 / 2 it falls to the floor all the way round (gear_sim low_f/low_l, build 4 review, L527).
+            // LowHang: on Low (no steps) the stored ring stood out level in the kneel with both shins under it; hanging, it drapes there too.
+            // FloorRoll and JointRadius 0.03 (14 chains: one at the front centre, one under each stole column, robe_long_ansel.py): kneeling and lying, the hem between two chains went up to 8 cm
+            // under the ground; now none of it goes more than 5 mm under, and the gold band never under, flat or folded in, in any clip on High or Low
+            // (hem_floor.mjs, L528). On Low a FloorRoll bone that would go into the floor lies out along its chain's own direction (SpringSolver).
+            ["ansel:skirt"] = new SpringRig { Stiffness = 1.6f, Drag = 0.6f, Gravity = 2f, JointRadius = 0.03f, MaxAngle = 50f, HoldThighR = 0.12f, HoldCalfR = 0.11f, Inertia = 0.5f, LowHang = 1f, FloorRoll = 1f, LayBelow = 0.72f },
             // Dorian v2 (2026-12-18): the anchor on a 5-bone chain below the rope grip in his right fist (the defaults held it stiff
             // off the lying hand in Death01)
             ["dorian:chain"] = new SpringRig { Stiffness = 0.8f, Drag = 0.5f, Gravity = 1.0f, JointRadius = 0.025f, MaxAngle = 60f, Inertia = 0.8f, LowHang = 1f },
@@ -197,8 +218,18 @@ namespace Sigilbound.Core
             ["jasper"] = new SpringRig { Stiffness = 1.5f, Drag = 0.45f, Gravity = 0f, JointRadius = 0.03f, ThighR = 0.09f, CalfR = 0.07f, Mask = 192, Inertia = 0.5f },
             // Augustin's separate-parts cape (blenderforge/accessory_attach.py, 5 chains x 4 from spine_03, cape kind sb_20..24):
             // the cape kind's settings (ground + FloorBand, L043; colliders from BodyColliderData) plus a hip sphere that keeps
-            // the cloth over his tail and seat
-            ["augustin:cape"] = new SpringRig { Stiffness = 2.2f, Drag = 0.55f, Gravity = 0f, JointRadius = 0.025f, MaxAngle = 12f, Inflate = 0.045f, FloorBand = 0.05f, HipR = 0.15f, Inertia = 0.8f },
+            // the cloth over his tail and seat. 2026-12-22: gravity once he lies (GravityLie): at 0 it reared up like a tent at the end of
+            // Defeat_Slump; it now lies on him. 2026-12-23: and while he stands (GravityFrom 1.1 / GravityFull 1.45, chain root height; Sword_Idle
+            // 1.28-1.31, kneels and lunges 0.86-0.99 get none): with no standing gravity his forward-leaning battle idle stood it 31 degrees back
+            // (hem ~45), now 13. That needed his tail shortened first (spring_rig.py augustin): with the long tail a hanging cape let it show
+            // through in the walk, kneel and ult (tail-through-cape frames 214 against 51). cape_legs: Hit_Kneel 322 -> 0 vertex-frames
+            // LowHang (L474): on Low the cape kept its modelled flare and stood out behind him like a blade in the battle idle (real build
+            // 51337300844); it now hangs as on High (gear_sim --low, gear-system/augustin; High GIFs byte-identical).
+            ["augustin:cape"] = new SpringRig { Stiffness = 2.2f, Drag = 0.55f, Gravity = 2f, GravityFrom = 1.1f, GravityFull = 1.45f, GravityLie = 0.7f, JointRadius = 0.025f, MaxAngle = 12f, Inflate = 0.045f, FloorBand = 0.05f, HipR = 0.15f, Inertia = 0.8f, LowHang = 1f },
+            // his tail (fused into the body, shortened to a quarter by blenderforge/tail_shrink.py; the part below 0.85 m on chain 30, spring_rig.py): rigid on the pelvis it stood up
+            // over his back as a loop at the end of Defeat_Slump. Stiff so it moves as it did standing; LieGravity (judged on the chain's
+            // root-to-tip direction) lays it down once he lies face down
+            ["augustin:tail"] = new SpringRig { Stiffness = 8f, Drag = 0.7f, Gravity = 0f, LieGravity = 16f, JointRadius = 0.04f, MaxAngle = 0f, Inertia = 0.3f },
             // Ashmira (parts build): cape on sb_20..24 (accessory_attach.py); no tail (2026-12-05: her portrait shows none, three real-build tail rounds failed)
             // CalfR: her calf came through the hem in Hit_Chest (4.9 cm, run 48713050888); cape_sim.mjs: 0 at 0.14, and the swing limit changes nothing
             // her own moves (RisingCut, Pyre, run 48791632652): the back leg came through, up to 38 cm. At 12 degrees the swing limit held the cape in the leg's way
@@ -291,7 +322,11 @@ namespace Sigilbound.Core
             ["wick:cape"] = new SpringRig { Stiffness = 2.2f, Drag = 0.55f, Gravity = 1f, JointRadius = 0.025f, MaxAngle = 16f, Inflate = 0.045f, FloorBand = 0.05f, GravityFrom = 0.98f, GravityFull = 1.08f, Inertia = 0.8f },
             // Vorgrim's tail curls up off the floor at rest (L251): plain ground while he stands, the floor rule for the whole
             // chain once its root is under 10 cm (he lies; standing, crouching and kneeling keep the root at 17 cm or more)
-            ["vorgrim:tail"] = new SpringRig { Stiffness = 4.0f, Drag = 0.5f, Gravity = 0f, JointRadius = 0.04f, MaxAngle = 30f, FloorBand = 0.05f, LieHeight = 0.1f, Inertia = 0.5f },
+            // Vorgrim's cape (rebuild 2026-12-13: 6 strands x 5 bones; no slit since L518, his tail hangs under it): CAPE_STANDARD heavy wool, a little
+            // stiffer (1.8 -> 0.8, D 0.5 -> 0.6, G 1.2, MaxPull 3), and his tail as capsules (TailR) so the cloth meets it instead of the tail
+            // lying across the cape (cape_measure: Hit_Kneel deepest bone in a collider 0.4 -> 0 cm). Ported as parked on c4f5eb55; open faults L511.
+            ["vorgrim:cape"] = new SpringRig { Stiffness = 1.8f, StiffnessTip = 0.8f, Drag = 0.5f, DragTip = 0.6f, Gravity = 1.2f, JointRadius = 0.03f, MaxAngle = 24f, Inflate = 0.045f, FloorBand = 0.06f, Inertia = 0.8f, Hang = 1f, Sheet = 1f, Segments = 1f, Under = 1f, TailR = 0.09f, MaxPull = 3f, LowHang = 0.55f },
+            ["vorgrim:tail"] = new SpringRig { Stiffness = 4.0f, Drag = 0.5f, Gravity = 0f, JointRadius = 0.06f, MaxAngle = 20f, FloorBand = 0.05f, LieHeight = 0.1f, LieGravity = 3f, Inertia = 0.5f },
         };
 
         // Hell's Puzzle's 3-link hang chain (ChainKinds.PuzzleChain, any holder): the chain kind's motion, but each joint

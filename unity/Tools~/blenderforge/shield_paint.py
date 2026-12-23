@@ -1,6 +1,6 @@
 """Repaint a kit hero's held shield by part, to match the hero's card. Paint only: no geometry changes.
 
-  py shield_paint.py PREFIX SCHEME          (PREFIX = ../models/heroes_hd/SB_Hero_<id>_HD, SCHEME = hask)
+  py shield_paint.py PREFIX SCHEME          (PREFIX = ../models/heroes_hd/SB_Hero_<id>_HD, SCHEME = hask | malachar)
 
 A kit shield on the left forearm is several pieces: the board (flat, ~1 x 0.5 m, 4 cm thick), the frame round it
 (same outline, 2 cm thick), planks across the board (~0.94 m long, 4 cm wide), end bars, rivets and on some heroes a
@@ -11,6 +11,7 @@ piece uses are never touched: the script stops if a part shares one. Where the h
 steel parts are marked metal (hd_materials.py's steel value) and wood or panels matte.
 
   hask:      card: grey steel frame and ribs over dull green panels -> board dull grey-green (saturation about 0.15; 0.27 read twice as vivid as the card in the sun, build 51217234610), frame, planks and cross bars steel
+  malachar:  card: dark, almost black-brown wood with a grey steel rim -> board and planks dark brown wood, frame grey
              steel with only a dim purple cast (it was a solid purple band)
 """
 import os, sys, numpy as np, glb_io as G
@@ -22,8 +23,9 @@ from scipy.sparse.csgraph import connected_components
 # part: (colour, metal?)
 SCHEMES = {
     "hask": {"board": ((52, 60, 51), False), "frame": ((120, 123, 126), True), "plank": ((104, 107, 110), True), "bar": ((112, 115, 118), True)},
+    "malachar": {"board": ((31, 23, 18), False), "frame": ((92, 90, 101), False), "plank": ((39, 29, 22), False)},
 }
-GRAIN = {"hask": (0.9, 1.1)}   # painted panels stay plain, wood keeps its grain
+GRAIN = {"hask": (0.9, 1.1), "malachar": (0.82, 1.18)}   # painted panels stay plain, wood keeps its grain
 GROW = 6
 
 

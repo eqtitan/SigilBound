@@ -126,7 +126,9 @@ static class SpringTests
             float gap = Enumerable.Range(0, 4).Max(i => (hung.Tail(i) - moving.Tail(i)).Length);
             check(Math.Abs(stiff.Tail(3).Y - 3f) < 1e-4f && gap < 0.03f && hung.StepsTaken == 0,
                   $"spring: on Low a LowHang chain hangs where the moving one comes to rest (worst gap {gap * 100:0.0} cm), others keep their stored shape");
-            check(new[] { "ysolde", "bastian", "dorian" }.All(id => SpringRigs.Of(id, ChainKind.Chain).LowHang > 0f), "spring: the hanging chains of Ysolde, Bastian and Dorian hang on Low too");
+            check(new[] { "ysolde", "bastian", "ansel", "dorian" }.All(id => SpringRigs.Of(id, ChainKind.Chain).LowHang > 0f), "spring: the hanging chains of Ysolde, Bastian, Ansel and Dorian hang on Low too");
+            check(SpringRigs.Of("vorgrim", ChainKind.Cape).LowHang > 0f, "spring: Vorgrim's cape hangs on Low too (he leans forward: without it the cape stood straight out behind him, build 51198775687)");
+            check(SpringRigs.Of("augustin", ChainKind.Cape).LowHang > 0f, "spring: Augustin's cape hangs on Low too (it stood out behind him in his battle idle, real build 51337300844)");
         }
 
         // 4b. Low quality chains hang (SpringRig.LowHang, L474): a chain stored straight out to the side ends where the moving solver brings it
@@ -143,6 +145,7 @@ static class SpringTests
             check(Math.Abs(stiff.Tail(3).Y - 3f) < 1e-4f && gap < 0.03f && hung.StepsTaken == 0,
                   $"spring: on Low a LowHang chain hangs where the moving one comes to rest (worst gap {gap * 100:0.0} cm), others keep their stored shape");
             check(SpringRigs.Of("dorian", ChainKind.Chain).LowHang > 0f, "spring: Dorian's anchor chain hangs on Low too");
+            check(SpringRigs.Of("ansel", ChainKind.Skirt).LowHang > 0f, "spring: Ansel's floor-length robe hangs on Low too, so the kneel doesn't stand it out level over his shins (L527)");
         }
         // 4c. ...and a floor chain (FloorGrip, no FloorBand) whose hand lies on the floor lies along it on Low (L506): hung straight down, the
         //     floor pushed every link back up and Bastian's chain stood in a column under the ball (build 51145124346 Low hang shots)
@@ -159,6 +162,57 @@ static class SpringTests
             float reach0 = new SVec(noGrip.Tail(4).X, 0, noGrip.Tail(4).Z).Length;
             check(bas.FloorGrip > 0f && reach > 0.4f && high < bas.JointRadius + 0.03f && reach0 < 0.2f,
                   $"spring: on Low a floor chain lies along the floor from a hand on it (reach {reach * 100:0} cm, highest joint {high * 100:0} cm), a chain without FloorGrip is unchanged ({reach0 * 100:0} cm)");
+        }
+
+        // 4d. FloorRoll (L528): a chain bone low over the floor turns about its own length so its ring tangent (the way to the next chain)
+        //     lies level. A body on its side rolled the ring's tangents upright and the cloth between two chains went under the ground
+        //     while the bones sat on it (Ansel's kneel and death, build 51215106474); bones up off the floor keep their turn
+        {
+            var ar = new[] { new SQuat(0, 0, (float)Math.Sin(Math.PI / 4), (float)Math.Cos(Math.PI / 4)) }; var ap = new[] { new SVec(0, 0.115f, 0) };
+            var caps = new[] { ChainKinds.Ground() };
+            SpringSolver Lie(float roll) { var s = Rig(8, new SpringRig { JointRadius = 0.03f, FloorRoll = roll }); s.Update(1 / 60f, ar, ap, caps, 1, true); return s; }
+            // per joint: how far its ring tangent tips out of level (0 level .. 1 upright), across its bone
+            float[] Tilt(SpringSolver s)
+            {
+                var w = new SQuat[s.Joints]; var t = new float[s.Joints];
+                for (int i = 0; i < s.Joints; i++)
+                {
+                    int c = i / 3; double a = c * 2 * Math.PI / 8; var o = new SVec((float)Math.Sin(a), 0, (float)Math.Cos(a)); var ax = new SVec(0.03f * o.X, -0.2f, 0.03f * o.Z);
+                    w[i] = (i % 3 == 0 ? ar[0] : w[i - 1]) * s.Local[i];
+                    var b = w[i].Rotate(ax).Normalized; var tg = w[i].Rotate(SVec.Cross(ax.Normalized, o).Normalized); tg = (tg - b * SVec.Dot(tg, b)).Normalized;
+                    t[i] = Math.Abs(tg.Y);
+                }
+                return t;
+            }
+            var on = Lie(1f); var off = Lie(0f); float[] tOn = Tilt(on), tOff = Tilt(off);
+            var low = Enumerable.Range(0, on.Joints).Where(i => off.Tail(i).Y < 0.03f + 0.01f).ToArray();
+            var high = Enumerable.Range(0, on.Joints).Where(i => off.Tail(i).Y > 0.03f + SpringSolver.FloorRollBand + 0.02f && on.Tail(i).Y > 0.03f + SpringSolver.FloorRollBand + 0.02f && (i % 3 == 0 || off.Tail(i - 1).Y > 0.2f)).ToArray();
+            float worstOff = low.Length > 0 ? low.Max(i => tOff[i]) : 0f, worstOn = low.Length > 0 ? low.Max(i => tOn[i]) : 1f;
+            float moved = high.Length > 0 ? high.Max(i => QDist(on.Local[i], off.Local[i])) : 1f;
+            check(low.Length >= 4 && worstOff > 0.4f && worstOn < 0.15f && high.Length > 0 && moved < 1e-4f,
+                  $"spring: FloorRoll lays the ring tangent of a bone on the floor level ({low.Length} bones: tipped {worstOff:0.00} without, {worstOn:0.00} with) and leaves the {high.Length} bones up off the floor alone (L528)");
+            check(SpringRigs.Of("ansel", ChainKind.Skirt).FloorRoll > 0f && SpringRigs.Of("ansel", ChainKind.Skirt).JointRadius >= 0.03f,
+                  "spring: Ansel's floor-length robe rolls level on the floor and keeps its joints 3 cm up, so no hem goes under the ground (hem_floor.mjs, L528)");
+        }
+        // 4e. On Low a FloorRoll gown bone that would go into the floor lies out along its own chain's direction (L528): laid along its pose,
+        //     a side hem bone of a body leaning over pointed back in under the robe and folded its gold hem under itself (Ansel Low, Defeat);
+        //     a bone still high (standing, the hem just reaching the floor) is left to its pose, or the hem would flare out like a bell
+        {
+            var caps = new[] { ChainKinds.Ground() }; float s20 = (float)Math.Sin(Math.PI / 18), c20 = (float)Math.Cos(Math.PI / 18);   // leaning 20 deg toward +x
+            SpringSolver Low(float roll, float y, float below = 0f) { var s = Rig(8, new SpringRig { JointRadius = 0.03f, LowHang = 1f, FloorRoll = roll, LayBelow = below }); s.Update(1 / 60f, new[] { new SQuat(0, 0, s20, c20) }, new[] { new SVec(0, y, 0) }, caps, 1, true); return s; }
+            int side = 6 * 3;   // chain 6 of 8 sits at -x: the lean points its bones toward +x, in under the body
+            var on = Low(1f, 0.25f); var off = Low(0f, 0.25f);
+            float outOn = on.Tail(side + 2).X - on.Tail(side + 1).X, outOff = off.Tail(side + 2).X - off.Tail(side + 1).X;
+            var stOn = Low(1f, 0.62f); var stOff = Low(0f, 0.62f); float stand = Enumerable.Range(0, stOn.Joints).Max(i => (stOn.Tail(i) - stOff.Tail(i)).Length);   // where each bone ends (FloorRoll still turns a low bone about its own length)
+            check(outOff > 0.02f && outOn < -0.1f && on.Tail(side + 2).Y > 0.02f && stand < 1e-4f,
+                  $"spring: on Low a gown bone on the floor lies out from the body ({outOn:0.00} m along -x, {outOff:0.00} without FloorRoll: in under the robe), and a standing hem ends where it did ({stand:0.00000} m) (L528)");
+            // ...and with LayBelow (L529) it lies only once the body is down, eased in: judged by bone height, a standing hem whose tips touched the
+            // floor lay and stood up again from frame to frame (Ansel Low, Idle, 24 cm flicks, build 51234891080)
+            var stB = Low(1f, 0.62f, 0.45f); float standB = Enumerable.Range(0, stB.Joints).Max(i => (stB.Tail(i) - stOff.Tail(i)).Length);
+            float Steps(float below) { float j = 0f; SpringSolver was = null; for (float y = 0.62f; y >= 0.15f; y -= 0.005f) { var s = Low(1f, y, below); if (was != null) for (int i = 0; i < s.Joints; i++) j = Math.Max(j, (s.Tail(i) - was.Tail(i)).Length); was = s; } return j; }
+            float eased = Steps(0.45f), byHeight = Steps(0f); var downB = Low(1f, 0.25f, 0.45f);
+            check(standB < 1e-4f && eased < 0.35f * byHeight && byHeight > 0.2f && downB.Tail(side + 2).X - downB.Tail(side + 1).X < -0.1f,
+                  $"spring: on Low LayBelow keeps a standing gown to its pose ({standB:0.00000} m) and eases the lay in as the body goes down: lowered 5 mm a step, no bone end moves more than {eased * 100:0.0} cm ({byHeight * 100:0.0} cm by bone height), and down it lies out (L529)");
         }
 
         // 5. a long gap (pause, off screen) restarts from rest instead of exploding
@@ -607,6 +661,25 @@ static class SpringTests
             check(on < off * 0.6f && Lag(1f) < 15f, $"spring: SpinCarry takes the cloth along in a fast turn (lag {off:0} degrees without, {on:0} at 0.7)");
         }
 
+        // 6f2. LieGravity judges the whole chain, root to tip (Augustin's curled tail): a chain that hangs down, then curls back. Turned face
+        //      down its first bone lies level and only the curl points up; the pull still comes on there, and standing it changes nothing
+        {
+            SpringSolver Curl(float lieGravity, SQuat anchor)
+            {
+                var ax = new[] { new SVec(0, -0.2f, 0), new SVec(0, -0.1f, -0.15f), new SVec(0, 0.05f, -0.2f) };
+                var s6 = new SpringSolver(new[] { -1, 0, 1 }, new[] { 0, -1, -1 }, new[] { new SVec(0, 0, -0.1f), ax[0], ax[1] },
+                    new[] { SQuat.Identity, SQuat.Identity, SQuat.Identity }, ax, new SpringRig { Stiffness = 8f, Drag = 0.7f, Gravity = 0f, LieGravity = lieGravity, JointRadius = 0.04f });
+                var ar = new[] { anchor }; var ap = new[] { new SVec(0, 0.5f, 0) };
+                for (int f6 = 0; f6 < 120; f6++) s6.Update(1 / 60f, ar, ap, new SCapsule[0], 0, false);
+                return s6;
+            }
+            var faceDown = new SQuat(0.7071068f, 0, 0, 0.7071068f);   // 90 deg about x: the first bone (down) turns level, the curl's tip up
+            float TipY(SpringSolver x) => x.Tail(x.Joints - 1).Y;
+            float down = TipY(Curl(0f, faceDown)) - TipY(Curl(16f, faceDown));
+            check(down > 0.05f, $"spring: LieGravity lays a curled chain down when it points up root to tip, its first bone level (tip {down * 100:0.0} cm lower)");
+            check(Math.Abs(TipY(Curl(16f, SQuat.Identity)) - TipY(Curl(0f, SQuat.Identity))) < 1e-6f, "spring: LieGravity leaves a curled chain alone while it hangs down root to tip (standing)");
+        }
+
         // 6g. floor friction (SpringRig.FloorGrip): a chain whose root stops above the floor comes to rest; at 0 it still slides
         {
             float Slide(float grip)
@@ -721,7 +794,11 @@ static class SpringTests
             // instead of standing off the lying hand (gear_sim Death01, scratch notes ch/ysolde/work/NOTES.md)
             // bastian:chain (gear-physics 2026-12-18, his own clips): FloorGrip 0.8 keeps his flail ball by his lying hand in Death/Defeat; without
             // it the ball slid away along the floor (gear_sim --carry slide_cm Death 54 -> 13, Defeat 52 -> 6; frames checked, ball out of view without)
-            var optIn = new HashSet<string> { "ysolde:chain", "bastian:chain", "leofric:cape", "pyrrhus:cape", "stormbearer:cape", "ulfgar:cape" };   // GravityLie, UnderAlong, Wrap, Bow (L454)
+            // augustin:cape (gear-system 2026-12-22): GravityLie with GravityFrom 5 m = gravity only once he lies, so the cape settles on him at
+            // the end of Defeat_Slump instead of rearing up; standing it moves as before (tail-through-cape frames 51 main -> 46, gear-system/augustin)
+            // ansel:skirt (gear-physics 2026-12-22, his floor-length robe, decision ansel-long-robe): the gown recipe's HoldThighR/HoldCalfR keep
+            // the robe outside his legs (gear_sim Walk/Run/BigHit/Death/Defeat front, back, both sides: no leg through; L526)
+            var optIn = new HashSet<string> { "ysolde:chain", "bastian:chain", "leofric:cape", "pyrrhus:cape", "stormbearer:cape", "ulfgar:cape", "ansel:skirt", "augustin:cape" };   // GravityLie, UnderAlong, Wrap, Bow (L454)
             bool Uses(SpringRig r) => r.GravityLie != 0f || r.SpinCarry != 0f || r.FloorGrip != 0f || r.HoldThighR != 0f || r.HoldCalfR != 0f || r.UnderAlong != 0f || r.Wrap != 0f || r.Bow != 0f;
             var kinds = Enum.GetValues(typeof(ChainKind)).Cast<ChainKind>().Where(k => Uses(ChainKinds.Defaults(k))).Select(k => k.ToString()).ToList();
             var wrong = SpringRigs.ById.Where(kv => Uses(kv.Value) != optIn.Contains(kv.Key)).Select(kv => kv.Key).ToList();
