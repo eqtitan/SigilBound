@@ -147,9 +147,13 @@ export class Solver {
   strikeZig() { const g = this.rig.StrikeGather || 0; let c = (this.strikeT || 0) / 0.3; c = g > 0 ? Math.max(0, (c - g) / (1 - g)) : c; return c * c * (3 - 2 * c); }   // Core/SpringSolver.StrikeZigAmount
   strikeGather() { const g = this.rig.StrikeGather || 0; let c = g > 0 ? Math.min(1, (this.strikeT || 0) / 0.3 / g) : 1; return c * c * (3 - 2 * c); }   // Core/SpringSolver.StrikeGatherAmount
   setMenu(on) { this.menu = !!on; this.menuT = on && this.rig.MenuPose > 0 ? 1 : 0; }   // Core/SpringSolver.SetMenu
-  lowRib() {   // Core/SpringSolver: the lowest rib of the wing on her weapon side (the back's -x), for SpringRig.MenuLowRib
-    if (this.lowRibI === undefined) { this.lowRibI = -1; let best = 9; for (let i = 0; i < this.parent.length; i++) { if (this.parent[i] >= 0 || !this.sweepSg || !(this.sweepSg[i] < 0)) continue; const y = dot(qrot(this.lrot[i], this.axis[i]), this.upA) / Math.hypot(...this.axis[i]); if (y < best) { best = y; this.lowRibI = i; } } }
-    return this.lowRibI;
+  isLowRib(i) {   // Core/SpringSolver.IsLowRib: each wing's lowest rib, for SpringRig.MenuLowRib
+    if (!this.lowRibs) {
+      if (!this.sweepSg) return false;
+      const low = {}; this.parent.forEach((q, k) => { const sg = this.sweepSg[k]; if (q >= 0 || !sg) return; const y = dot(qrot(this.lrot[k], this.axis[k]), this.upA) / Math.hypot(...this.axis[k]); if (!low[sg] || y < low[sg].y) low[sg] = { y, k }; });
+      this.lowRibs = Object.values(low).map((x) => x.k);
+    }
+    return this.lowRibs.includes(i);
   }
   menuAmount() { const t = this.menuT || 0; return t * t * (3 - 2 * t); }
   strikeAmount() { let c = (this.strikeT || 0) / 0.3; return c * c * (3 - 2 * c); }
@@ -178,7 +182,7 @@ export class Solver {
     if (!sg) return qn(qmul(pr, this.lrot[i]));
     const open = 1 - this.foldAmount(), u = this.upA, x = nrm(cross(u, this.backA));
     const m = this.menuAmount(), bk = this.backA;   // SpringRig.MenuPose (Core/SpringSolver.RestOf): shown on a menu, the fans take their menu sweep, roll and lift
-    const r = ((this.rig.MenuRoll || 0) + (i === this.lowRib() ? this.rig.MenuLowRib || 0 : 0)) * m * open * -sg * Math.PI / 360, sr = Math.sin(r);
+    const r = ((this.rig.MenuRoll || 0) + (this.isLowRib(i) ? this.rig.MenuLowRib || 0 : 0)) * m * open * -sg * Math.PI / 360, sr = Math.sin(r);
     const h = ((this.rig.Sweep || 0) + (this.rig.MenuSweep || 0) * m + this.yieldOf(i)) * open * sg * Math.PI / 360, sn = Math.sin(h), l = ((this.rig.Lift || 0) + (this.rig.MenuLift || 0) * m) * open * Math.PI / 360, sl = Math.sin(l);   // Lift: about the back's side axis, its back turning down (fan upright)
     const q = qn(qmul(qmul(qmul(qmul(pr, [bk[0] * sr, bk[1] * sr, bk[2] * sr, Math.cos(r)]), [u[0] * sn, u[1] * sn, u[2] * sn, Math.cos(h)]), [x[0] * sl, x[1] * sl, x[2] * sl, Math.cos(l)]), this.lrot[i]));
     const sq = this.squareRot(pr, open); return sq ? qn(qmul(sq, q)) : q;
@@ -478,6 +482,11 @@ export class Solver {
         next = add(add(add(this.cur[i], mul(sub(this.cur[i], this.prev[i]), 1 - dI)), mul(restDir, sI / L)), [0, -grav, 0]);
         if (fl > 0) next = add(next, [0, Math.fround(fl * this.down[i] * this.down[i] * Math.sin(this.flTime * 7.5 - this.down[i] * 3 + this.chain[i] * 1.7)), 0]);
       }
+      if (kinematic && R.LowHang > 0 && R.FloorGrip > 0 && !(band > 0) && next[1] < jr) {   // Core/SpringSolver: a floor chain lies along the floor on Low (L506)
+        let hz = [restDir[0], 0, restDir[2]], hl = Math.hypot(hz[0], hz[2]);
+        if (hl < 1e-3 * L && this.parent[i] >= 0) { const pd = this.rot[this.parent[i]] && qrot(this.rot[this.parent[i]], this.axis[this.parent[i]]); if (pd) { hz = [pd[0], 0, pd[2]]; hl = Math.hypot(hz[0], hz[2]); } }
+        if (hl > 1e-4 * L) { const sy = Math.min(0.95, Math.max(-0.95, (jr - head[1]) / L)), c = Math.sqrt(1 - sy * sy) / hl; next = add(head, [hz[0] * c * L, sy * L, hz[2] * c * L]); }
+      }
       next = add(head, mul(nrm(sub(next, head)), L));
       if (cosMax > -1.5) {
         const d = mul(sub(next, head), 1 / L), r = mul(restDir, 1 / L), c = dot(d, r);
@@ -639,12 +648,16 @@ export function buildRig(h, id, opts = {}) {
 // world matrices with the simulated sb_ joints written back (children re-derived from the parents)
 // The game's ground clamp (Client/BodyPhysics.Clamp, RigProfiles.LegacyGroundClamp): the body of a listed hero is lifted so its
 // lowest head, trunk or arm collider sits on the floor. Without it the preview had Nettle's tail root 17 cm lower than the game.
-let CLAMPED = null;
+let CLAMPED = null, LYING = new Set();
 function groundClamp(id, rig, world) {
-  if (!CLAMPED) { const src = fs.readFileSync(path.join(ASSETS, "Core", "Rig", "RigProfiles.cs"), "utf8"), m = src.match(/LegacyGroundClamp\s*=\s*new HashSet<string>\s*\{([^}]*)\}/); CLAMPED = new Set(m ? [...m[1].matchAll(/"([a-z_]+)"/g)].map((x) => x[1]) : []); }
-  if (!CLAMPED.has(id)) return 0;
-  let low = 0;
-  for (const b of rig.bodies) if (/^(head|neck|chest|spine|hips|upperarm|lowerarm)/.test(b.name)) low = Math.min(low, Math.min(world[b.a][13], b.b >= 0 ? world[b.b][13] : 1e9) - b.r);
+  if (!CLAMPED) { const src = fs.readFileSync(path.join(ASSETS, "Core", "Rig", "RigProfiles.cs"), "utf8"), m = src.match(/LegacyGroundClamp\s*=\s*new HashSet<string>\s*\{([^}]*)\}/), ml = src.match(/LegacyClampLying\s*=\s*new HashSet<string>\s*\{([^}]*)\}/); LYING = new Set(ml ? [...ml[1].matchAll(/"([a-z_]+)"/g)].map((x) => x[1]) : []); CLAMPED = new Set(m ? [...m[1].matchAll(/"([a-z_]+)"/g)].map((x) => x[1]) : []); }
+  if (!CLAMPED.has(id) && !LYING.has(id)) return 0;
+  let low = 0, trunk = 0;
+  for (const b of rig.bodies) if (/^(head|neck|chest|spine|hips|upperarm|lowerarm)/.test(b.name)) {
+    const y = Math.min(world[b.a][13], b.b >= 0 ? world[b.b][13] : 1e9) - b.r; low = Math.min(low, y);
+    if (/^(head|neck|chest|spine|hips)/.test(b.name)) trunk = Math.min(trunk, y);
+  }
+  if (LYING.has(id)) low = Math.max(low, 3 * trunk);   // RigProfiles.LegacyClampLying / RigPhysics.LyingLift: only once the trunk is down (L506)
   if (low < 0) for (const w of world) if (w) w[13] -= low;
   return -low;
 }

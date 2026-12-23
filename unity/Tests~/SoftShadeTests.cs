@@ -23,7 +23,7 @@ static class SoftShadeTests
     static float Soft(float u, float v, float atten, float[] r, float lift)
         => Lerp(atten, 1f, lift * (Step(r[0], u) * Step(u, r[2]) * Step(r[1], 1f - v) * Step(1f - v, r[3])));
 
-    // Another hero needs a yes, a row here and a rect of its own (Dorian: owner GO 2026-12-21; Ambrose and Ysolde: owner GO 2026-12-22).
+    // Another hero needs a yes, a row here and a rect of its own (Dorian: owner GO 2026-12-21; Ambrose, Ysolde and Bastian: owner GO 2026-12-22).
     static readonly (string id, string lit, float[] r, int least)[] Rows =
     {
         ("morwenna", "0.7988f, 0.75f, 1f, 1f", new[] { 0.7988f, 0.75f, 1f, 1f }, 380),
@@ -31,6 +31,7 @@ static class SoftShadeTests
         ("dorian", "0.667f, 0.502f, 1f, 1f", new[] { 0.667f, 0.502f, 1f, 1f }, 350),
         ("ambrose", "0f, 0.802f, 0.7f, 1f", new[] { 0f, 0.802f, 0.7f, 1f }, 400),
         ("ysolde", "0.67f, 0f, 1f, 1f", new[] { 0.67f, 0f, 1f, 1f }, 1000),
+        ("bastian", "0f, 0.57f, 1f, 1f", new[] { 0f, 0.57f, 1f, 1f }, 1000),
     };
 
     public static void Run(Action<bool, string> check)
@@ -64,9 +65,12 @@ static class SoftShadeTests
         // Dark cloth (L487): 1 at the default, so no other hero changes; only marked cloth of the listed heroes keeps less of the two lifts
         check(sh.Contains("Range(0, 1)) = 1\n        // Soft face shadow, per hero".Replace("\n", sh.Contains("\r\n") ? "\r\n" : "\n")) && sh.Contains("            float _ClothLift;") && Regex.Matches(sh, @"float cloth = lerp\(_ClothLift, 1\.0, i\.color\.g\);").Count == 2
               && Regex.Matches(sh, @"cloth \* _SigilLift \* saturate").Count == 2 && sh.Contains("float darkness = cloth * (1.0 - smoothstep(kDarkLo, kDarkHi, lumG));")
-              && models.Contains("ClothLiftOf = new Dictionary<string, float> { [\"ambrose\"] = 0.15f, [\"ysolde\"] = 0.15f };") && models.Contains("mat.SetFloat(\"_ClothLift\", clothLift);"),
-            "dark cloth: only Ambrose and Ysolde take less of the lift for dark paint, on marked cloth alone; share 1 for everyone else (L487)");
-        foreach (var id in new[] { "ambrose", "ysolde" })
+              && models.Contains("ClothLiftOf = new Dictionary<string, float> { [\"ambrose\"] = 0.15f, [\"bastian\"] = 0.15f, [\"ysolde\"] = 0.15f };") && models.Contains("mat.SetFloat(\"_ClothLift\", clothLift);"),
+            "dark cloth: only Ambrose, Bastian and Ysolde take less of the lift for dark paint, on marked cloth alone; share 1 for everyone else (L496)");
+        check(sh.Contains("_CalmMark (\"Calm cloth from the mesh colour\", Range(0, 1)) = 0") && sh.Contains("inCalm = max(inCalm, _CalmMark * (1.0 - i.color.b));")
+              && models.Contains("CalmMarkOf = new Dictionary<string, float> { [\"bastian\"] = 0.15f, [\"clemence\"] = 0.15f };") && models.Contains("mat.SetFloat(\"_CalmMark\", 1f); mat.SetFloat(\"_CalmEdge\", calmMark);"),
+            "calm mark: only Bastian's marked cape keeps less of the edge lights (L505); _CalmMark 0 leaves every other hero as before");
+        foreach (var id in new[] { "ambrose", "bastian", "ysolde" })
         {
             string glb = Path.Combine(root, "Tools~", "models", "heroes_hd", $"SB_Hero_{id}_HD.glb"); if (!File.Exists(glb)) { check(true, $"dark cloth: {id}'s source model not found here (skipped)"); continue; }
             var (_, _, head, _, green) = Read(File.ReadAllBytes(glb)); int marked = green.Count(g => g == 0f), skin = Enumerable.Range(0, green.Length).Count(i => green[i] < 0.5f && head[i] > 0.9f);

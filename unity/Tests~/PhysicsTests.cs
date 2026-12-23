@@ -162,6 +162,8 @@ static class PhysicsTests
         check(RigPhysics.FootLift(-0.05f) == 0.05f && RigPhysics.FootLift(0.1f) == 0f && RigPhysics.FootLift(-0.6f) == 0f, "foot plant: lifts a sunk sole, never lowers, ignores nonsense");
         check(RigProfiles.Legacy("maelis").GroundClamp && !RigProfiles.Legacy("ysolde").GroundClamp && RigProfiles.LegacyGroundClamp.All(id => GameData.Hero(id) != null),
               "physics: legacy-rig heroes on the ground clamp list (Maelis's back armour, L046/L065) get it, other legacy heroes don't, and every listed id is a hero");
+        check(RigProfiles.LegacyClampLying.All(id => GameData.Hero(id) != null && RigProfiles.Legacy(id).GroundClamp && RigProfiles.Legacy(id).ClampLying) && !RigProfiles.Legacy("ysolde").ClampLying,
+              "physics: the lying-only ground clamp lifts Bastian once his trunk is down (L506), and no hero outside its list");
         check(RigProfiles.LegacyBackGear.All(kv => GameData.Hero(kv.Key) != null && RigProfiles.LegacyGroundClamp.Contains(kv.Key) && RigProfiles.Legacy(kv.Key).BackGear.HasValue
                   && kv.Value.Bone == "spine_03" && kv.Value.AZ < -0.15f && kv.Value.BZ < -0.15f && kv.Value.R > 0.02f && kv.Value.BY > kv.Value.AY)
               && RigProfiles.Legacy("mabon").BackGear.HasValue && RigProfiles.Legacy("merrit").BackGear.HasValue && !RigProfiles.Legacy("ysolde").BackGear.HasValue

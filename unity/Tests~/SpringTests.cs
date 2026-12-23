@@ -126,7 +126,7 @@ static class SpringTests
             float gap = Enumerable.Range(0, 4).Max(i => (hung.Tail(i) - moving.Tail(i)).Length);
             check(Math.Abs(stiff.Tail(3).Y - 3f) < 1e-4f && gap < 0.03f && hung.StepsTaken == 0,
                   $"spring: on Low a LowHang chain hangs where the moving one comes to rest (worst gap {gap * 100:0.0} cm), others keep their stored shape");
-            check(new[] { "ysolde", "dorian" }.All(id => SpringRigs.Of(id, ChainKind.Chain).LowHang > 0f), "spring: the hanging chains of Ysolde and Dorian hang on Low too");
+            check(new[] { "ysolde", "bastian", "dorian" }.All(id => SpringRigs.Of(id, ChainKind.Chain).LowHang > 0f), "spring: the hanging chains of Ysolde, Bastian and Dorian hang on Low too");
         }
 
         // 4b. Low quality chains hang (SpringRig.LowHang, L474): a chain stored straight out to the side ends where the moving solver brings it
@@ -143,6 +143,22 @@ static class SpringTests
             check(Math.Abs(stiff.Tail(3).Y - 3f) < 1e-4f && gap < 0.03f && hung.StepsTaken == 0,
                   $"spring: on Low a LowHang chain hangs where the moving one comes to rest (worst gap {gap * 100:0.0} cm), others keep their stored shape");
             check(SpringRigs.Of("dorian", ChainKind.Chain).LowHang > 0f, "spring: Dorian's anchor chain hangs on Low too");
+        }
+        // 4c. ...and a floor chain (FloorGrip, no FloorBand) whose hand lies on the floor lies along it on Low (L506): hung straight down, the
+        //     floor pushed every link back up and Bastian's chain stood in a column under the ball (build 51145124346 Low hang shots)
+        {
+            SpringSolver Flat(SpringRig rig) => new SpringSolver(new[] { -1, 0, 1, 2, 3 }, new[] { 0, -1, -1, -1, -1 },
+                new[] { new SVec(0, 0, 0), new SVec(0.1f, 0, 0), new SVec(0.1f, 0, 0), new SVec(0.1f, 0, 0), new SVec(0.1f, 0, 0) }, Enumerable.Repeat(SQuat.Identity, 5).ToArray(),
+                Enumerable.Repeat(new SVec(0.1f, 0, 0), 5).ToArray(), rig);
+            var bas = SpringRigs.Of("bastian", ChainKind.Chain);
+            var ar = new[] { SQuat.Identity }; var ap = new[] { new SVec(0, 0.1f, 0) }; var caps = new[] { ChainKinds.Ground() };
+            var lies = Flat(bas); lies.Update(1 / 60f, ar, ap, caps, 1, true);
+            float reach = new SVec(lies.Tail(4).X, 0, lies.Tail(4).Z).Length, high = Enumerable.Range(0, 5).Max(i => lies.Tail(i).Y);
+            var noGrip = Flat(new SpringRig { Stiffness = bas.Stiffness, Gravity = bas.Gravity, JointRadius = bas.JointRadius, LowHang = 1f });
+            noGrip.Update(1 / 60f, ar, ap, caps, 1, true);
+            float reach0 = new SVec(noGrip.Tail(4).X, 0, noGrip.Tail(4).Z).Length;
+            check(bas.FloorGrip > 0f && reach > 0.4f && high < bas.JointRadius + 0.03f && reach0 < 0.2f,
+                  $"spring: on Low a floor chain lies along the floor from a hand on it (reach {reach * 100:0} cm, highest joint {high * 100:0} cm), a chain without FloorGrip is unchanged ({reach0 * 100:0} cm)");
         }
 
         // 5. a long gap (pause, off screen) restarts from rest instead of exploding
@@ -460,11 +476,38 @@ static class SpringTests
                 // Low quality (kinematic): the pose is still taken, with no simulation
                 var low1 = M(1f); low1.SetMenu(true); Run(low1, 2, true); var low0 = P0(); Run(low0, 2, true);
                 check(low1.MenuAmount == 1f && TipY(low1) > TipY(low0) + 0.1f, $"spring: on Low quality the menu pose is still taken (rib tips {(TipY(low1) - TipY(low0)) * 100:0} cm higher)");
-                // MenuLowRib: only the lowest rib of the wing on the back's -x turns up more; every other rib stays where it was
+                // MenuLowRib: the lowest rib of each wing turns up more, both by the same; every other rib stays where it was
                 {
-                    var lo = M(1f); lo.Rig.MenuLowRib = 20f; lo.SetMenu(true); var no = M(1f); no.SetMenu(true); Run(lo, 120); Run(no, 120); int moved = 0, which = -1; float rise = 0f;
-                    for (int c8 = 0; c8 < 2 * angs.Length; c8++) { var d8 = lo.Tail(c8 * 3 + 2) - no.Tail(c8 * 3 + 2); if (d8.Length > 1e-3f) { moved++; which = c8; rise = d8.Y; } }
-                    check(moved == 1 && which == angs.Length && rise > 0.03f && no.Tail(which * 3 + 2).X < 0f, $"spring: MenuLowRib lifts only the lowest rib of the weapon-side wing ({moved} rib moved, rib {which}, its tip {rise * 100:0} cm higher)");
+                    var lo = M(1f); lo.Rig.MenuLowRib = 20f; lo.SetMenu(true); var no = M(1f); no.SetMenu(true); Run(lo, 120); Run(no, 120); var moved = new List<int>(); float rise = 9f;
+                    for (int c8 = 0; c8 < 2 * angs.Length; c8++) { var d8 = lo.Tail(c8 * 3 + 2) - no.Tail(c8 * 3 + 2); if (d8.Length > 1e-3f) { moved.Add(c8); rise = Math.Min(rise, d8.Y); } }
+                    float even = Math.Abs(lo.Tail(2).Y - lo.Tail(angs.Length * 3 + 2).Y);
+                    check(moved.SequenceEqual(new[] { 0, angs.Length }) && rise > 0.03f && even < 2e-3f, $"spring: MenuLowRib lifts the lowest rib of each wing and no other (ribs {string.Join(",", moved)}, tips at least {rise * 100:0} cm higher, left and right within {even * 1000:0.0} mm)");
+                }
+                // The game mirrors x when it loads a model (glTFast) and the offline sim does not, so a rule that names a side by the sign
+                // of x picks the other wing there: Ysabeau's lift went to her free wing and her sword-side sail sometimes hung (L507).
+                // A mirrored hero must give the mirrored answer: her own menu settings, one wing cut differently, a turned chest, an arm.
+                {
+                    SVec Mv(SVec v) => new SVec(-v.X, v.Y, v.Z); SQuat Mq(SQuat q) => new SQuat(q.X, -q.Y, -q.Z, q.W);
+                    SpringSolver One(bool mir8)
+                    {
+                        int n = 2 * angs.Length * 3; var par = new int[n]; var anc = new int[n]; var lp = new SVec[n]; var lr = new SQuat[n]; var ax = new SVec[n];
+                        for (int i = 0; i < n; i++)
+                        {
+                            int c8 = i / 3, k = i % 3; float sd = c8 < angs.Length ? 1f : -1f, a = (angs[c8 % angs.Length] + (sd > 0 ? 6f : 0f)) * (float)Math.PI / 180f;
+                            var d = new SVec(sd * (float)Math.Sin(a), -(float)Math.Cos(a), -0.3f).Normalized * 0.2f; var p = k == 0 ? new SVec(sd * 0.05f, 0f, -0.1f) : d;
+                            par[i] = k == 0 ? -1 : i - 1; anc[i] = k == 0 ? 0 : -1; lr[i] = SQuat.Identity; ax[i] = mir8 ? Mv(d) : d; lp[i] = mir8 ? Mv(p) : p;
+                        }
+                        var rg = SpringRigs.Of("ysabeau", ChainKind.SoftWings); var x8 = new SpringSolver(par, anc, lp, lr, ax, rg); x8.SetMenu(true); return x8;
+                    }
+                    var a8 = One(false); var b8 = One(true); float hy = 30f * (float)Math.PI / 360f, gap8 = 0f; var turn = new SQuat(0, (float)Math.Sin(hy), 0, (float)Math.Cos(hy)); var at8 = new SVec(0, 1.3f, 0);
+                    var arm = new SCapsule { A = new SVec(-0.06f, 1.24f, -0.2f), B = new SVec(-0.12f, 1.1f, -0.35f), R = 0.036f }; var armM = new SCapsule { A = Mv(arm.A), B = Mv(arm.B), R = arm.R };
+                    for (int f8 = 0; f8 < 180; f8++)
+                    {
+                        var q8 = f8 == 0 ? SQuat.Identity : turn;
+                        a8.Update(1 / 60f, new[] { q8 }, new[] { at8 }, new[] { arm }, 1, false); b8.Update(1 / 60f, new[] { Mq(q8) }, new[] { Mv(at8) }, new[] { armM }, 1, false);
+                        for (int i = 0; i < 2 * angs.Length * 3; i++) gap8 = Math.Max(gap8, (Mv(a8.Tail(i)) - b8.Tail(i)).Length);
+                    }
+                    check(gap8 < 1e-3f, $"spring: Ysabeau's menu wings come out mirrored when the model is mirrored, as the game loads it (largest difference {gap8 * 1000:0.00} mm)");
                 }
                 var sw9 = System.Diagnostics.Stopwatch.StartNew(); Run(on2, 600); sw9.Stop();
                 check(sw9.Elapsed.TotalMilliseconds / 600 < 0.5, $"spring: a menu-pose fan of 24 joints steps in {sw9.Elapsed.TotalMilliseconds / 600 * 1000:0} microseconds (budget 500)");
@@ -676,7 +719,9 @@ static class SpringTests
         {
             // ysolde:chain (regen-a 2026-12-18, chain heroes): FloorGrip/GravityLie let her whip chain lie on the floor in Death01
             // instead of standing off the lying hand (gear_sim Death01, scratch notes ch/ysolde/work/NOTES.md)
-            var optIn = new HashSet<string> { "ysolde:chain", "leofric:cape", "pyrrhus:cape", "stormbearer:cape", "ulfgar:cape" };   // GravityLie, UnderAlong, Wrap, Bow (L454)
+            // bastian:chain (gear-physics 2026-12-18, his own clips): FloorGrip 0.8 keeps his flail ball by his lying hand in Death/Defeat; without
+            // it the ball slid away along the floor (gear_sim --carry slide_cm Death 54 -> 13, Defeat 52 -> 6; frames checked, ball out of view without)
+            var optIn = new HashSet<string> { "ysolde:chain", "bastian:chain", "leofric:cape", "pyrrhus:cape", "stormbearer:cape", "ulfgar:cape" };   // GravityLie, UnderAlong, Wrap, Bow (L454)
             bool Uses(SpringRig r) => r.GravityLie != 0f || r.SpinCarry != 0f || r.FloorGrip != 0f || r.HoldThighR != 0f || r.HoldCalfR != 0f || r.UnderAlong != 0f || r.Wrap != 0f || r.Bow != 0f;
             var kinds = Enum.GetValues(typeof(ChainKind)).Cast<ChainKind>().Where(k => Uses(ChainKinds.Defaults(k))).Select(k => k.ToString()).ToList();
             var wrong = SpringRigs.ById.Where(kv => Uses(kv.Value) != optIn.Contains(kv.Key)).Select(kv => kv.Key).ToList();
