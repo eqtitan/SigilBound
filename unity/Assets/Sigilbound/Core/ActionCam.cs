@@ -3,8 +3,9 @@
 // camera now moves in on the action and eases back to the battle view (Core BattleLine) before the next choice:
 //   Strike    the attacker and its target, a little closer (a basic attack or skill);
 //   Area      an ultimate or area skill: everyone it reaches, closer still, from its release to its contact;
-//   CloseUp   a hero's (or a boss's) first ultimate of the fight: a low shot of the caster's face during the wind-up it
-//             already has (no time is added, L055), then a cut to Area;
+//   CloseUp   the first ultimate of the fight, at 1x: a low shot of the caster's face during the wind-up it already has (no
+//             time is added, L055), then a cut to Area. Only wind-ups long enough for CloseMinReal get it: Epic and rarer
+//             heroes (their signature clips), but not a single-target Ult_DashStrike; nobody at 2x (ActionCamTests);
 //   Final     the blow that wins the fight, with a short slow motion.
 // Presentation only: nothing here changes a turn, a number or a clip's timing. Titan fights keep their own cameras.
 // Plain math, testable outside Unity (Tests~/ActionCamTests); Client/BattleController.ActionCam.cs drives it.
@@ -39,6 +40,9 @@ namespace Sigilbound.Core
         public static double Strength(double speed, double motion, bool reduceMotion) =>
             reduceMotion ? 0 : Math.Max(0, Math.Min(1, motion)) * (speed >= 3 ? 0.4 : speed >= 2 ? 0.7 : 1);
 
+        // Battle seconds from the start of an action to the cut away from its close-up. contact: from the clip's start (after
+        // DoAct's 0.2 s breath) to its blow or release (CharacterView.UltContactIn).
+        public static double UntilCut(double contact, bool melee) => 0.2 + contact - (melee ? CutBeforeBlow : CutBeforeRelease);
         // Whether an ultimate opens on the caster's close-up. untilCut: battle seconds from now to the cut away.
         public static bool WantsCloseUp(double strength, double speed, double untilCut, bool replaying, bool seen) =>
             strength >= 0.7 && !replaying && !seen && untilCut / Math.Max(1, speed) >= CloseMinReal;

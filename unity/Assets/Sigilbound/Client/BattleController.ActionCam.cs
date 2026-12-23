@@ -79,7 +79,7 @@ namespace Sigilbound.Client
             _camRun++;
             if (!CamPlays || view == null || !ult || view.Hero == null || !(u.Ally || u.Boss)) return;
             float contact = view.UltContactIn(melee, support);
-            double until = 0.2 + contact - (melee ? ActionCam.CutBeforeBlow : ActionCam.CutBeforeRelease);
+            double until = ActionCam.UntilCut(contact, melee);
             if (contact <= 0 || !ActionCam.WantsCloseUp(CamStrength, G.S.settings.speed, until, Replaying, _closeSeen.Contains(u))) return;
             _closeSeen.Add(u); _closeUp = true;
             var home = HomeView();

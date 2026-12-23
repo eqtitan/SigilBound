@@ -26,6 +26,7 @@ static class ActionCamTests
     {
         Shots(check);
         Rules(check);
+        Roster(check);
         Rig(check);
         Client(check);
     }
@@ -88,6 +89,31 @@ static class ActionCamTests
         check(ActionCam.Punch(-0.01) == 0 && ActionCam.Punch(ActionCam.PunchTime) == 0 && top <= 1 && top > 0.97, "action camera: the punch rises once and is gone in 0.3 s");
         check(BattleFx.HitFlash(-1) == 0 && BattleFx.HitFlash(0) == 1 && BattleFx.HitFlash(BattleFx.HitFlashHold) == 1 && BattleFx.HitFlash(BattleFx.HitFlashHold + BattleFx.HitFlashFade) == 0,
               "impact flash: full for 0.06 s, gone 0.10 s later (MECHANICS.md 4.3)");
+    }
+
+    // Who gets the close-up on their ultimate (skill 3), from the real clips. What's New says "at 1x, an Epic or rarer hero":
+    // a changed clip or number that makes this untrue has to change that line too (Release Captain, 2026-12-23).
+    static void Roster(Action<bool, string> check)
+    {
+        var len = AnimStandardTests.ClipLengths();
+        if (len == null) { check(true, "action camera roster: no clip file in this checkout (skipped)"); return; }
+        var at1 = new List<string>(); var at2 = new List<string>(); var shortOnes = new List<string>(); var below = new List<string>();
+        foreach (var h in GameData.Heroes.Where(h => h.Skills.Length > 2))
+        {
+            var sk = h.Skills[2]; bool support = sk.Mult == 0, melee = !support && !Looks.IsCaster(h.Id) && sk.Target == Target.Enemy;
+            string clip = HeroUlts.ClipFor(h.Id); if (support && clip != null && !HeroUlts.SupportUlts.Contains(clip)) clip = null;
+            // as CharacterView.UltContactIn: no signature clip = no close-up
+            double until = -1;
+            if (clip != null && len.TryGetValue(clip, out var l) && HeroUlts.Impact.TryGetValue(clip, out var imp))
+                until = ActionCam.UntilCut((melee && HeroUlts.Travels.Contains(clip) ? 0.26 : 0.15) + imp * l / Impact.SpeedOf(clip), melee);
+            bool Takes(double speed) => until > 0 && ActionCam.WantsCloseUp(ActionCam.Strength(speed, 1, false), speed, until, false, false);
+            if (Takes(2)) at2.Add(h.Id);
+            if (Takes(1)) { at1.Add(h.Id); if (h.Rarity < Rarity.Epic) below.Add(h.Id); }
+            else if (h.Rarity >= Rarity.Epic) shortOnes.Add($"{h.Id} ({clip})");
+        }
+        check(at1.Count > 0 && below.Count == 0 && shortOnes.All(s => s.Contains("Ult_DashStrike")) && shortOnes.Count <= at1.Count / 5,
+              $"action camera: at 1x, {at1.Count} Epic and rarer heroes open their ultimate on a close-up; {shortOnes.Count} do not ({string.Join(", ", shortOnes)}); below Epic: {(below.Count == 0 ? "none" : string.Join(", ", below))}");
+        check(at2.Count == 0, $"action camera: no ultimate's wind-up is long enough for a close-up at 2x ({string.Join(", ", at2)})");
     }
 
     static void Rig(Action<bool, string> check)

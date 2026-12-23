@@ -262,6 +262,8 @@ Presentation only: it adds no time to an action. Titan fights keep their own cam
 | The blow that wins the fight | the last foe to fall, battle speed x 0.3 for 0.6 real seconds; the results wait 1 s more | at least 0.46 |
 
 - **Punch** toward the target on a heavy hit 2%, crit 3.5%, ultimate 5%, winning blow 7% of the distance, gone in 0.3 s.
+- **Close-up, who gets it**: 1x only, and only a wind-up that leaves 0.5 s on screen: the Epic and rarer heroes' signature ultimates, except
+  a single-target `Ult_DashStrike`. Rare and Common heroes have no signature clip, so none (ActionCamTests lists them).
 - **Strength** 1 at 1x, 0.7 at 2x, 0.4 at 3x, times Screen shake; 0 with Reduce motion. No close-up at 3x, on auto-replay, or when
   it would show for under 0.5 real seconds.
 - A shot that would be more than 0.92 of the battle view's distance is not taken (upright, a whole team already fills the width).
