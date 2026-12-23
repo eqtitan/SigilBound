@@ -476,11 +476,38 @@ static class SpringTests
                 // Low quality (kinematic): the pose is still taken, with no simulation
                 var low1 = M(1f); low1.SetMenu(true); Run(low1, 2, true); var low0 = P0(); Run(low0, 2, true);
                 check(low1.MenuAmount == 1f && TipY(low1) > TipY(low0) + 0.1f, $"spring: on Low quality the menu pose is still taken (rib tips {(TipY(low1) - TipY(low0)) * 100:0} cm higher)");
-                // MenuLowRib: only the lowest rib of the wing on the back's -x turns up more; every other rib stays where it was
+                // MenuLowRib: the lowest rib of each wing turns up more, both by the same; every other rib stays where it was
                 {
-                    var lo = M(1f); lo.Rig.MenuLowRib = 20f; lo.SetMenu(true); var no = M(1f); no.SetMenu(true); Run(lo, 120); Run(no, 120); int moved = 0, which = -1; float rise = 0f;
-                    for (int c8 = 0; c8 < 2 * angs.Length; c8++) { var d8 = lo.Tail(c8 * 3 + 2) - no.Tail(c8 * 3 + 2); if (d8.Length > 1e-3f) { moved++; which = c8; rise = d8.Y; } }
-                    check(moved == 1 && which == angs.Length && rise > 0.03f && no.Tail(which * 3 + 2).X < 0f, $"spring: MenuLowRib lifts only the lowest rib of the weapon-side wing ({moved} rib moved, rib {which}, its tip {rise * 100:0} cm higher)");
+                    var lo = M(1f); lo.Rig.MenuLowRib = 20f; lo.SetMenu(true); var no = M(1f); no.SetMenu(true); Run(lo, 120); Run(no, 120); var moved = new List<int>(); float rise = 9f;
+                    for (int c8 = 0; c8 < 2 * angs.Length; c8++) { var d8 = lo.Tail(c8 * 3 + 2) - no.Tail(c8 * 3 + 2); if (d8.Length > 1e-3f) { moved.Add(c8); rise = Math.Min(rise, d8.Y); } }
+                    float even = Math.Abs(lo.Tail(2).Y - lo.Tail(angs.Length * 3 + 2).Y);
+                    check(moved.SequenceEqual(new[] { 0, angs.Length }) && rise > 0.03f && even < 2e-3f, $"spring: MenuLowRib lifts the lowest rib of each wing and no other (ribs {string.Join(",", moved)}, tips at least {rise * 100:0} cm higher, left and right within {even * 1000:0.0} mm)");
+                }
+                // The game mirrors x when it loads a model (glTFast) and the offline sim does not, so a rule that names a side by the sign
+                // of x picks the other wing there: Ysabeau's lift went to her free wing and her sword-side sail sometimes hung (L507).
+                // A mirrored hero must give the mirrored answer: her own menu settings, one wing cut differently, a turned chest, an arm.
+                {
+                    SVec Mv(SVec v) => new SVec(-v.X, v.Y, v.Z); SQuat Mq(SQuat q) => new SQuat(q.X, -q.Y, -q.Z, q.W);
+                    SpringSolver One(bool mir8)
+                    {
+                        int n = 2 * angs.Length * 3; var par = new int[n]; var anc = new int[n]; var lp = new SVec[n]; var lr = new SQuat[n]; var ax = new SVec[n];
+                        for (int i = 0; i < n; i++)
+                        {
+                            int c8 = i / 3, k = i % 3; float sd = c8 < angs.Length ? 1f : -1f, a = (angs[c8 % angs.Length] + (sd > 0 ? 6f : 0f)) * (float)Math.PI / 180f;
+                            var d = new SVec(sd * (float)Math.Sin(a), -(float)Math.Cos(a), -0.3f).Normalized * 0.2f; var p = k == 0 ? new SVec(sd * 0.05f, 0f, -0.1f) : d;
+                            par[i] = k == 0 ? -1 : i - 1; anc[i] = k == 0 ? 0 : -1; lr[i] = SQuat.Identity; ax[i] = mir8 ? Mv(d) : d; lp[i] = mir8 ? Mv(p) : p;
+                        }
+                        var rg = SpringRigs.Of("ysabeau", ChainKind.SoftWings); var x8 = new SpringSolver(par, anc, lp, lr, ax, rg); x8.SetMenu(true); return x8;
+                    }
+                    var a8 = One(false); var b8 = One(true); float hy = 30f * (float)Math.PI / 360f, gap8 = 0f; var turn = new SQuat(0, (float)Math.Sin(hy), 0, (float)Math.Cos(hy)); var at8 = new SVec(0, 1.3f, 0);
+                    var arm = new SCapsule { A = new SVec(-0.06f, 1.24f, -0.2f), B = new SVec(-0.12f, 1.1f, -0.35f), R = 0.036f }; var armM = new SCapsule { A = Mv(arm.A), B = Mv(arm.B), R = arm.R };
+                    for (int f8 = 0; f8 < 180; f8++)
+                    {
+                        var q8 = f8 == 0 ? SQuat.Identity : turn;
+                        a8.Update(1 / 60f, new[] { q8 }, new[] { at8 }, new[] { arm }, 1, false); b8.Update(1 / 60f, new[] { Mq(q8) }, new[] { Mv(at8) }, new[] { armM }, 1, false);
+                        for (int i = 0; i < 2 * angs.Length * 3; i++) gap8 = Math.Max(gap8, (Mv(a8.Tail(i)) - b8.Tail(i)).Length);
+                    }
+                    check(gap8 < 1e-3f, $"spring: Ysabeau's menu wings come out mirrored when the model is mirrored, as the game loads it (largest difference {gap8 * 1000:0.00} mm)");
                 }
                 var sw9 = System.Diagnostics.Stopwatch.StartNew(); Run(on2, 600); sw9.Stop();
                 check(sw9.Elapsed.TotalMilliseconds / 600 < 0.5, $"spring: a menu-pose fan of 24 joints steps in {sw9.Elapsed.TotalMilliseconds / 600 * 1000:0} microseconds (budget 500)");
