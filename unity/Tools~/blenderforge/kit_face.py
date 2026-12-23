@@ -113,25 +113,42 @@ for a_ in list(nx):
 rings=[]
 for l in loops:
     p=V[[rep[x] for x in l]];m=p.mean(0)
-    if len(l)>=12 and abs(m[0])<.03 and .15<np.ptp(p[:,0])<.30 and headymin-.15<m[1]<headymin+.02:rings.append(l)
+    if len(l)>=12 and abs(m[0])<.03 and .15<np.ptp(p[:,0])<.34 and headymin-.15<m[1]<headymin+.02:rings.append(l)
 print('collar rings:',[len(l) for l in rings])
 inring=set(x for l in rings for x in l);ne=[]
+# the neck skin is the head's main piece; a beard or hair piece has its own open bottom edge, and a skirt there sticks out beside the jaw (Gorrum)
+from scipy.sparse import coo_matrix
+from scipy.sparse.csgraph import connected_components
+wv=wb[F];_,comp=connected_components(coo_matrix((np.ones(len(F)*3),(wv.ravel(),np.repeat(wv[:,:1],3,1).ravel())),shape=(wb.max()+1,)*2),directed=False)
+tcomp=comp[wv[:,0]];main=np.bincount(tcomp[hw]).argmax() if hw.any() else -1
 for l in rings:
     p=V[[rep[x] for x in l]];m=p.mean(0);rad=np.linalg.norm((p-m)[:,[0,2]],axis=1).max()
     for a_,b_ in op:
         if a_ in inring or b_ in inring:continue
         pa,pb=V[rep[a_]],V[rep[b_]];mm=(pa+pb)/2;f=ed[(a_,b_)][0]
-        if p[:,1].min()-.01<mm[1]<p[:,1].max()+.04 and np.linalg.norm((mm-m)[[0,2]])<rad+.01 and cen[f][1]>mm[1]+.001:ne.append((a_,b_,f))
+        if p[:,1].min()-.01<mm[1]<p[:,1].max()+.04 and np.linalg.norm((mm-m)[[0,2]])<rad+.01 and cen[f][1]>mm[1]+.001 and tcomp[f]==main:ne.append((a_,b_,f))
+def below(pt,d=.025):                                                 # how far straight down to the next surface (the collar, the chest plate), at most d
+    k=np.where((np.abs(cen[:,0]-pt[0])<.06)&(np.abs(cen[:,2]-pt[2])<.06)&(cen[:,1]<pt[1]-.002)&(cen[:,1]>pt[1]-d-.04))[0];best=d
+    for f in k:
+        a,b,c=T[f];v0,v1=b-a,c-a;dd=np.array([0,-1.,0]);h=np.cross(dd,v1);det=v0@h
+        if abs(det)<1e-12:continue
+        sv=pt-a;u=(sv@h)/det;q=np.cross(sv,v0);v=(dd@q)/det;t=(v1@q)/det
+        if u>=0 and v>=0 and u+v<=1 and .002<t<best:best=t
+    return best
 print('neck bottom edges:',len(ne))
 if DBG:
     for l in rings:
         for i in range(len(l)):ys,xs=fp(ed[(l[i],l[(i+1)%len(l)])][0]);A[ys,xs]=[0,255,0]
     for a_,b_,f in ne:ys,xs=fp(f);A[ys,xs]=MAG
 else:
+    def tuck(v):return v-[0,min(.025,below(v)+.004),0]                # down to the surface below and 4 mm into it, never past it: a skirt over Gorrum's chest plate stood out beside his jaw
+    duv=U[F[min((ed[(l[i],l[(i+1)%len(l)])][0] for l in rings for i in range(len(l))),key=lambda f:tc[f].sum())]].mean(0) if rings else None
+    DARK_SKIRT={'gorrum'}                                              # armour collars: a skirt that hangs free over the plate takes the collar's darkest paint and reads as shadow; on cloth collars (Hobb's red shirt) that paint showed as red teeth, so skin stays
     for side in (1,):
         for a_,b_,f in ne:
             t=list(F[f]);ia=next(v for v in t if wb[v]==a_);ib=next(v for v in t if wb[v]==b_)
-            A0,B0=addv(ia,n=side*N[ia]),addv(ib,n=side*N[ib]);A1,B1=addv(ia,p=V[ia]-[0,.025,0],n=side*N[ia]),addv(ib,p=V[ib]-[0,.025,0],n=side*N[ib])
+            free=HERO in DARK_SKIRT and (below(V[ia])>=.025 or below(V[ib])>=.025);ua,ub=(duv,duv) if free else (U[ia],U[ib])
+            A0,B0=addv(ia,n=side*N[ia],uv=ua),addv(ib,n=side*N[ib],uv=ub);A1,B1=addv(ia,p=tuck(V[ia]),n=side*N[ia],uv=ua),addv(ib,p=tuck(V[ib]),n=side*N[ib],uv=ub)
             nF.extend([[B0,A0,A1],[B0,A1,B1]] if side==1 else [[A0,B0,A1],[A1,B0,B1]])
     for l in rings:
         idx=[rep[x] for x in l];p=V[idx];m=p.mean(0)
@@ -185,7 +202,7 @@ EXTRA={}
 if HERO in EXTRA:EXTRA[HERO]()
 # ---- write
 V2=np.r_[V,np.array(nV).reshape(-1,3)];N2=np.r_[N,np.array(nN).reshape(-1,3)];U2=np.r_[U,np.array(nU).reshape(-1,2)];J2=np.r_[J,np.array(nJ).reshape(-1,4)];W2=np.r_[W,np.array(nW).reshape(-1,4)]
-F2=np.r_[newF,np.array(nF,int).reshape(-1,3)];assert len(F2)<=25000 or os.environ.get('NODROP')=='1',f'over the 25000 triangle cap: {len(F2)}';print(HERO,'vertices',n0,'->',len(V2),'triangles',len(F),'->',len(F2))
+F2=np.r_[newF,np.array(nF,int).reshape(-1,3)];assert len(F2)<=25000 or DBG or os.environ.get('NODROP')=='1',f'over the 25000 triangle cap: {len(F2)}';print(HERO,'vertices',n0,'->',len(V2),'triangles',len(F),'->',len(F2))
 out=bytearray(G.set_geometry(j,b,V2,N2,U2,J2,W2,F2))
 if COL is not None:
     C2=np.r_[COL,np.array(nC,np.uint8).reshape(-1,4)].astype(np.uint8);bv=j['bufferViews'][-1];out=out[:bv['byteOffset']];out+=b'\0'*(-len(out)%4);bv['byteOffset']=len(out);bv['byteLength']=C2.nbytes;out+=C2.tobytes()
