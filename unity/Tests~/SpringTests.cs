@@ -129,6 +129,7 @@ static class SpringTests
             check(new[] { "ysolde", "bastian", "ansel", "dorian" }.All(id => SpringRigs.Of(id, ChainKind.Chain).LowHang > 0f), "spring: the hanging chains of Ysolde, Bastian, Ansel and Dorian hang on Low too");
             check(SpringRigs.Of("vorgrim", ChainKind.Cape).LowHang > 0f, "spring: Vorgrim's cape hangs on Low too (he leans forward: without it the cape stood straight out behind him, build 51198775687)");
             check(SpringRigs.Of("augustin", ChainKind.Cape).LowHang > 0f, "spring: Augustin's cape hangs on Low too (it stood out behind him in his battle idle, real build 51337300844)");
+            check(new[] { "ulfgar", "leofric", "pyrrhus", "stormbearer" }.All(id => SpringRigs.Of(id, ChainKind.Cape).LowHang >= 0.8f), "spring: the sheet capes of Ulfgar, Leofric, Pyrrhus and Stormbearer hang on Low too, instead of standing out behind them (L474)");
         }
 
         // 4b. Low quality chains hang (SpringRig.LowHang, L474): a chain stored straight out to the side ends where the moving solver brings it
