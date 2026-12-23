@@ -12,6 +12,7 @@ def always(c):                                                              # th
     return (np.abs(c[:, 0]) < .20) & (c[:, 1] > 1.09) & (c[:, 1] < 1.235)
 TINT = dict(hair=(1.22, 1.24, 1.20))                                        # marked DARK below, so the paint itself has to carry the auburn of the card
 DARK = ("hair", "skirt_l", "skirt_r", "panel_l", "panel_r", "bracer_l", "bracer_r")      # dark paint the battle light must not lift (HeroModels.ClothLiftOf)
+CALM = ("hair",)                                                            # the edge lights drew the hair ends and the back of the bob cream (HeroModels.CalmMarkOf)
 PLATES = ("breastplate_l", "breastplate_r", "yoke", "yoke_l", "yoke_r")      # rigid: armour_kit.under_plates drops the skin inside their edges
 PROP_RECT = dict(blade=(0, .0, .5, .25), gold=(0, .25, 1, .5), grip=(.5, 0, .75, .25), bronze=(.75, 0, 1, .25), rim=(0, .5, 1, .75), dark=(0, .75, .25, 1))      # clemence_parts.py RECT
 MAT_ID = 13                                                      # render_blockout.py's textured armour material

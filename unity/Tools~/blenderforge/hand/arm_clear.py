@@ -35,7 +35,9 @@ class Rig:
             if not f.any(): continue
             idx = np.where(f)[0]; n = np.maximum(1, (A[idx] / .006 ** 2).astype(int)); t = np.repeat(idx, n); u, v = rng.random(len(t)), rng.random(len(t)); w = u + v > 1; u[w], v[w] = 1 - u[w], 1 - v[w]; p = T[t, 0] + u[:, None] * (T[t, 1] - T[t, 0]) + v[:, None] * (T[t, 2] - T[t, 0]); c = p.mean(0)
             s.zone[z] = s.field(p, bones[0])
-        s.memo = {}
+        s.memo = {}; s.disc = None                                 # a round shield: centre, normal away from the arm, radius, in the shape's own space
+        if cfg.get("shield"):
+            P = s.prop[cfg["shield"]]; c = (P.min(0) + P.max(0)) / 2; n = np.linalg.svd(P - P.mean(0))[2][2]; o = np.linalg.inv(h.IBM[s.ji[cfg["arms"][cfg["shield"]]["bone"]]])[:3, 3]; n = n * np.sign(n @ (P.mean(0) - o)); c = c + n * (np.median((P - c) @ n)); s.disc = c, n, np.linalg.norm(P - c, axis=1).max()
     def field(s, p, bone, step=.012, pad=.10):
         """filled solid, not a skin: outside is what can be reached from the edge of the box without crossing the surface"""
         from scipy.ndimage import label, binary_dilation, distance_transform_edt, binary_closing, binary_erosion
@@ -57,7 +59,7 @@ class Rig:
         k = s.i["pelvis"]; G = s.h.globals_(s.h.rest)[s.h.parent[k]][:3, :3]; D = g.qmat(g.qmul(s.h.rest[k][1], g.qinv(s.C.rest["pelvis"][1]))); return np.linalg.inv(G @ D) @ np.array([0, 1., 0])
     def chain(s, L):
         return s.h.globals_(L)
-    def deep(s, G, a, th, L, zones=None, floor=True):
+    def deep(s, G, a, th, L, zones=None, floor=True, disc=None):
         """depth (m, positive = inside the margin) of each held point, with the arm turned by th: shoulder rotation vector (3), elbow twist and bend (2)"""
         up, lo, ha = [s.i[f"{n}_{a}"] for n in ("upperarm", "lowerarm", "hand")]; par = s.h.parent[up]; M = G[par] @ g.trs(L[up][0], g.qmul(L[up][1], rotvec(th[:3])), L[up][2]); M = M @ g.trs(L[lo][0], g.qmul(L[lo][1], rotvec(np.array([th[4], th[3], 0]))), L[lo][2]); b = s.cfg["arms"][a]["bone"]
         if b.startswith("hand"): M = M @ g.trs(L[ha][0], g.qmul(L[ha][1], rotvec(np.array([th[5], 0, th[6]])) if len(th) > 5 else L[ha][1]), L[ha][2])
@@ -69,7 +71,11 @@ class Rig:
                 for c in range(8): o = np.array([c & 1, c >> 1 & 1, c >> 2 & 1]); e = e + np.prod(np.where(o, f, 1 - f), 1) * d[tuple((k + o).T)]
                 v[ok] = e
             out[z] = -v
-        out["floor"] = -P[:, 1]; return out
+        out["floor"] = -P[:, 1]; S = M @ s.h.IBM[s.ji[b]]
+        if s.disc and a == s.cfg["shield"]: out["disc"] = S[:3, :3] @ s.disc[0] + S[:3, 3], S[:3, :3] @ s.disc[1]
+        if disc is not None:                                      # the other hand's blade stays on its own side of the shield
+            q = P - disc[0]; e = q @ disc[1]; hilt = np.sign(e[np.linalg.norm(P - M[:3, 3], axis=1).argmin()]); rad = np.linalg.norm(q - e[:, None] * disc[1], axis=1); out["shield"] = np.minimum(.03 - hilt * e, s.disc[2] + .02 - rad)
+        return out
 
 def sweep(r, clip, fps=30):
     """per arm: frames x zones, the deepest point in cm (positive = that far inside)"""
@@ -81,23 +87,26 @@ def sweep(r, clip, fps=30):
 def solve(r, clip, fps=30, log=print):
     """per arm and frame the shoulder rotation vector (3), forearm twist and elbow bend (2), for a held sword also the wrist (2, at most 40 degrees), as small and as smooth as clears her"""
     from scipy.optimize import least_squares
-    dur = r.C.clips[clip][1]; n = max(2, int(round(dur * fps))) + 1; loop = "Loop" in clip; mar = r.cfg.get("margin", 1.5) / 100; res = {}; LL = [r.local(clip, f / (n - 1)) for f in range(n)]; GG = [r.chain(L) for L in LL]; fall = clip in r.cfg.get("floor", [])
-    for a in r.prop:
+    dur = r.C.clips[clip][1]; n = max(2, int(round(dur * fps))) + 1; loop = "Loop" in clip; mar = r.cfg.get("margin", 1.5) / 100; res = {}; LL = [r.local(clip, f / (n - 1)) for f in range(n)]; GG = [r.chain(L) for L in LL]; fall = clip in r.cfg.get("floor", []); up = r.cfg.get("upright", {}).get(clip); SH = [None] * n
+    for a in sorted(r.prop, key=lambda a: a != r.cfg.get("shield")):
+        zs = list(r.zone) + (["shield"] if r.disc and a != r.cfg["shield"] else []); lean = lambda d: max(0, d["disc"][1][1] - up) if up is not None and "disc" in d else 0.
         m = 7 if r.cfg["arms"][a]["bone"].startswith("hand") else 5; bend = np.array([1, 1, 1, .8, 1.3, 1.2, 1.2])[:m]; sigs = np.maximum([2.2, 2, 1.7, 1.4, 1.1, .9, .7], r.cfg.get("smooth", {}).get(clip, 0))
         def cost(th, f, ref, k):
-            d = r.deep(GG[f], a, th, LL[f]); q = [np.sort(np.maximum(d[z] + mar, 0))[-12:] * 60 for z in r.zone]; w = [np.sort(np.maximum(d["floor"] + .005, 0))[-12:] * 60] if fall else []; return np.concatenate(q + w + [.35 * bend * th * (.3 if k else 1), k * (th - ref)])
-        base = [max(r.deep(GG[f], a, np.zeros(m), LL[f])[z].max() for z in list(r.zone) + (["floor"] if fall else [])) for f in range(n)]
-        if max(base) < .008: continue
+            d = r.deep(GG[f], a, th, LL[f], disc=SH[f]); q = [np.sort(np.maximum(d[z] + (mar if z != "shield" else 0), 0))[-12:] * 60 for z in zs] + [[3 * lean(d)]]; w = [np.sort(np.maximum(d["floor"] + .005, 0))[-12:] * 60] if fall else []; return np.concatenate(q + w + [.35 * bend * th * (.3 if k else 1), k * (th - ref)])
+        worst = lambda T: [max(d[z].max() for z in zs + (["floor"] if fall else [])) for f in range(n) for d in [r.deep(GG[f], a, T[f], LL[f], disc=SH[f])]]
+        shield = lambda T: [r.deep(GG[f], a, T[f], LL[f])["disc"] for f in range(n)] if r.disc and a == r.cfg["shield"] else SH
+        O = np.zeros((n, m)); base = worst(O); tilt = max(lean(r.deep(GG[f], a, O[f], LL[f])) for f in range(n))
+        if max(base) < .008 and tilt < .1: SH = shield(O); continue
         T = np.zeros((n, m)); order = list(np.argsort(base)[::-1]); done = np.zeros(n, bool)
         for rnd in range(len(sigs)):
             ref = T.copy(); k = [0, 1, 1.5, 2, 2.5, 3, 3][rnd]
             for f in (order if rnd == 0 else range(n)):
-                best = None; starts = [ref[f]] if rnd else [np.zeros(m)] + [T[q] for q in (f - 1, f + 1) if 0 <= q < n and done[q]] + ([np.array(v + (0,) * (m - 5)) for v in ((.5, 0, 0, 0, 0), (-.5, 0, 0, 0, 0), (0, 0, .5, 0, 0), (0, 0, -.5, 0, 0), (0, .6, 0, 0, 0), (0, -.6, 0, 0, 0))] if not done.any() else [])
+                best = None; starts = [ref[f]] if rnd else [np.zeros(m)] + [T[q] for q in (f - 1, f + 1) if 0 <= q < n and done[q]] + ([np.array(v + (0,) * (m - 5)) for v in ((.5, 0, 0, 0, 0), (-.5, 0, 0, 0, 0), (0, 0, .5, 0, 0), (0, 0, -.5, 0, 0), (0, .6, 0, 0, 0), (0, -.6, 0, 0, 0), (0, 0, 0, .9, 0), (0, 0, 0, -.9, 0))] if not done.any() else [])
                 for x0 in starts: q = least_squares(cost, x0, args=(f, ref[f], k), bounds=([-1.9] * 5 + [-.7] * (m - 5), [1.9] * 5 + [.7] * (m - 5)), max_nfev=14); best = q if best is None or q.cost < best.cost else best
                 T[f] = best.x; done[f] = True
             T = gaussian_filter1d(T, sigs[rnd], axis=0, mode="wrap" if loop else "nearest")
             if loop: T[-1] = T[0] = (T[0] + T[-1]) / 2
-        after = [max(r.deep(GG[f], a, T[f], LL[f])[z].max() for z in list(r.zone) + (["floor"] if fall else [])) for f in range(n)]; res[a] = T; step = np.degrees(np.linalg.norm(np.diff(T, axis=0), axis=1)).max()
+        after = worst(T); res[a] = T; SH = shield(T); step = np.degrees(np.linalg.norm(np.diff(T, axis=0), axis=1)).max()
         log(f"[arm] {clip} {a}: deepest {100 * max(base):.1f} -> {100 * max(after):.1f} cm (frame {int(np.argmax(after))} of {n}); largest turn {np.degrees(np.linalg.norm(T, axis=1)).max():.0f} deg, largest step {step:.1f} deg a frame")
     return res
 def feet(r, clip, sole=-.018, n=121):

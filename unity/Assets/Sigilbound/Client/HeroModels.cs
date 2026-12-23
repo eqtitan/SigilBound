@@ -1050,7 +1050,8 @@ namespace Sigilbound.Client
         // tiles' CalmEdgeOf row needs, so the mark itself holds what is kept (blenderforge calm_mark.py: legs 0.12, collar 0.25, waist 0.3).
         // Ansel's long robe (robe_long_ansel.py marks its skirt): its flanks in Walk and the robe lying behind him in Defeat read pale pink (build 51167702775).
         // Augustin's cape (cape_calm.py): marked like Bastian's, for the same edge light on cloth that lies flat.
-        internal static readonly Dictionary<string, float> CalmMarkOf = new Dictionary<string, float> { ["bastian"] = 0.15f, ["vorgrim"] = 0f, ["ansel"] = 0.15f, ["augustin"] = 0.15f };
+        // Clemence's bob: the hair ends beside her jaw and the back of her head filled with cream edge light (build 51394024944).
+        internal static readonly Dictionary<string, float> CalmMarkOf = new Dictionary<string, float> { ["bastian"] = 0.15f, ["clemence"] = 0.25f, ["vorgrim"] = 0f, ["ansel"] = 0.15f, ["augustin"] = 0.15f };
         // Heroes who keep four bones a point on Low, where everyone else is moved by two (Quality.cs): a robe hung between the hips, both
         // thighs and an arm folds out of itself with two, and Ansel's hip showed a pale plate beside his hand (L525).
         internal static readonly HashSet<string> FourBonesOnLow = new HashSet<string> { "ansel" };
