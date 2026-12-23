@@ -152,7 +152,7 @@ Shader "Sigilbound/Scenery"
 
             // Never call this inside a branch on the class. Where two neighbouring pixels wear different classes (a landmark's painted
             // stone meets its plain paint), a read that only one of them makes can come back as not-a-number, and bloom turns the
-            // screen white (L510). Passing the derivatives in is not enough: the compiler moves them back into the branch.
+            // screen white (L511). Passing the derivatives in is not enough: the compiler moves them back into the branch.
             void Prop(float3 p, float3 dpx, float3 dpy, float3 nT, int k, inout float3 n, out float value, out float height)
             {
                 float tile = k == 1 ? _Tiles.x : k == 2 ? _Tiles.y : k == 3 ? _Tiles.z : _Tiles.w; tile = max(tile, 1e-3);
@@ -317,6 +317,6 @@ Shader "Sigilbound/Scenery"
             ENDHLSL
         }
     }
-    // Off, not Lit: this shader is always included, and Unity then builds every variant of the fallback too (589,824; L509).
+    // Off, not Lit: this shader is always included, and Unity then builds every variant of the fallback too (589,824; L510).
     FallBack Off
 }

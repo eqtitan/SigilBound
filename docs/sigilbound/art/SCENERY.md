@@ -330,7 +330,7 @@ hold. Low keeps the plain painted look (URP Lit, the kit's smooth crowns, no mea
   says which of rock, stone, bark or wood a material row wears (class / 4), and image-to-3D landmarks get it the same way.
 - **Shader** (`Client/Shaders/SigilScenery.shader`, applied by `Client/SurfaceKit.cs`): URP's own PBR, so the battle light is
   unchanged. Ground: 4 texture reads (paint, base, base again larger and turned so no tile repeats, worn), mixed by height. Props:
-  read from the one to three sides that show (never inside a branch on the class, L510), in their own space, so nothing needs UVs and a swaying piece carries its surface along.
+  read from the one to three sides that show (never inside a branch on the class, L511), in their own space, so nothing needs UVs and a swaying piece carries its surface along.
 - **Leaf cards** (`Core/Foliage.cs`): each smooth leaf lump of the kit becomes cut-out cards round a dark core, with the lump's
   round normals and no more triangles than before, so the generator's boxes and budgets hold. No new prop files.
 - **Meadow** (`Surfaces.Meadow`): grass clumps outside the fight, off the road and the water, in the ground's own colour, appended

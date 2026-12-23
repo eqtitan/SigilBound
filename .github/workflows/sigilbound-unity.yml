@@ -99,7 +99,7 @@ on:
         type: string
         default: ""
       capture_scene:
-        description: "Review videos of named captures, split by ; with optional key=value args (ShotsMode.Video.cs Captures: day, forge, arena:stage=04-6,tier=Low,seed=7,size=2000x923,gif=960, fx:skill=eruption, titan:beat=crit|bolt, puzzle): an MP4 + GIF each in sigilbound-unity-smoke video/scene_<name>. clip_heroes get battle and turntable videos without it"
+        description: "Review videos of named captures, split by ; with optional key=value args (ShotsMode.Video.cs Captures: day, forge, arena:stage=04-6,tier=Low,seed=7,size=2000x923,gif=960, fx:skill=eruption, titan:beat=crit|bolt, puzzle, page:hero=ysabeau): an MP4 + GIF each in sigilbound-unity-smoke video/scene_<name>. clip_heroes get battle and turntable videos without it"
         type: string
         default: ""
       locale:
@@ -755,7 +755,7 @@ jobs:
           zip -qr9 Sigilbound-Linux.zip Sigilbound-Linux
           ls -la Sigilbound-Linux.zip
       - name: Put a proof's Linux build on the unity-proof release
-        # So a cloud session can run the build it is proving: artifact storage is blocked there, release files are not (L507).
+        # So a cloud session can run the build it is proving: artifact storage is blocked there, release files are not (L508).
         # Its own prerelease, replaced by the next proof; it never touches unity-preview or a player build.
         if: ${{ !cancelled() && steps.zip.outcome == 'success' && github.event_name == 'workflow_dispatch' && inputs.task == 'proof' }}
         continue-on-error: true
@@ -899,6 +899,7 @@ jobs:
             if [ -d "$OUT/$run/video-frames" ]; then mv "$OUT/$run/video-frames/"* "$OUT/video-frames/" 2>/dev/null || true; fi
             cp "$OUT/$run/shots.log" "unity-smoke/video/$run-shots.log" 2>/dev/null || true
             cp "$OUT/$run/player.log" "unity-smoke/video/$run-player.log" 2>/dev/null || true
+            cp "$OUT/$run/"*-page-*-close.png unity-smoke/video/ 2>/dev/null || true   # the page capture's close-up of every visit (L507)
           }
           if [ -n "$CLIP_HEROES" ]; then video heroes 1280 720 "-sbClipHeroes=$CLIP_HEROES"; fi
           if [ -n "$CAPTURE_SCENE" ]; then

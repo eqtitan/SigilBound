@@ -26,7 +26,7 @@ namespace Sigilbound.EditorTools
             ti.maxTextureSize = 1024;
             ti.SetPlatformTextureSettings(new TextureImporterPlatformSettings { name = "Android", overridden = true, maxTextureSize = 1024, format = TextureImporterFormat.ASTC_6x6 });
             // PC and the test tours: unpacked. The tours draw on the CPU, which unpacks every texel it reads: compressed, the ground
-            // alone made a scene take 1.8 times as long and a display-matrix tour ran out of time (L510).
+            // alone made a scene take 1.8 times as long and a display-matrix tour ran out of time (L511).
             ti.SetPlatformTextureSettings(new TextureImporterPlatformSettings { name = "Standalone", overridden = true, maxTextureSize = 1024, format = TextureImporterFormat.RGBA32 });
         }
     }
