@@ -121,8 +121,12 @@ namespace Sigilbound.Core
         static readonly HashSet<string> LeftWeapon = new HashSet<string> { "bastian" };
         public static bool HdLeftWeapon(string heroId) => LeftWeapon.Contains(heroId);
         public static readonly float[] FistCurl = { 85f, 100f, 75f };
+        // Heroes whose own clips close both hands themselves (blenderforge/hand/arm_clear.py): HandGrip starts from the rest pose and
+        // left Clemence's thumb sticking out from the sword.
+        static readonly HashSet<string> OwnFists = new HashSet<string> { "clemence" };
         public static bool HdGrips(string heroId)
         {
+            if (OwnFists.Contains(heroId)) return false;
             string p = Looks.Of(heroId).Prop;
             return !SmallFocus.Contains(p) && !Brawlers.Contains(heroId);
         }

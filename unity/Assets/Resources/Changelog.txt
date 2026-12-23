@@ -8,6 +8,10 @@
 ## 2026-12-23 | Shields rest on the ground
 fix: When a hero with a shield on the arm falls onto their back, the shield rests on the ground beside them instead of sinking into it.
 
+## 2026-12-23 | Clemence Brightlens, rebuilt
+new: Clemence is rebuilt from her portrait: white and gold plate, her own face and hair, and a shield with a real glass lens you can see through.
+change: She moves with her sword and shield held clear of her body, and she blinks and calls out in battle.
+
 ## 2026-12-23 | Capes on Low graphics
 fix: On Low graphics, the capes of Ulfgar, Leofric, Pyrrhus and Stormbearer hang down their backs instead of sticking out behind them.
 

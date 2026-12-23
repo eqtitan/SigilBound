@@ -66,6 +66,11 @@ namespace Sigilbound.Core
                 // her flail held in its guard through the shared walk, run, hits, defeat and death (make_hero_clips ils_layer; the shared arm swing put the ball between her knees)
                 Walk = "Sig_Ilsabet_Walk", Run = "Sig_Ilsabet_Run", Hit = new[] { "Sig_Ilsabet_Hit" }, BigHit = new[] { "Sig_Ilsabet_BigHit", "Sig_Ilsabet_HitHead" }, Defeat = "Sig_Ilsabet_Defeat", Death = "Sig_Ilsabet_Death",
                 Support = "Sig_Ilsabet_Support", Ult = "Sig_Ilsabet_Shoot" },
+            // Legendary. Clemence Brightlens (built by hand from her card, 2026-12-23): the shared sword and shield moves with her arms turned so the
+            // blade and the ring of her lens shield stay clear of her head, chest and legs, hands closed (blenderforge/hand/arm_clear.py)
+            ["clemence"] = new ActionSet { Idle = "Sig_Clemence_Ready", Ready = "Sig_Clemence_Ready", Strike = new[] { "Sig_Clemence_Strike" }, Cast = "Sig_Clemence_Cast", Win = "Sig_Clemence_Win", Flourish = "Sig_Clemence_Flourish",
+                Walk = "Sig_Clemence_Walk", Run = "Sig_Clemence_Run", Hit = new[] { "Sig_Clemence_Hit" }, BigHit = new[] { "Sig_Clemence_BigHit", "Sig_Clemence_HitHead" }, Defeat = "Sig_Clemence_Defeat", Death = "Sig_Clemence_Death",
+                Support = "Sig_Clemence_Support", Ult = "Sig_Clemence_Cast", Block = "Sig_Clemence_Block" },
             // Rare. Dorian Lowe (rebuilt from his card): the anchor on its rope hangs beside his right foot, is dragged on the walk, hauled round for strikes and planted for Tidebreak (chain_set.py)
             ["dorian"] = new ActionSet { Idle = "Sig_Dorian_Idle", Ready = "Sig_Dorian_Idle", Strike = new[] { "Sig_Dorian_Strike", "Sig_Dorian_Strike2" }, Cast = "Sig_Dorian_Cast", Win = "Sig_Dorian_Win", Flourish = "Sig_Dorian_Flourish",
                 Walk = "Sig_Dorian_Walk", Run = "Sig_Dorian_Run", Hit = new[] { "Sig_Dorian_Hit" }, BigHit = new[] { "Sig_Dorian_BigHit", "Sig_Dorian_HitHead" }, Defeat = "Sig_Dorian_Defeat", Death = "Sig_Dorian_Death",

@@ -68,11 +68,11 @@ static class SoftShadeTests
         // Dark cloth (L487): 1 at the default, so no other hero changes; only marked cloth of the listed heroes keeps less of the two lifts
         check(sh.Contains("Range(0, 1)) = 1\n        // Soft face shadow, per hero".Replace("\n", sh.Contains("\r\n") ? "\r\n" : "\n")) && sh.Contains("            float _ClothLift;") && Regex.Matches(sh, @"float cloth = lerp\(_ClothLift, 1\.0, i\.color\.g\);").Count == 2
               && Regex.Matches(sh, @"cloth \* _SigilLift \* saturate").Count == 2 && sh.Contains("float darkness = cloth * (1.0 - smoothstep(kDarkLo, kDarkHi, lumG));")
-              && models.Contains("ClothLiftOf = new Dictionary<string, float> { [\"ambrose\"] = 0.15f, [\"bastian\"] = 0.15f, [\"ysolde\"] = 0.15f, [\"ansel\"] = 0.15f, [\"augustin\"] = 0.35f };") && models.Contains("mat.SetFloat(\"_ClothLift\", clothLift);"),
-            "dark cloth: only Ambrose, Bastian, Ysolde, Ansel and Augustin (his cape) take less of the lift for dark paint, on marked cloth alone; share 1 for everyone else (L496)");
+              && models.Contains("ClothLiftOf = new Dictionary<string, float> { [\"ambrose\"] = 0.15f, [\"bastian\"] = 0.15f, [\"clemence\"] = 0.15f, [\"ysolde\"] = 0.15f, [\"ansel\"] = 0.15f, [\"augustin\"] = 0.35f };") && models.Contains("mat.SetFloat(\"_ClothLift\", clothLift);"),
+            "dark cloth: only Ambrose, Bastian, Clemence, Ysolde, Ansel and Augustin (his cape) take less of the lift for dark paint, on marked cloth alone; share 1 for everyone else (L496)");
         check(sh.Contains("_CalmMark (\"Calm cloth from the mesh colour\", Range(0, 1)) = 0") && sh.Contains("inCalm = max(inCalm, _CalmMark * (1.0 - i.color.b));")
-              && models.Contains("CalmMarkOf = new Dictionary<string, float> { [\"bastian\"] = 0.15f, [\"clemence\"] = 0.15f, [\"vorgrim\"] = 0f, [\"ansel\"] = 0.15f, [\"augustin\"] = 0.15f };") && models.Contains("mat.SetFloat(\"_CalmMark\", 1f); mat.SetFloat(\"_CalmEdge\", calmMark);"),
-            "calm mark: only Bastian's, Clemence's and Augustin's marked capes and Vorgrim's marked leg and collar plates and Ansel's marked skirt keep less of the edge lights (L505); _CalmMark 0 leaves every other hero as before");
+              && models.Contains("CalmMarkOf = new Dictionary<string, float> { [\"bastian\"] = 0.15f, [\"clemence\"] = 0.25f, [\"vorgrim\"] = 0f, [\"ansel\"] = 0.15f, [\"augustin\"] = 0.15f };") && models.Contains("mat.SetFloat(\"_CalmMark\", 1f); mat.SetFloat(\"_CalmEdge\", calmMark);"),
+            "calm mark: only Bastian's and Augustin's marked capes, Clemence's marked hair and Vorgrim's marked leg and collar plates and Ansel's marked skirt keep less of the edge lights (L505); _CalmMark 0 leaves every other hero as before");
         foreach (var id in new[] { "ambrose", "bastian", "ysolde", "ansel" })
         {
             string glb = Path.Combine(root, "Tools~", "models", "heroes_hd", $"SB_Hero_{id}_HD.glb"); if (!File.Exists(glb)) { check(true, $"dark cloth: {id}'s source model not found here (skipped)"); continue; }

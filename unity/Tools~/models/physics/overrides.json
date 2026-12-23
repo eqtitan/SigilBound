@@ -122,14 +122,6 @@
   "note": "Death01 cape lag accepted by the owner 2026-11-28 (natural, no pinning)",
   "flail": "card match 2026-12-18: flail hangs from the left fist on Chain sb_64 (flail_chain.py --anchor hand_l), SpringRigs bastian:chain"
  },
- "clemence": {
-  "chains": [
-   "cape"
-  ],
-  "batch": 2,
-  "verdict": "SHIP WITH NOTE",
-  "note": "Ult_DashStrike f18 (back, wide stance) the cape parts around the leg in an arch (before: the leg poked through); 7 chains did not change it"
- },
  "ottavia": {
   "chains": [
    "cape"

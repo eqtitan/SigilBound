@@ -114,7 +114,9 @@ cinder area=399 loose=0 still=41 sunk=12 float=80 holes=6102
 # clemence: cape on gravity chains 2026-12-04 (aaa/skirt-cape-2, PR #100). Real build run 47431487172 (stage 14 candidate): the
 # cape springs add area in game (609 vs 105 offline, spring=1968). Line = the real build's values: accepted by owner 2026-12-04 after
 # frame review, run 47431487172. (PR #93 has 599 for her: when it merges, keep the higher.)
-clemence area=609 loose=0 still=0 sunk=23 float=16 holes=4767
+clemence area=41 loose=0 still=0 sunk=5 float=0 holes=8258
+# clemence 2026-12-23: the hand-built model (blenderforge/build_clemence.sh), offline; replaces the cape lines above and below. Every other measure fell; holes rose from 4767
+# because her armour is separate open plates whose hidden undersides are cut away: no hole shows from 128 sides in 118 poses (hand/cut_hidden.py), her body piece has 1.6% open edges (model_audit).
 # clemence 2026-12-06: the higher of each measure from hair batch B (sunk 23, holes 4767) and the cape line above (area 609).
 clover area=96 loose=0 still=0 sunk=15 float=103 holes=3180
 cole area=730 loose=0 still=44 sunk=12 float=96 holes=7497

@@ -25,7 +25,7 @@ namespace Sigilbound.EditorTools
         // Sigilbound/FxPillar (skill pillars and domes) and Sigilbound/HollowOutline (Hollow enemies) are found by name at
         // runtime (SkillFx, HollowLook), so they must be listed too.
         // Sigilbound/SkyGlow (the sun or moon disc, SkyDisc) likewise.
-        static readonly string[] RuntimeShaders = { "Sprites/Default", "Legacy Shaders/Particles/Additive", "Sigilbound/FxPillar", "Sigilbound/HollowOutline", "Sigilbound/SkyGlow", "Sigilbound/Scenery" };
+        static readonly string[] RuntimeShaders = { "Sprites/Default", "Legacy Shaders/Particles/Additive", "Sigilbound/FxPillar", "Sigilbound/HollowOutline", "Sigilbound/SkyGlow", "Sigilbound/Scenery", "Sigilbound/HeroGlass" };
         const string MaterialsDir = "Assets/Resources/SigilMaterials";
 
         public static void Apply()

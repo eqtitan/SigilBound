@@ -1042,7 +1042,7 @@ namespace Sigilbound.Client
         // green 0, blenderforge/dark_cloth.py); skin, metal and straps are lifted as before.
         // Augustin (2026-12-23): only his cape is marked (cape_calm.py --cloth); at 1 its crimson read salmon red in full sun (lightness 0.44-0.55,
         // build 51337300844) against 0.34 on his card. 0.35 keeps it deep crimson in sun and his folds in shade (dark_cloth.py game(), L487).
-        internal static readonly Dictionary<string, float> ClothLiftOf = new Dictionary<string, float> { ["ambrose"] = 0.15f, ["bastian"] = 0.15f, ["ysolde"] = 0.15f, ["ansel"] = 0.15f, ["augustin"] = 0.35f };
+        internal static readonly Dictionary<string, float> ClothLiftOf = new Dictionary<string, float> { ["ambrose"] = 0.15f, ["bastian"] = 0.15f, ["clemence"] = 0.15f, ["ysolde"] = 0.15f, ["ansel"] = 0.15f, ["augustin"] = 0.35f };
         // Heroes whose cloth marked with the mesh colour's blue 0 is calm cloth (shader _CalmMark, L505): the edge lights keep only this share
         // where the surface turns edge-on. Bastian's dark cape lying flat on his back after a defeat is edge-on to the camera all over, and
         // the rim and edge lights drew it pale lilac on High and Low. No UV rect holds only his cape, so the model marks it (dark_cloth.py --calm).
@@ -1050,7 +1050,8 @@ namespace Sigilbound.Client
         // tiles' CalmEdgeOf row needs, so the mark itself holds what is kept (blenderforge calm_mark.py: legs 0.12, collar 0.25, waist 0.3).
         // Ansel's long robe (robe_long_ansel.py marks its skirt): its flanks in Walk and the robe lying behind him in Defeat read pale pink (build 51167702775).
         // Augustin's cape (cape_calm.py): marked like Bastian's, for the same edge light on cloth that lies flat.
-        internal static readonly Dictionary<string, float> CalmMarkOf = new Dictionary<string, float> { ["bastian"] = 0.15f, ["clemence"] = 0.15f, ["vorgrim"] = 0f, ["ansel"] = 0.15f, ["augustin"] = 0.15f };
+        // Clemence's bob: the hair ends beside her jaw and the back of her head filled with cream edge light (build 51394024944).
+        internal static readonly Dictionary<string, float> CalmMarkOf = new Dictionary<string, float> { ["bastian"] = 0.15f, ["clemence"] = 0.25f, ["vorgrim"] = 0f, ["ansel"] = 0.15f, ["augustin"] = 0.15f };
         // Heroes who keep four bones a point on Low, where everyone else is moved by two (Quality.cs): a robe hung between the hips, both
         // thighs and an arm folds out of itself with two, and Ansel's hip showed a pale plate beside his hand (L525).
         internal static readonly HashSet<string> FourBonesOnLow = new HashSet<string> { "ansel" };
@@ -1268,7 +1269,10 @@ namespace Sigilbound.Client
                 if (lod != null)
                 {
                     yield return HeavySlot(); sw.Restart();
-                    full = gltf.Meshes != null && gltf.Meshes.Count == 1 ? gltf.Meshes.First() : null;
+                    // The body is the one mesh; a hero with a glass part (HeroGlass, SB_Glass slot) also has the small lens mesh,
+                    // and the LOD (built by prepare-models for the body only) goes on the largest mesh. One mesh: as before.
+                    full = gltf.Meshes != null && gltf.Meshes.Count == 1 ? gltf.Meshes.First()
+                        : gltf.Meshes != null && gltf.Meshes.Count > 1 ? gltf.Meshes.OrderByDescending(m => m.vertexCount).First() : null;
                     lodMesh = BuildLodMesh(full, lod, id, lodLevel);
                     if (lodMesh != null) full.UploadMeshData(true); // never drawn in a LOD1 entry: drop its CPU copy
                     tLod = sw.Elapsed.TotalMilliseconds;
@@ -1604,10 +1608,10 @@ namespace Sigilbound.Client
             foreach (var r in holder.GetComponentsInChildren<Renderer>(true))
             {
                 r.forceRenderingOff = true;
-                var mats = r.sharedMaterials;
-                for (int i = 0; i < mats.Length; i++) mats[i] = bk.Mat;
-                r.sharedMaterials = mats;
-                r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;
+                // Every slot gets the hero's painted material, except a glass part's SB_Glass slot (HeroGlass): a hero without
+                // that slot gets exactly what it got before. A glass-only renderer casts no shadow.
+                bool glassOnly = HeroGlass.Dress(r, bk.Mat);
+                r.shadowCastingMode = glassOnly ? UnityEngine.Rendering.ShadowCastingMode.Off : UnityEngine.Rendering.ShadowCastingMode.On;
                 if (r is SkinnedMeshRenderer smr)
                 {
                     smr.updateWhenOffscreen = true;
