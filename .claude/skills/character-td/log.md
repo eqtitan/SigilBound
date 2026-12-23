@@ -172,3 +172,11 @@ Stage 3, armour (Clemence). Run in `blenderforge/hand/`: `python clemence_armour
 - Cycles shows a stepped pattern in highlights on coarse curved plates. It stays with the normal map removed, so it is the preview, not the map. Still to be confirmed in a real build.
 - A fresh reviewer beside the card found what I had stopped seeing: gold balance first (the card's V is solid gold, mine was piping), then shoulder slope, then belt weight. Compare the big colour areas with the card before adding any detail.
 - Left for stage 5: the big-hit kneel sinks her front foot into the floor; the backplate lifts off the waist in the lunge; knee guards show open backs from behind.
+
+Head, second round (Clemence), blind review of the first half: 6 of 10 against 5.5 before, still "almost". Then its faults were fixed; that last version has had no blind review.
+- Black hollows beside the face are not a colour problem: they are the inside of the far hair. Hang a "curtain" of strands there that FACES FORWARD, with normals pointing forward. Locks that follow the skull are edge-on from the front and change nothing.
+- Loose waves: one shared wave by height and direction, almost no randomness per lock. With random phases neighbouring locks cut through each other and look like loose plates.
+- The inside face of a lock is only needed where it hangs. On the crown it pokes through as dark nicks.
+- Gold in the hair: paint it as a band near the root of the strand map, so it follows the parting from every side.
+- Asking for "less outline, smaller eyes" overshot at once into a sleepy glare. Move eyelids by 1 mm at a time.
+- `cut_hidden.py` cut light slits in her hair and its own hole check passed, because it looked from the same 26 sides and closed gaps under 7 mm in both pictures. Hair now gets 128 sides, 1 mm pixels (finer pixels helped, 320 sides did not) and no gap closing. A check that shares its blind spot with the tool it checks proves nothing: compare cut and uncut renders (`bust`) by eye.

@@ -6,7 +6,7 @@ def mat(img=None, col=(0, 0, 0), rough=.6, spec=.3):
     m = bpy.data.materials.new("m"); m.use_nodes = True; nt = m.node_tree; b = nt.nodes["Principled BSDF"]; b.inputs["Base Color"].default_value = (*col, 1); b.inputs["Roughness"].default_value = rough; b.inputs["Specular IOR Level"].default_value = spec
     if img: t = nt.nodes.new("ShaderNodeTexImage"); t.image = bpy.data.images.load(os.path.join(D, img)); nt.links.new(t.outputs[0], b.inputs["Base Color"])
     mx = nt.nodes.new("ShaderNodeMixShader"); ge = nt.nodes.new("ShaderNodeNewGeometry"); tr = nt.nodes.new("ShaderNodeBsdfTransparent"); nt.links.new(ge.outputs["Backfacing"], mx.inputs[0]); nt.links.new(b.outputs[0], mx.inputs[1]); nt.links.new(tr.outputs[0], mx.inputs[2]); nt.links.new(mx.outputs[0], nt.nodes["Material Output"].inputs[0]); return m
-MT = [mat(col=(.060, .024, .013), rough=.8, spec=.1), mat("eyes.png", rough=.25), mat("skin.png", rough=.62, spec=.25), mat("hair.png", rough=.75, spec=.03)]; obs = []
+MT = [mat(col=(.085, .038, .021), rough=.8, spec=.1), mat("eyes.png", rough=.25), mat("skin.png", rough=.62, spec=.25), mat("hair.png", rough=.75, spec=.03)]; obs = []
 def put(R):
     [bpy.data.objects.remove(o) for o in obs]; obs.clear()
     for i in range(4):
