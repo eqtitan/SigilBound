@@ -5384,7 +5384,17 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L505, L474
 - Evidence: unity/Tools~/blenderforge/cloth_normals.py; unity/Assets/Sigilbound/Core/SpringSolver.cs; unity/Tests~/SpringTests.cs (4c); build 51145124346 sheet-bastian-turntable.mp4, face-bastian-{high,low}-hang-fall-back
 
-## L507 - A cue tied to "the battle is over" never fired, because the win is only declared after the last blow has been shown
+## L507 - A lift meant for one wing landed on the other in the game: glTFast mirrors x, and the offline sim does not
+- Status: solved
+- Systems: rig-runtime, character-td, qa
+- Symptom: Ysabeau's lower sword-side sail (sb_70) hung open on the hero page's close-up in 3 real builds of 7 (50820975778, 50835742643, 50872874003); every offline run showed it folded, and builds with the same model and settings disagreed.
+- Cause: MenuLowRib (29 degrees) went to "the lowest rib on the back's -x". Offline that is sb_70; glTFast mirrors x, so in the game it was sb_35, the free wing. sb_70 kept a rest pose about 23 degrees down and only her sword arm held it up, a second resting place with nothing keeping it there: with the arm about 4 cm off, the simulated sail drops to -40..-58 in 11 of 400 page visits. In the real build it fell to about -51 in 6 of 8 visits and could come back up by itself, so a single shot often missed it. What moves the arm that much in a build is NOT known; nor which collider sb_70 still touches in every frame under both rules (nothing shows on screen); no drop came from uneven frames, long frames or idle phase alone.
+- Fix: the lift goes to the lowest rib of EACH wing (SpringSolver.IsLowRib), so mirroring cannot move it. Real build 51190858431, the page opened 8 times with each rule: old 6 of 8 dropped, new 0 of 8 (sb_70 stays at 18 to 25 degrees; -1 to 7 before, when it held). Same 1,200 simulated visits: no drop.
+- Prevention: SpringTests runs her menu wings mirrored and unmirrored and wants the same picture. A rule that picks a side by the sign of x is tested both ways. A part held up only by a collider is not at rest: its rest pose must hold with the collider taken away. An intermittent fault needs many visits in one build: capture `page` (PROOFS.md) logs every rib over 8 openings, and `lift=old` runs the cause beside the fix.
+- Related: L366, L365, L044
+- Evidence: SBWING lines and page-old / page-new shots of run 51190858431
+
+## L508 - A cue tied to "the battle is over" never fired, because the win is only declared after the last blow has been shown
 - Status: solved
 - Systems: animation
 - Symptom: the winning blow's slow motion and push-in never played, with no error. The close-up of a leaping hero lost his head, and the results panel covered the fall it followed.

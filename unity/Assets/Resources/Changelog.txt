@@ -9,6 +9,8 @@
 new: The battle camera moves in on every attack, opens a hero's first ultimate on their face, and slows down for the blow that wins the fight.
 new: Ultimates burst on every foe they reach, on the moment they land. Heavy blows and critical hits now punch the camera and flash the one they hit.
 change: Settings > Screen shake now also sets how much the camera moves. Off, or Reduce motion, keeps it still.
+## 2026-12-22 | Ysabeau's folded wing
+fix: Ysabeau's lower wing stays folded behind her sword arm on her hero page.
 
 ## 2026-12-22 | Bastian rebuilt
 new: Bastian is rebuilt to match his portrait card: bare-chested under his dark grey hood and ragged cape, swinging his flail from his left fist, with his own set of moves.
