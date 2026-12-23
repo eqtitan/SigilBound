@@ -72,6 +72,7 @@ dated lines to `log.md`. Change the sections below only for something the next h
 - `prop_turn.py SRC DST BONE [GRIP]` - turn a long prop to run along the forearm.
 - `mesh_fix.py SRC DST [--orient] [--no-islands]` - remove small loose pieces; winding fix is opt-in (rejected).
 - `hd_materials.py DIR [ids]` - `_mat.png` metal/smoothness for steel/gold prop texels + kit helms/crowns (hair-coloured skipped) + `index_mat.txt`.
+- `close_gaps.py HERO SRC OUT` - kit heroes after kit_face: caps small holes with nothing behind, zips neck seams and guard linings (same-skin points only), shirt neck lip normals (L508).
 - `spring_rig.py SRC DST HERO` - pilot skirt ring + leg re-skin (Jasper). New chains: `physics_classify.py` + `physics_rig.py` (run LAST: compress-hd prunes tips; after a kit rebuild re-run `physics_rig.py` on the rebuilt GLB, L039).
 - `armour_gold.py HERO.glb ALB_IN ALB_OUT --target R,G,B --piece BONE:MIN:MAX[:SCALE] ... [--skip-bones RX] [--metal 150] [--smooth 140] [--mat IN OUT]` - bring dark armour paint to the portrait's gold by shading ratio, and mark it metal (L327).
 - `cloth_tone.py HERO.glb ALB_IN ALB_OUT --piece BONE:MIN:MAX [--v] [--s] [--h] [--chroma-blur 12]` - shift a cloth piece's colour (separate a cape from same-colour armour), colour smoothed so specks don't show (L327).
@@ -156,3 +157,4 @@ dated lines to `log.md`. Change the sections below only for something the next h
 
 ## 6. Log
 The dated log is in `log.md` beside this file. It is long: search it for the hero or problem, don't read it whole.
+- 2026-12-22 art/silas-gorrum-face: close_gaps.py; a seam strip between differently skinned pieces lowers holes but raises tear area; model_audit holes % is largest-piece only (L508).
