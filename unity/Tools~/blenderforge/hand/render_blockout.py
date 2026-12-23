@@ -28,12 +28,13 @@ w = bpy.data.worlds.new("w"); sc.world = w; w.use_nodes = True; nt = w.node_tree
 for e, rot in ((3.0, (50, 0, -35)), (1.0, (62, 0, 140))): l = bpy.data.lights.new("s", "SUN"); l.energy = e; l.angle = .15; o = bpy.data.objects.new("s", l); o.rotation_euler = [math.radians(x) for x in rot]; sc.collection.objects.link(o)
 bpy.ops.mesh.primitive_plane_add(size=60); bpy.context.object.data.materials.append(mat((.30, .29, .28), .9))
 cam = bpy.data.cameras.new("c"); cam.type = "ORTHO"; co = bpy.data.objects.new("c", cam); sc.collection.objects.link(co); sc.camera = co; sc.view_settings.view_transform = "Standard"; sc.render.engine = "CYCLES"; sc.cycles.samples = 24 if "--fine" in A else 10; sc.cycles.use_denoising = True; sc.cycles.transparent_max_bounces = 12
-def shoot(f, cx, cz, wide, px, el=3): t = Vector((cx, 0, cz)); e = math.radians(el); co.location = t + Vector((0, -12 * math.cos(e), 12 * math.sin(e))); co.rotation_euler = (t - co.location).to_track_quat("-Z", "Y").to_euler(); cam.ortho_scale = wide; sc.render.resolution_x, sc.render.resolution_y = px; sc.render.resolution_percentage = 100 if "--fine" in A else 72; sc.render.filepath = os.path.join(D, f); bpy.ops.render.render(write_still=True)
+ZOFF = float(A[A.index("--at") + 1]) if "--at" in A else 0.   # a hero of another height: everything looks this much higher or lower
+def shoot(f, cx, cz, wide, px, el=3): cz += ZOFF; t = Vector((cx, 0, cz)); e = math.radians(el); co.location = t + Vector((0, -12 * math.cos(e), 12 * math.sin(e))); co.rotation_euler = (t - co.location).to_track_quat("-Z", "Y").to_euler(); cam.ortho_scale = wide; sc.render.resolution_x, sc.render.resolution_y = px; sc.render.resolution_percentage = 100 if "--fine" in A else 72; sc.render.filepath = os.path.join(D, f); bpy.ops.render.render(write_still=True)
 if MODE == "views":
     k = A[2] if len(A) > 2 else "card"
     for i, y in enumerate((0, 40, 90, 180)): figure(k, (i * 1.45, 0), y)
     shoot("views.png", 2.18, .92, 5.9, (1900, 660))
-elif MODE == "card": figure("card", (0, 0), 24); shoot("cardview.png", .055, 1.295, 1.14, (768, 1024), 2)
+elif MODE == "card": figure("card", (0, 0), float(A[A.index("--yaw") + 1]) if "--yaw" in A else 24); shoot("cardview.png", .055, 1.295, 1.14, (768, 1024), 2)
 elif MODE == "chest":                                            # the armour close up: front as on the card, side, back
     for i, y in enumerate((24, 75, 180)): figure("card", (i * 3, 0), y); shoot(f"chest{i}.png", i * 3 + (.04 if i < 1 else 0), 1.30, .78, (900, 1000), 4)
 elif MODE == "legs":

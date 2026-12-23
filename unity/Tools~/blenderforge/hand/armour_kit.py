@@ -40,7 +40,7 @@ class Plate:
         du = np.gradient(s.P, k, axis=1, edge_order=2); dv = np.gradient(s.P, k, axis=0, edge_order=2); n = np.cross(du, dv); n /= np.maximum(np.linalg.norm(n, axis=-1, keepdims=True), 1e-12)
         s.flip = away is not None and float(((s.P - np.asarray(away, float)) * n).sum()) < 0; n = -n if s.flip else n
         if mid and not ridge: x = np.abs(s.P[..., 0]); n[..., 0] *= sm(-.004, .030, x)      # no crease where the halves meet
-        if mid: n[:, 0, 0] = 0; n[:, -1, 0] = np.where(np.abs(s.P[:, -1, 0]) < 1e-4, 0, n[:, -1, 0]); n /= np.linalg.norm(n, axis=-1, keepdims=True)
+        if mid: n[:, 0, 0] = 0; n[:, -1, 0] = np.where(np.abs(s.P[:, -1, 0]) < 1e-4, 0, n[:, -1, 0]); n /= np.maximum(np.linalg.norm(n, axis=-1, keepdims=True), 1e-12)
         s.n = n; s.sp = [RectBivariateSpline(k, k, s.P[..., c]) for c in range(3)]; s.sn = [RectBivariateSpline(k, k, n[..., c], kx=1, ky=1) for c in range(3)]
         ln = lambda a: np.linalg.norm(a, axis=-1); s.eu = np.concatenate([np.zeros((s.N, 1)), np.cumsum(ln(np.diff(s.P, axis=1)), 1)], 1); s.ev = np.concatenate([np.zeros((1, s.N)), np.cumsum(ln(np.diff(s.P, axis=0)), 0)], 0); s.W, s.Hh = float(np.percentile(s.eu[:, -1], 80)), float(np.percentile(s.ev[-1], 80))
         s.su, s.sv = RectBivariateSpline(k, k, s.eu, kx=1, ky=1), RectBivariateSpline(k, k, s.ev, kx=1, ky=1)
