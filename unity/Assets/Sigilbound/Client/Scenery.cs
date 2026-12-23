@@ -45,7 +45,7 @@ namespace Sigilbound.Client
         // A crystal land's crystals: lit facets (smooth, so the key's highlight shows), mote-coloured, with a glow under the
         // bloom threshold (0.88).
         static Material CrystalMat(Color mote) { var m = Materials.Glow(mote * 0.42f, mote, 0.12f); m = new Material(m) { name = "SceneryCrystal" }; if (m.HasProperty("_Smoothness")) m.SetFloat("_Smoothness", 0.78f); return Keep(m); }
-        static Material _groundMat, _arenaFloorMat, _waterMat, _ramp, _farRamp, _glow, _cap, _fire, _ember; static Material[] _backMats; static Mesh[] _arcs;
+        static Material _groundMat, _clutterMat, _arenaFloorMat, _waterMat, _ramp, _farRamp, _glow, _cap, _fire, _ember; static Material[] _backMats; static Mesh[] _arcs;
         static Material _domeMat, _starMat; static Mesh _dome, _stars;   // the sky dome behind the painted arcs (SceneryPaint.Dome) and the night's stars
         static readonly Dictionary<string, Material> _glows = new Dictionary<string, Material>();
         static Color32[] _rampPx, _farRampPx;                                       // the ramps on the CPU, to paint generated landmarks
@@ -114,6 +114,7 @@ namespace Sigilbound.Client
                     var floorTex = Keep(SceneryPaint.Floor(field, D(th.Grass2, AG), D(th.Worn, AG * 0.9f), D(th.Rock, 0.5f), spots, ArenaFloor.Px[tier], half, fseed,
                                                            forge: th.Forge, dry: dry, lift: layout?.Light.LaneLift ?? 1f, night: layout?.Light.Night ?? false));
                     _arenaFloorMat = Keep(new Material(Materials.Lit(Color.white, 0, 0.08f)) { name = "ArenaFloorPaint", mainTexture = floorTex });
+                    SurfaceKit.Ground(_arenaFloorMat, th, tier);
                     // drawn before the field (Geometry-1): the field's pixels under the floor fail the depth test instead of being
                     // shaded twice. SBFRAMECOST arena-floor was x1.17-1.21 in every proof (fill cost, not noise; L451).
                     _arenaFloorMat.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Geometry - 1;
@@ -124,6 +125,13 @@ namespace Sigilbound.Client
                 }
                 _groundMat = Keep(new Material(Materials.Lit(Color.white, 0, 0.08f)) { name = "GroundPaint", mainTexture = groundTex });
                 if (_groundMat.HasProperty("_BaseMap")) _groundMat.SetTexture("_BaseMap", groundTex);
+                // close-up surfaces on Medium and up (Core/Surfaces); the clutter's twin of the field's paint also cuts out the meadow's grass
+                _clutterMat = _groundMat; _meadow = null;
+                if (SurfaceKit.Ground(_groundMat, th, tier) && layout != null)
+                {
+                    _clutterMat = Keep(SurfaceKit.Leafy(_groundMat, th, false));
+                    _meadow = Foliage.MeadowMesh(Surfaces.Meadow(th, tier, layout.Seed, waterZ, layout.Path), (x, z) => (float)layout.Height(x, z));
+                }
                 // sky and three ridge layers: painted strips around the arena, pre-hazed and unlit. The nearest
                 // ridge card stands at z 28 (x +-30), inside the ground the high menu/gallery and battle cameras see at the
                 // top of the frame (they look down ~30 degrees and never see the true horizon), so the field
@@ -175,6 +183,8 @@ namespace Sigilbound.Client
                     var ramp = Keep(SceneryPaint.Ramp(Rows(th, tint), Palette.Hex(th.Sil), sunTint));
                     _ramp = Keep(new Material(Materials.Lit(Color.white, 0, 0.12f)) { name = "SceneryRamp", mainTexture = ramp });
                     if (_ramp.HasProperty("_BaseMap")) _ramp.SetTexture("_BaseMap", ramp);
+                    SurfaceKit.ClearLeaves();
+                    if (SurfaceKit.Props(_ramp, tier)) SurfaceKit.AddLeaf(_ramp, Keep(SurfaceKit.Leafy(_ramp, th, true)));
                     // Landmarks on the horizon: the same painting pushed toward the ridges' shadow colour and darkened,
                     // so after the fog they still read as a silhouette instead of washing out (owner check, build 133).
                     var sil = Palette.Hex(th.Sil); var rows = Rows(th, tint);
@@ -183,6 +193,7 @@ namespace Sigilbound.Client
                     var farRamp = Keep(SceneryPaint.Ramp(rows, sil, Color.Lerp(sil, sunTint, 0.3f)));
                     _farRamp = Keep(new Material(Materials.Lit(Color.white, 0, 0.05f)) { name = "SceneryFarRamp", mainTexture = farRamp });
                     if (_farRamp.HasProperty("_BaseMap")) _farRamp.SetTexture("_BaseMap", farRamp);
+                    if (SurfaceKit.Available(tier)) SurfaceKit.AddLeaf(_farRamp, Keep(SurfaceKit.Leafy(_farRamp, th, false, 1f)));
                 }
                 var mote = Palette.Hex(th.MoteColor);
                 // The glass desert's crystals are glass, not lamps: a pale lilac body with a faint glow, so their facets read.
@@ -237,12 +248,12 @@ namespace Sigilbound.Client
                 // twin of the plain field mesh, also named "Ground", casts exactly the field's own shadows as before.
                 var gmf = ground.GetComponent<MeshFilter>(); var fieldMesh = gmf.sharedMesh;
                 bool clutterIn = !th.Forge && _clutterMesh != null && _clutterMesh.vertexCount > 0;   // none on Low (ArenaFloor.ClutterCount): no shadow twin there, the field casts as before
-                var cm = clutterIn ? ClutterOnField(_clutterMesh, FieldUv(layout != null && layout.Relief > 0)) : null;
+                var cm = clutterIn ? ClutterOnField(_clutterMesh, FieldUv(layout != null && layout.Relief > 0), _meadow) : null;
                 var both = FieldWithFloor(fieldMesh, _floorMesh, cm, ground.transform.localScale);
                 if (cm != null) Object.Destroy(cm);
                 gmf.sharedMesh = both; ground.AddComponent<SceneryMeshOwner>().Mesh = both;
                 var gr = ground.GetComponent<Renderer>();
-                gr.sharedMaterials = clutterIn ? new[] { _groundMat, _arenaFloorMat, _groundMat } : new[] { _groundMat, _arenaFloorMat };
+                gr.sharedMaterials = clutterIn ? new[] { _groundMat, _arenaFloorMat, _clutterMat } : new[] { _groundMat, _arenaFloorMat };
                 if (clutterIn)
                 {
                     gr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
@@ -489,6 +500,7 @@ namespace Sigilbound.Client
                     }
                     else mat = Keep(new Material(Materials.Lit(Color.white, 0, far ? 0.05f : 0.12f)) { name = "Landmark_" + it.Mesh, mainTexture = tex });
                     if (mat.HasProperty("_BaseMap")) mat.SetTexture("_BaseMap", tex);
+                    if (mask == null && !far) SurfaceKit.Props(mat, Quality.I != null ? Quality.I.Tier : 2);
                     _landmarkMats[mk] = mat;
                 }
                 go = SceneryKit.PlaceMesh(root, lm.Mesh, it.Mesh, new Vector3(it.X, it.Y, it.Z), it.Scale, it.Yaw, mat);
@@ -583,6 +595,8 @@ namespace Sigilbound.Client
             var t2 = new int[ct.Length]; for (int i = 0; i < ct.Length; i++) t2[i] = ct[i] + nf + np;
             var m = new Mesh { name = "FieldWithFloor", indexFormat = v.Length > 65000 ? UnityEngine.Rendering.IndexFormat.UInt32 : UnityEngine.Rendering.IndexFormat.UInt16 };
             m.vertices = v; m.normals = n; m.uv = uv; m.subMeshCount = ct.Length > 0 ? 3 : 2;
+            var cc = new List<Vector4>(); if (clutter != null) clutter.GetUVs(1, cc);
+            if (cc.Count == cv.Length && cc.Count > 0) { var all = new List<Vector4>(v.Length); for (int i = 0; i < nf + np; i++) all.Add(Vector4.zero); all.AddRange(cc); m.SetUVs(1, all); }
             m.SetTriangles(ft, 0); m.SetTriangles(t1, 1); if (ct.Length > 0) m.SetTriangles(t2, 2);
             m.RecalculateBounds();
             return m;
@@ -590,7 +604,9 @@ namespace Sigilbound.Client
         // The clutter re-coloured as the field (L434): each vertex reads the field texture at its own spot (fieldUv), its normal
         // kept a quarter of the way from straight up (ClutterTilt, L437) so side fires light it as they light the ground.
         public const float ClutterTilt = 0.25f;
-        static Mesh ClutterOnField(Mesh clutter, System.Func<float, float, Vector2> fieldUv)
+        // meadow: the grass outside the fight (Core/Surfaces.Meadow), appended in the same colours with its card data in TEXCOORD1.
+        static PropArrays _meadow;
+        static Mesh ClutterOnField(Mesh clutter, System.Func<float, float, Vector2> fieldUv, PropArrays meadow = null)
         {
             var cv = clutter.vertices; var cn = clutter.normals;
             var n = new Vector3[cv.Length]; var uv = new Vector2[cv.Length];
@@ -600,7 +616,21 @@ namespace Sigilbound.Client
                 uv[i] = fieldUv(cv[i].x, cv[i].z);
             }
             var m = new Mesh { name = "FloorClutterField", indexFormat = clutter.indexFormat };
-            m.vertices = cv; m.normals = n; m.uv = uv; m.triangles = clutter.triangles;
+            var tri = clutter.triangles;
+            if (meadow != null)
+            {
+                int b = cv.Length, k = meadow.Vertices, t = tri.Length;
+                System.Array.Resize(ref cv, b + k); System.Array.Resize(ref n, b + k); System.Array.Resize(ref uv, b + k); System.Array.Resize(ref tri, t + meadow.Idx.Length);
+                var card = new List<Vector4>(b + k); for (int i = 0; i < b; i++) card.Add(Vector4.zero);
+                for (int i = 0; i < k; i++)
+                {
+                    cv[b + i] = new Vector3(meadow.Pos[i * 3], meadow.Pos[i * 3 + 1], meadow.Pos[i * 3 + 2]); n[b + i] = Vector3.up;
+                    uv[b + i] = fieldUv(cv[b + i].x, cv[b + i].z); card.Add(new Vector4(meadow.Card[i * 4], meadow.Card[i * 4 + 1], meadow.Card[i * 4 + 2], meadow.Card[i * 4 + 3]));
+                }
+                for (int i = 0; i < meadow.Idx.Length; i++) tri[t + i] = b + meadow.Idx[i];
+                m.vertices = cv; m.SetUVs(1, card);
+            }
+            m.vertices = cv; m.normals = n; m.uv = uv; m.triangles = tri;
             m.RecalculateBounds();
             return m;
         }

@@ -214,6 +214,15 @@ static class BattleVisualsTests
         var fails = grounds.Where(hex => !BattleFx.RedReads(Lin(hex, 0.46))).ToList();
         check(fails.Count == 0, $"the Hollow red reads against all {grounds.Length} biome grounds{(fails.Count > 0 ? " (not: " + string.Join(", ", fails) + ")" : "")}");
         check(BattleFx.OutlineGain(0) * BattleFx.HollowRed[0] < 1.0 + 1e-9 && BattleFx.OutlineGain(2) > 1, "the outline is HDR (bloom) on High and Ultra, plain on Low");
+        // Dark enemies on dark ground (11-1, 10-6): 2.2 px at 1.12x a deep crimson faded, so the line stays near its old strength.
+        check(BattleFx.OutlinePx(2) >= 2.6 && BattleFx.OutlineGain(2) * BattleFx.HollowRed[0] >= 1.4, "Hollow outline: wide and bright enough for dark ground on High");
+        // One stencil number per enemy: a line-up of five never shares one, a re-dressed enemy keeps its own, numbers stay in their bits.
+        var slots = new int[BattleFx.StencilIds]; var got = new List<int>(); int next = 0;
+        for (int e = 0; e < 5; e++) { int s = BattleFx.StencilSlot(slots, next); next = s + 1; slots[s] = 1; got.Add(s); }
+        bool ids = got.Distinct().Count() == 5 && Enumerable.Range(1, BattleFx.StencilIds).All(i => (i * BattleFx.StencilStep & ~BattleFx.StencilBits) == 0 && i * BattleFx.StencilStep != 0);
+        slots[got[2]] = 2; ids &= BattleFx.StencilSlot(slots, next) == got[2];
+        ids &= BattleFx.StencilSlot(Enumerable.Repeat(1, BattleFx.StencilIds).ToArray(), BattleFx.StencilIds) == 0;
+        check(ids, "Hollow outline: every enemy of a line-up has its own stencil number, so overlapping enemies keep their lines");
     }
     static double[] Lin(string hex, double k)
     {
@@ -232,7 +241,7 @@ static class BattleVisualsTests
         var pillar = Read("Client/Shaders/SigilFxPillar.shader"); var outline = Read("Client/Shaders/SigilHollowOutline.shader");
         check(pillar.Contains("Blend One One") && pillar.Contains("ZWrite Off") && pillar.Contains("_Opacity") && pillar.Contains("pow(saturate(1.0 - facing)") && !pillar.Contains("multi_compile _"),
             "FxPillar shader: additive, no depth write, opacity cap and fresnel falloff, no keyword variants");
-        check(outline.Contains("Cull Front") && outline.Contains("_ScreenParams") && !outline.Contains("TEXTURE2D"), "HollowOutline shader: inverted hull, constant pixel width, no textures");
+        check(outline.Contains("Cull [_Cull]") && outline.Contains("Ref [_StencilRef]") && outline.Contains("ReadMask " + BattleFx.StencilBits) && outline.Contains("WriteMask " + BattleFx.StencilBits) && Read("Client/HollowLook.cs").Contains("(slot + 1) * BattleFx.StencilStep") && outline.Contains("Comp [_StencilComp]") && Read("Client/HollowLook.cs").Contains("more[mats.Length] = mask; more[mats.Length + 1] = mat;") && outline.Contains("_ScreenParams") && !outline.Contains("TEXTURE2D"), "HollowOutline shader: one line outside the enemy's own stencil mask, constant pixel width, no textures");
         var urp = Read("Editor/UrpSetup.cs");
         check(urp.Contains("\"Sigilbound/FxPillar\"") && urp.Contains("\"Sigilbound/HollowOutline\""), "both shaders are in Always Included Shaders (found by name at runtime)");
         var fx = Read("Client/SkillFx.cs");

@@ -18,7 +18,7 @@ for idx, body in enumerate(passes):
     vert = re.search(r"#pragma\s+vertex\s+(\w+)", body).group(1)
     frag = re.search(r"#pragma\s+fragment\s+(\w+)", body).group(1)
     kw_sets = [[]]
-    for m in re.finditer(r"#pragma\s+multi_compile(?:_fragment)?\s+(.*)", body):
+    for m in re.finditer(r"#pragma\s+multi_compile(?:_local)?(?:_fragment)?\s+(.*)", body):
         opts = m.group(1).split()
         if opts[0] == "_": kw_sets = [k + ([o] if o != "_" else []) for k in kw_sets for o in opts]
     code = inc + "\n" + body

@@ -88,7 +88,7 @@ namespace Sigilbound.Client
                     float x = i / (RampW - 1f);
                     x += (Mathf.Round(x * 4) / 4 - x) * 0.35f; // soft three-band painterly steps
                     Color o = x < 0.55f ? L(dark, c, Smooth(0, 1, Mathf.Clamp01(x / 0.55f))) : L(c, lit, Mathf.Clamp01((x - 0.55f) / 0.45f));
-                    var o32 = C32(o);
+                    var o32 = C32(o, Surfaces.ClassAlpha(r));   // alpha: which close-up surface the row wears (Core/Surfaces; URP Lit ignores it)
                     for (int k = 0; k < 4; k++) px[(r * 4 + k) * RampW + i] = o32;
                 }
             }
@@ -316,7 +316,7 @@ namespace Sigilbound.Client
                 {
                     // Unity's Plane maps u to -X and v to -Z; invert so world (wx, wz) lines up.
                     float wx = -(x / (n - 1f) * 2 - 1) * extent, wz = -(y / (n - 1f) * 2 - 1) * extent;
-                    px[y * n + x] = C32(GroundTexel(in s, wx, wz));
+                    var g = GroundTexel(in s, wx, wz); px[y * n + x] = C32(g, g.a);   // alpha: how worn (Core/Surfaces)
                 }
             });
             pixels?.Invoke(px);   // the arena floor copies these texels exactly (Scenery.FieldSampler)
@@ -333,7 +333,7 @@ namespace Sigilbound.Client
         // One texel of the painted ground at world (wx, wz).
         static Color GroundTexel(in GroundSpec s, float wx, float wz)
         {
-            float sd = s.Sd;
+            float sd = s.Sd, bare = 0;   // bare: how worn the ground is here (the surface shader's second layer)
             Color worn = s.Worn, rock = s.Rock, spots = s.Spots;
             float big = Fbm(wx * 0.06f + sd, wz * 0.06f, 11, 4), mid = Fbm(wx * 0.35f, wz * 0.35f + sd, 23, 3);
             Color c = L(s.G1, s.G2, Smooth(0.3f, 0.7f, big * 0.7f + mid * 0.3f));
@@ -347,7 +347,7 @@ namespace Sigilbound.Client
                 if (pd < 2f)
                 {
                     Color soil = L(worn, worn * 0.8f, Fbm(wx * 1.3f, wz * 1.3f, 103, 3));
-                    c = L(c, soil, Smooth(1.5f, 0.9f, pd) * 0.85f);
+                    c = L(c, soil, Smooth(1.5f, 0.9f, pd) * 0.85f); bare = Smooth(1.5f, 0.9f, pd);
                     float rut = Mathf.Exp(-Mathf.Pow((Mathf.Abs(pd) - 0.45f) / 0.09f, 2));
                     c *= 1 - 0.12f * rut * Smooth(1.5f, 0.9f, pd);
                 }
@@ -363,7 +363,7 @@ namespace Sigilbound.Client
                 // pink stains. With the floor on (bare) the forge field stays plain soil: the floor paints the stones sharp itself.
                 if (s.Forge && s.Bare) wk = 0;
                 Color soil = L(worn, worn * 0.78f, Fbm(wx * 1.6f, wz * 1.6f, 53, 3)) * s.Lift;
-                c = L(c, soil, wk * 0.92f);
+                c = L(c, soil, wk * 0.92f); bare = Mathf.Max(bare, wk);
                 tint = s.World + (s.Lane - s.World) * Smooth(1.6f, 1.0f, e);   // the ring keeps more of its value at dusk and night
                 float rim = Mathf.Exp(-Mathf.Pow((e - 1.05f - (en - 0.5f) * 0.3f) / 0.07f, 2)); // the trodden rim
                 if (!(s.Forge && s.Bare)) c *= 1 - 0.18f * rim;
@@ -382,6 +382,7 @@ namespace Sigilbound.Client
             c *= (0.94f + 0.12f * Fbm(wx * 3, wz * 3, 83, 2)) * tint;
             float hn = (Fbm(wx * 0.3f, wz * 0.3f, 91, 2) - 0.5f) * 3f;
             c = L(c, s.Horizon, Mathf.Max(Smooth(21f, 27.5f, wz + hn), Smooth(23f, 29.5f, Mathf.Abs(wx) + hn)) * 0.75f);
+            c.a = bare;
             return c;
         }
 
@@ -422,13 +423,14 @@ namespace Sigilbound.Client
         static float Lum(Color c) => 0.2126f * c.r + 0.7152f * c.g + 0.0722f * c.b;
         // Rounded, not truncated: the floor re-stores the field's 8-bit texels, and truncating again lost half a level per channel,
         // a hue lean on dark grounds at night (L440).
-        static Color32 C32R(Color c) => new Color32((byte)Mathf.RoundToInt(Mathf.Clamp01(c.r) * 255), (byte)Mathf.RoundToInt(Mathf.Clamp01(c.g) * 255), (byte)Mathf.RoundToInt(Mathf.Clamp01(c.b) * 255), 255);
+        static Color32 C32R(Color c) => new Color32((byte)Mathf.RoundToInt(Mathf.Clamp01(c.r) * 255), (byte)Mathf.RoundToInt(Mathf.Clamp01(c.g) * 255), (byte)Mathf.RoundToInt(Mathf.Clamp01(c.b) * 255), (byte)Mathf.RoundToInt(Mathf.Clamp01(c.a) * 255));
         // `col`'s hue at brightness `lum` (palette tints that never darken or lighten the floor by themselves).
         static Color AtLum(Color col, float lum) { float l = Lum(col); return l < 1e-4f ? new Color(lum, lum, lum, 1) : col * (lum / l); }
 
         // One floor texel over the field's colour c. ring/edge: ring units here and the ragged outline's at this angle.
         public static Color FloorTexel(in GroundSpec s, Color c, float x, float z, float ring, float edge)
         {
+            float worn = c.a;   // the field's own surface mix, carried through (the forge's stones wear the second layer)
             // the fade toward the outline: a band of noisy width (0.25-0.6 ring units), jittered in place, so no circle reads
             float fw = 0.25f + 0.35f * Fbm(x * 0.45f + 13f, z * 0.45f, 467, 3);
             float k = Smooth(edge + 0.02f, edge - fw, ring + (Fbm(x * 1.7f, z * 1.7f, 469, 2) - 0.5f) * 0.12f);
@@ -452,6 +454,7 @@ namespace Sigilbound.Client
             // the last 0.3-0.6 ring units before the outline take the field's own hue at the detail's brightness, so the palette's
             // stones and crack tints never lean the colour where the floor meets the field (15-6, L440); the forge keeps its stones
             if (!s.Forge) c = L(c, AtLum(field, Lum(c)), Smooth(edge - 0.6f, edge - 0.3f, ring));
+            c.a = stone ? 1 : worn;
             return c;
         }
 
