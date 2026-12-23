@@ -258,6 +258,13 @@ namespace Sigilbound.Client
         public int ModalSerial { get; private set; } // counts modals opened: Auto Climb notices one that isn't its results screen
         public void CloseModal() { if (_modalBody != null) _modalClosedAt = Time.unscaledTime; _modalBody = null; _modalTitle = null; }
         public bool ModalOpen => _modalBody != null;
+        // The open dialog's box in screen pixels, bottom-left origin like a captured screenshot's pixels; set where it is drawn.
+        public Rect ModalPx { get; private set; }
+        static Rect BoxPx(Rect r)
+        {
+            Vector3 a = GUI.matrix.MultiplyPoint3x4(new Vector3(r.xMin, r.yMin, 0)), b = GUI.matrix.MultiplyPoint3x4(new Vector3(r.xMax, r.yMax, 0));
+            return Rect.MinMaxRect(a.x, UnityEngine.Screen.height - b.y, b.x, UnityEngine.Screen.height - a.y);
+        }
 
         // Where a screen with more than one way in was opened from (UI/UX consistency review #10: Back from the Titan,
         // dungeons or arena always went to Trials, even when they were opened from the Battle tab).
@@ -776,6 +783,7 @@ namespace Sigilbound.Client
                 float mw = UiLayout.ModalWidth(safe.width, _modalMaxW); // centred, at most ModalW (or WideModalW) wide
                 var box = new Rect(safe.center.x - mw / 2, Mathf.Max(Ui.Safe.y + 20, (Ui.H - _modalHeight) / 2), mw, _modalHeight);
                 Ui.Card(box, true); // the web's framed .mbox
+                ModalPx = BoxPx(box);   // the shot tours compare a dialog's own area (ShotsMode SBSHOTDIFF window, L510)
                 float xw = _modalClosable ? Mathf.Max(44, Ui.Tap) + 8 : 0;
                 if (!string.IsNullOrEmpty(_modalTitle)) Ui.Heading(new Rect(box.x + xw, box.y + 14, box.width - 2 * xw, 34), _modalTitle, 24, TextAnchor.MiddleCenter);
                 if (_modalClosable)
