@@ -11,6 +11,8 @@ fix: Shields carried on the arm lie flat when their hero falls.
 fix: Feet and shins stay on top of the ground when a hero drops to one knee or falls, instead of sinking into it.
 new: Wynn's falcon takes flight when he goes down.
 
+## 2026-12-23 | Malachar's shield and gauntlets
+fix: Malachar's shield is dark wood in a grey steel frame, and his forearms and gauntlets are dark plate, as in his portrait.
 ## 2026-12-22 | Bastian's grey cape
 fix: Bastian's cape and hood are dark worn grey, as on his portrait card, instead of pale or blue.
 ## 2026-12-22 | Hell's Puzzle always hangs | tester
