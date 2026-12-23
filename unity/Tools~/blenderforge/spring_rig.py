@@ -37,7 +37,7 @@ CFG = {
     "hask": dict(),
     # 2026-12-22: Augustin's tail (fused into his body, 100% pelvis) on its own chain 30, so it can lie down with him and hang
     # under the softer cape instead of standing out through it (the cape already has its chains, accessory_attach.py)
-    "augustin": dict(top=0.0, K=0, J=3, r_in=0.1, r_out=0.15, layers=False, legs=False, skirt=False, tail=dict(src=["pelvis"], J=4, behind=0.17, dleg=0.10, ymax=0.75, blend=0.05)),
+    "augustin": dict(top=0.0, K=0, J=3, r_in=0.1, r_out=0.15, layers=False, legs=False, skirt=False, tail=dict(src=["pelvis"], J=4, behind=0.17, dleg=0.10, ymax=0.85, blend=0.05)),   # ymax 0.85, not 0.75: the hook above 0.75 stayed on the pelvis and stuck up through the cape when he lay face down (build 51235111515); 0.95 stood the tail up in Death01
     "kaelith": dict(top=0.00, K=12, J=3, r_in=0.07, r_out=0.12, legs=False, layers=False, keep=0.4),
 }
 ARMISH = ("clavicle", "upperarm", "lowerarm", "hand", "index", "middle", "ring", "pinky", "thumb", "spine_02", "spine_03", "neck", "Head")
