@@ -53,7 +53,7 @@ namespace Sigilbound.Core
         public const double ShieldTip = 60;   // degrees the forearm may tip at the elbow after the twist to level a shield set at an angle to it
         public static bool HasShield(string heroId) => heroId != null && Shields.Contains(heroId);
         public static bool HasForearmPiece(string heroId) => HasShield(heroId) || HasForearmItem(heroId);
-        public struct Shield { public V3 Normal, Centre; public double Radius, Size; public int Verts; }   // Centre/Size: the piece's middle and its half-size (80th percentile from the middle)
+        public struct Shield { public V3 Normal, Centre; public double Radius, Size; public int Verts; public V3[] Rim; }   // Rim: its outermost points (from the elbow), Centre/Size: the piece's middle and its half-size (80th percentile from the middle)
 
         // Rigid items on a forearm twist roll bone that a lying clip leaves against the head or the hips (Holt's cauldron stood on
         // its rim by his helmet in Death01 and lay over his hip in Defeat_Slump; real build 47583930489; must-fix 55cd0d13): in a
@@ -79,9 +79,29 @@ namespace Sigilbound.Core
             var e2 = Math.Abs(e1.X) < 0.9 ? new V3(1, 0, 0) : new V3(0, 1, 0);
             for (int i = 0; i < 80; i++) { e2 = e2 - e1 * e2.Dot(e1); var n = Mul(e2); n = n - e1 * n.Dot(e1); double l = n.Length; if (l < 1e-12) break; e2 = n * (1.0 / l); }
             var dc = pts.Select(p => (p - c).Length).OrderBy(x => x).ToList();
-            shield = new Shield { Normal = e1.Cross(e2).Normalized, Centre = c, Radius = far, Size = dc[(int)(dc.Count * 0.8)], Verts = pts.Count };   // the face's normal: across its two wide axes
+            shield = new Shield { Normal = e1.Cross(e2).Normalized, Centre = c, Radius = far, Size = dc[(int)(dc.Count * 0.8)], Verts = pts.Count, Rim = Outer(pts) };   // the face's normal: across its two wide axes
             return true;
         }
+
+        // the points farthest out in 26 directions: what a turned shield can touch the floor with, without reading every vertex a frame
+        static V3[] Outer(List<V3> pts)
+        {
+            var rim = new HashSet<int>();
+            for (int x = -1; x <= 1; x++) for (int y = -1; y <= 1; y++) for (int z = -1; z <= 1; z++)
+            {
+                if (x == 0 && y == 0 && z == 0) continue;
+                var dir = new V3(x, y, z); int best = 0; double far = double.MinValue;
+                for (int i = 0; i < pts.Count; i++) { double t = pts[i].Dot(dir); if (t > far) { far = t; best = i; } }
+                rim.Add(best);
+            }
+            return rim.Select(i => pts[i]).ToArray();
+        }
+        // A levelled shield hangs under a forearm that lies on the floor, so its whole face was in the ground (Malachar and Hask on
+        // their backs, 2026-12-23): the elbow rises by what the shield's lowest point is under ShieldRest, as far as the upper arm
+        // reaches, and the forearm keeps its level. Returns the elbow's new height above the shoulder.
+        public const double ShieldRest = 0.01, ShieldReach = 0.95;
+        public static double ElbowRise(double elbowAboveShoulder, double lowest, double upperArm, double scale)
+            => Math.Max(elbowAboveShoulder, Math.Min(elbowAboveShoulder + Math.Max(0, ShieldRest * scale - lowest), ShieldReach * upperArm));
 
         // Worn pieces on their own accessory bones (acc_*, rigid, parented to the spine): what each does (2026-12-05, Wynn first:
         // lying on his back put his quiver half under the floor and his falcon under him and through his face).

@@ -5,6 +5,9 @@
 # A merged branch's entry goes ON TOP with the merge date, never at the date it was written: the game only shows
 # entries above the last one a player saw (ChangelogTests checks this against Tests~/fixtures/changelog-released.txt).
 
+## 2026-12-23 | Shields rest on the ground
+fix: When a hero with a shield on the arm falls onto their back, the shield rests on the ground beside them instead of sinking into it.
+
 ## 2026-12-23 | Capes on Low graphics
 fix: On Low graphics, the capes of Ulfgar, Leofric, Pyrrhus and Stormbearer hang down their backs instead of sticking out behind them.
 
