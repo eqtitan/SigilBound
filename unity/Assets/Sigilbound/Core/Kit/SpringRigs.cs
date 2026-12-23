@@ -122,8 +122,9 @@ namespace Sigilbound.Core
         // a pose of its own; a battle never sets the flag. MenuPose 1 turns it on. MenuSquare stands in for Square, MenuSweep and
         // MenuLift add to Sweep and Lift, MenuRoll turns each wing up about her back's own direction (degrees, both wings rising).
         // It eases out while a strike plays (a tap on the hero page) so ArmYield works from the battle pose, and back in after.
-        // MenuLowRib turns only the lowest rib of the wing on her weapon side (the back's -x) up that many degrees more, so that
-        // sail passes over a sword arm drawn back in the idle stance.
+        // MenuLowRib turns the lowest rib of EACH wing up that many degrees more, so the sail passes over an arm drawn back in the
+        // idle stance. Both on purpose: it used to pick one side by the back's -x, and the game mirrors x on load (glTFast), so the
+        // lift went to her free wing and only her sword arm held the other sail up (L507).
         public float MenuPose = 0f, MenuSquare = 0f, MenuSweep = 0f, MenuRoll = 0f, MenuLift = 0f, MenuLowRib = 0f;
         // > 0: a strike fold zig-zags the closed ribs as the lying fold does (ZigDeg), in the plane of the back, so a closed wing
         // is a bundle at the shoulder blades instead of a long rod (L367 pass 10)
@@ -181,6 +182,17 @@ namespace Sigilbound.Core
     {
         public static readonly Dictionary<string, SpringRig> ById = new Dictionary<string, SpringRig>
         {
+            // Dorian v2 (2026-12-18): the anchor on a 5-bone chain below the rope grip in his right fist (the defaults held it stiff
+            // off the lying hand in Death01)
+            ["dorian:chain"] = new SpringRig { Stiffness = 0.8f, Drag = 0.5f, Gravity = 1.0f, JointRadius = 0.025f, MaxAngle = 60f, Inertia = 0.8f, LowHang = 1f },
+            // Ambrose v2 (2026-12-18): the hook (sb_65) and the key ring at the front of his belt (sb_64) share the chain kind. The defaults
+            // flung the ring out level at the hip and a loose pendulum swung it over his chest (real builds 50426004080, 50434836797):
+            // stiff, damped, no world inertia and a 20-degree swing limit, so the ring stays on the belt; the hook follows its keyed aims
+            ["ambrose:skirt"] = new SpringRig { Stiffness = 2.4f, Drag = 0.55f, Gravity = 0.3f, JointRadius = 0.03f, MaxAngle = 35f, FloorBand = 0.05f, ThighR = 0.13f, CalfR = 0.12f, Sheet = 0.5f, Inertia = 0.5f },
+            ["ambrose:chain"] = new SpringRig { Stiffness = 3.0f, Drag = 0.6f, Gravity = 0.3f, JointRadius = 0.025f, MaxAngle = 20f },
+            // Ysolde v2 (2026-12-18): the whip chain on 12 bones from the right handle's ring, and since 2026-12-21 a second, shorter one on 7 bones (sb_65) from the left (one anchor each: the solver has
+            // no two-ended chain); Mask 716 = Torso|Hips|Thighs|Calves|Ground so it slides off her legs and torso. Moves keyed by gear-physics
+            ["ysolde:chain"] = new SpringRig { Stiffness = 0.5f, Drag = 0.5f, Gravity = 0.6f, JointRadius = 0.02f, MaxAngle = 75f, FloorBand = 0.05f, LieHeight = 0.2f, GravityFrom = 0.5f, GravityFull = 0.7f, GravityLie = 0.3f, FloorGrip = 0.5f, Mask = 716, Inertia = 0.8f, LowHang = 1f },
             // pilot (2026-11-28): thigh and calf capsules only, at the pilot's radii
             ["jasper"] = new SpringRig { Stiffness = 1.5f, Drag = 0.45f, Gravity = 0f, JointRadius = 0.03f, ThighR = 0.09f, CalfR = 0.07f, Mask = 192, Inertia = 0.5f },
             // Augustin's separate-parts cape (blenderforge/accessory_attach.py, 5 chains x 4 from spine_03, cape kind sb_20..24):
@@ -222,6 +234,10 @@ namespace Sigilbound.Core
             // Ilsabet (route (b) rebuild, regen worker A, 2026-12-11): hip cloth panels and comet flail
             ["ilsabet:skirt"] = new SpringRig { Stiffness = 5.0f, Drag = 0.65f, Gravity = 0.3f, JointRadius = 0.025f, MaxAngle = 14f, Inflate = 0.015f, FloorBand = 0.05f, ThighR = 0.087f, CalfR = 0.11f },   // red hip cloth, a front and a back panel on 3 x 4 chains each (regen-a 2026-12-11): stiff and damped with a 14-degree limit, or it flew up and crumpled in MeteorRing's spin; legs at 0.087 / 0.11 (her thigh measures 0.076; at 0.095 sb_2_1 started 0.7 cm inside it) keep the back panel out of the rear leg when she walks
             ["ilsabet:chain"] = new SpringRig { Stiffness = 0.3f, Drag = 0.3f, Gravity = 0.5f, JointRadius = 0.07f, MaxAngle = 60f, Mask = 719 },   // comet flail: chain and 16 cm ball on 4 bones from the handle tip; Mask 719 = head, neck, torso, hips, thighs, calves, ground (the chain default left out head and torso: the ball went through her face and chest, L394)
+            // Bastian's flail (card match 2026-12-18, flail_chain.py --anchor hand_l): links and ball hang from his LEFT fist on Chain sb_64,
+            // the settings of L354: almost no pull to the rest pose, real gravity, the ball's radius, floor friction (FloorGrip is opt-in, SpringTests 6i: without it the ball slid ~52 cm from his still, lying hand in
+            // Death and Defeat; gear_sim --carry slide_cm 54/52 -> 13/6 at 0.8, frames checked). Mask 712 = hips, thighs, calves, ground.
+            ["bastian:chain"] = new SpringRig { Stiffness = 0.05f, Drag = 0.2f, Gravity = 3f, JointRadius = 0.08f, Mask = 712, FloorGrip = 0.8f, Inertia = 0.8f, LowHang = 1f },
             // Ysabeau's 2 m fan wings (one piece, a soft-wing chain per side from spine_03, physics_rig.py "wing" box + split_x):
             // a 20-degree swing limit keeps a torso twist from carrying a wing over her head, FloorBand lays them on the floor when she lies
             // FloorBand 0.25 (was 0.05; owner must-fix 2026-12-02 "her wing props up when she lies down"): lying on her back the
@@ -244,9 +260,6 @@ namespace Sigilbound.Core
             // long white kit capes (aurelia clemence hilde ilsabet imogen kaija ottavia sprig) got more cloth in the legs, so stay off.
             ["aldric:cape"] = new SpringRig { Stiffness = 2.2f, Drag = 0.55f, Gravity = 1f, JointRadius = 0.025f, MaxAngle = 12f, Inflate = 0.045f, FloorBand = 0.05f, GravityFrom = 0.98f, GravityFull = 1.08f, Inertia = 0.8f },
             ["bastian:cape"] = new SpringRig { Stiffness = 2.2f, Drag = 0.55f, Gravity = 1f, JointRadius = 0.025f, MaxAngle = 12f, Inflate = 0.045f, FloorBand = 0.05f, GravityFrom = 0.98f, GravityFull = 1.08f, Inertia = 0.8f },
-            // Dorian v2 (2026-12-18): the anchor on a 5-bone chain below the rope grip in his right fist (the defaults held it stiff
-            // off the lying hand in Death01)
-            ["dorian:chain"] = new SpringRig { Stiffness = 0.8f, Drag = 0.5f, Gravity = 1.0f, JointRadius = 0.025f, MaxAngle = 60f, Inertia = 0.8f, LowHang = 1f },
             ["tallow:cape"] = new SpringRig { Stiffness = 2.2f, Drag = 0.55f, Gravity = 1f, JointRadius = 0.025f, MaxAngle = 12f, Inflate = 0.045f, FloorBand = 0.05f, GravityFrom = 0.98f, GravityFull = 1.08f, Inertia = 0.8f },
             // The spring sheet cape (CAPE_STANDARD.md; owner chose it over Unity Cloth 2026-12-14): Leofric first. Hang (drapes off a pitched
             // back), Sheet (strands stay together), Segments (whole bones collide), Under (lies on it face up), GravityLie 0.55 (settles onto

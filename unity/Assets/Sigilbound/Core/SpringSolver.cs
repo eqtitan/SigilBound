@@ -555,6 +555,17 @@ namespace Sigilbound.Core
                 {
                     next = head + restDir;
                     if (sag > 0f) next = next + new SVec(0, -sag * L, 0);   // where stiffness and LieGravity balance: Low quality has no steps to fall in
+                    if (kinematic && Rig.LowHang > 0f && Rig.FloorGrip > 0f && band <= 0f && next.Y < jr)
+                    {   // ...but a chain that rests on the floor on High lies along it on Low: hung straight down from a hand on the floor, the
+                        // floor pushed every link back up and the chain stood in a column under the ball (Bastian Low, build 51145124346, L506)
+                        var hz = new SVec(restDir.X, 0, restDir.Z); float hl = hz.Length;
+                        if (hl < 1e-3f * L && _parent[i] >= 0) { var pd = _rot[_parent[i]].Rotate(_axis[_parent[i]]); hz = new SVec(pd.X, 0, pd.Z); hl = hz.Length; }
+                        if (hl > 1e-4f * L)
+                        {
+                            float sy = Math.Min(0.95f, Math.Max(-0.95f, (jr - head.Y) / L));
+                            next = head + (hz * (1f / hl) * (float)Math.Sqrt(1f - sy * sy) + new SVec(0, sy, 0)) * L;
+                        }
+                    }
                 }
                 else
                 {
@@ -891,7 +902,7 @@ namespace Sigilbound.Core
             if (_haveBack && (Rig.Sweep > 0f || Rig.Lift > 0f || Rig.Square > 0f || Rig.Plumb > 0f || Rig.ArmYield > 0f || Rig.MenuPose > 0f))
             {   // SpringRig.Sweep: each root's turn sign, from its side in the fan's plane (as LayRot's strike fold): a turn +a about up
                 // moves the back's +x (up x back) toward the front, so a wing on +x turns by -a
-                _sweepSg = new float[_parent.Length]; var x = SVec.Cross(_upA, _backA).Normalized; float lowY = 9f; _lowRib = -1;
+                _sweepSg = new float[_parent.Length]; var x = SVec.Cross(_upA, _backA).Normalized; float lowP = 9f, lowN = 9f; _lowRibP = _lowRibN = -1;
                 for (int i = 0; i < _parent.Length; i++)
                 {
                     if (_parent[i] >= 0 || _layN[i].Length < 0.5f) continue;
@@ -899,11 +910,15 @@ namespace Sigilbound.Core
                     var down = _upA * -1f; down = (down - nA * SVec.Dot(down, nA)).Normalized;
                     var side = d - nA * SVec.Dot(d, nA); side = side - down * SVec.Dot(side, down);
                     _sweepSg[i] = SVec.Dot(side, x) >= 0f ? -1f : 1f;
-                    if (_sweepSg[i] < 0f) { float y = SVec.Dot(d, _upA) / Math.Max(1e-6f, d.Length); if (y < lowY) { lowY = y; _lowRib = i; } }
+                    float y = SVec.Dot(d, _upA) / Math.Max(1e-6f, d.Length);
+                    if (_sweepSg[i] < 0f) { if (y < lowN) { lowN = y; _lowRibN = i; } } else if (y < lowP) { lowP = y; _lowRibP = i; }
                 }
             }
         }
-        float[] _sweepSg; int _lowRib = -1;
+        float[] _sweepSg; int _lowRibP = -1, _lowRibN = -1;   // each wing's lowest rib (SpringRig.MenuLowRib)
+        public bool IsLowRib(int i) => i >= 0 && (i == _lowRibN || i == _lowRibP && !LowRibOneSide);
+        // proofs only (ShotsMode's page capture, lift=old): the lift on the back's -x wing alone, as before L507. Play never sets it
+        public static bool LowRibOneSide;
 
         // ---- SpringRig.LieSpread ----
         // the fan levels over this stretch of her back tipping over (the sine of its tip from upright, as TiltFrom / TiltTo)
@@ -1044,8 +1059,8 @@ namespace Sigilbound.Core
             float m = MenuAmount;
             float open = 1f - FoldAmount(), h = (Rig.Sweep + Rig.MenuSweep * m + _yld[_sweepSg[i] > 0f ? 0 : 1]) * open * _sweepSg[i] * (float)Math.PI / 360f, sn = (float)Math.Sin(h);
             // SpringRig.MenuRoll: about her back's own direction, each wing's tip rising (the wing on the back's +x turns by +a)
-            // SpringRig.MenuLowRib: the lowest rib of the weapon-side wing turns up that much more, over her drawn-back sword arm
-            float r = (Rig.MenuRoll + (i == _lowRib ? Rig.MenuLowRib : 0f)) * m * open * -_sweepSg[i] * (float)Math.PI / 360f, sr = (float)Math.Sin(r);
+            // SpringRig.MenuLowRib: the lowest rib of each wing turns up that much more, clear of a drawn-back arm
+            float r = (Rig.MenuRoll + (IsLowRib(i) ? Rig.MenuLowRib : 0f)) * m * open * -_sweepSg[i] * (float)Math.PI / 360f, sr = (float)Math.Sin(r);
             // SpringRig.Lift: about the back's side axis, the back turning down, so a level fan stands upright as the card's wings
             float l = (Rig.Lift + Rig.MenuLift * m) * open * (float)Math.PI / 360f, sl = (float)Math.Sin(l); var x = SVec.Cross(_upA, _backA).Normalized;
             var q = (pr * new SQuat(_backA.X * sr, _backA.Y * sr, _backA.Z * sr, (float)Math.Cos(r)) * new SQuat(_upA.X * sn, _upA.Y * sn, _upA.Z * sn, (float)Math.Cos(h)) * new SQuat(x.X * sl, x.Y * sl, x.Z * sl, (float)Math.Cos(l)) * _lrot[i]).Normalized;
