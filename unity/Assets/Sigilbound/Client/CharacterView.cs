@@ -622,7 +622,7 @@ namespace Sigilbound.Client
                     Vector3 to = _home + dir.normalized * 0.3f;
                     for (float k = 0; k < 1; k += Time.deltaTime / 0.15f) { transform.position = Vector3.Lerp(_home, to, Ease(k)); yield return null; }
                 }
-                SkillFx.I?.WeaponTrail(BodyShaper.Find(m.Root.transform, "hand_r"), Unit.El, 1.0f);
+                SkillFx.I?.WeaponTrail(BodyShaper.Find(m.Root.transform, "hand_r"), Unit.El, 1.0f, Unit.Template.Id == SkillFx.AshId);
                 m.Play(uc, false, 0.1f, (float)Impact.SpeedOf(uc));
                 yield return m.WaitNormalized((float)HeroUlts.Impact[uc], 2.5f);
                 m.SnapNormalized((float)HeroUlts.Impact[uc]);
@@ -632,7 +632,7 @@ namespace Sigilbound.Client
             {
                 Vector3 to = _home + dir * Mathf.Max(0.35f, 1 - MeleeStop / Mathf.Max(MeleeStop + 0.05f, dir.magnitude));
                 yield return RunTo(_home, to, false);
-                SkillFx.I?.WeaponTrail(BodyShaper.Find(m.Root.transform, "hand_r") ?? BodyShaper.Find(m.Root.transform, "Hand.R"), Unit.El);
+                SkillFx.I?.WeaponTrail(BodyShaper.Find(m.Root.transform, "hand_r") ?? BodyShaper.Find(m.Root.transform, "Hand.R"), Unit.El, 0.45f, Unit.Template.Id == SkillFx.AshId);
                 string strike = null;
                 if (!m.HasSkill(skill)) { m.Strike(); strike = m.LastStrike; } else m.Skill(skill);
                 // Contact at the measured contact frame of the clip that plays (ANIMATION_STANDARD.md 1), the family's
@@ -827,7 +827,7 @@ namespace Sigilbound.Client
         }
         void FormBeat()
         {
-            SkillFx.I?.FormBurst(transform.position, Unit.El);
+            if (Unit.Hero.Id == SkillFx.AshId) SkillFx.I?.AshForm(transform.position, Unit.Form); else SkillFx.I?.FormBurst(transform.position, Unit.El);
             Sound.I?.Transform(Unit.Template.Id, Unit.Form, Sound.PanOf(transform.position));
             // The transformation showpiece (Mythical): her own 0.8 s clip, back to the new form's idle; else the small rise.
             string tc = Unit.Form == 2 ? HeroActions.For(Unit.Template.Id)?.Transform : null;
