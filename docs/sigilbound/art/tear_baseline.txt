@@ -214,7 +214,7 @@ pernille area=96 loose=0 still=0 sunk=13 float=0 holes=3154
 perpetua area=1792 loose=511 still=0 sunk=71 float=296 holes=997
 perrin area=411 loose=0 still=51 sunk=13 float=0 holes=8904
 pike area=365 loose=0 still=44 sunk=13 float=94 holes=7365
-poppy area=454 loose=0 still=0 sunk=97 float=0 holes=231
+poppy area=305 loose=0 still=0 sunk=31 float=0 holes=80
 pyrrhus area=661 loose=0 still=0 sunk=10 float=0 holes=9540
 quill area=314 loose=160 still=216 sunk=26 float=0 holes=2049
 rhea area=97 loose=0 still=0 sunk=18 float=24 holes=6988
