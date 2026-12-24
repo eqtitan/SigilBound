@@ -184,6 +184,6 @@ static class DevToolsTests
         var talk = (menu + launch).Split('\n').Where(l => Regex.IsMatch(l, @"Debug\.Log|Toast\(|Ui\.Text\(|_adminNote = "))
             .Select(l => Regex.Replace(l, @"(?<!\$)""[^""]*""", "\"\"")).ToList();   // plain words in a message don't count; what is put into it does
         check(talk.Count > 5 && !talk.Any(l => Regex.IsMatch(l, @"\b(typed|token|_devCode|device|DevDevice|check\.Result)\b")), "dev lock: the code, the token and the device id are never logged or shown");
-        check(menu.Contains("_devCode = Ui.Field(") && menu.Contains("120, false, true);") && Src("Client/Ui.cs").Contains("GUI.PasswordField("), "dev lock: the code box hides what is typed");
+        check(Regex.IsMatch(menu, @"_devCode = Ui\.Field\([^\n]*, DevCodeMax, false, true,") && Src("Client/Ui.cs").Contains("GUI.PasswordField("), "dev lock: the code box hides what is typed");
     }
 }

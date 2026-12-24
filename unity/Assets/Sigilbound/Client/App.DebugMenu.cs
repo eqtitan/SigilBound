@@ -53,15 +53,26 @@ namespace Sigilbound.Client
         void OpenDevUnlock()
         {
             _devCode = ""; _devSays = "";
-            Modal("Enter code", 230, b =>
+            Modal("Enter code", 132 + 2 * Tap, b =>
             {
                 Ui.Text(new Rect(b.x, b.y, b.width, 22), "This unlocks tools for the developer on this device.", 13, Palette.Text, FontStyle.Normal, TextAnchor.MiddleCenter);
-                _devCode = Ui.Field(new Rect(b.x, b.y + 30, b.width, Tap), _devCode, 120, false, true);
+                _devCode = Ui.Field(new Rect(b.x, b.y + 30, b.width - 108, Tap), "devcode", _devCode, DevCodeMax, false, true, b.height - 30 - Tap);
+                if (Ui.Button(new Rect(b.xMax - 100, b.y + 30, 100, Tap), "Paste", Ui.Kind.Secondary, 13)) PasteDevCode();
                 Ui.Text(new Rect(b.x, b.y + 34 + Tap, b.width, 22), _devBusy ? "Checking..." : _devSays, 13, Palette.Dim, FontStyle.Normal, TextAnchor.MiddleCenter);
                 float w = (b.width - 8) / 2, by = b.yMax - Tap;
                 if (Ui.Button(new Rect(b.x, by, w, Tap), "Cancel", Ui.Kind.Secondary, 13)) { _devCode = ""; CloseModal(); }
-                if (Ui.Button(new Rect(b.x + w + 8, by, w, Tap), "Unlock", Ui.Kind.Primary, 13, !_devBusy && _devCode.Length > 0)) { var typed = _devCode; _devCode = ""; StartCoroutine(TryDevCode(typed)); }
+                if (Ui.Button(new Rect(b.x + w + 8, by, w, Tap), "Unlock", Ui.Kind.Primary, 13, !_devBusy && _devCode.Length > 0)) { SoftKeyboard.Close(); var typed = _devCode; _devCode = ""; StartCoroutine(TryDevCode(typed)); }
             });
+        }
+
+        const int DevCodeMax = 120;
+        // Whatever was copied, without the spaces and line breaks a copied line brings along. It replaces what was typed.
+        void PasteDevCode()
+        {
+            SoftKeyboard.Close();
+            var clip = (GUIUtility.systemCopyBuffer ?? "").Trim();
+            _devSays = clip.Length == 0 ? "Nothing to paste. Copy the code first." : clip.Length > DevCodeMax ? "That's too long to be the code." : "Pasted.";
+            if (clip.Length > 0 && clip.Length <= DevCodeMax) _devCode = clip;
         }
 
         // The check is slow on purpose, so it runs off the main thread. Nothing typed here is logged or kept.

@@ -253,14 +253,14 @@ namespace Sigilbound.Client
                 Icons.Currency(new Rect(p.x - s / 2, p.y - s / 2, s, s), Icons.Cur.Gold);
             }
         }
-        public void Modal(string title, float height, Action<Rect> body, float maxWidth = ModalW) { _modalTitle = title; _modalHeight = height; _modalBody = body; _modalMaxW = maxWidth; _modalClosable = false; ModalSerial++; }
+        public void Modal(string title, float height, Action<Rect> body, float maxWidth = ModalW) { SoftKeyboard.Close(); _modalTitle = title; _modalHeight = height; _modalBody = body; _modalMaxW = maxWidth; _modalClosable = false; ModalSerial++; }
         // An information modal (tips, help, the status legend, What's New): a 48 dp close X in its corner and a tap
         // outside closes it too. Confirms and results stay plain Modals (they need an answer). Design rule 6.
         public void InfoModal(string title, float height, Action<Rect> body, float maxWidth = ModalW) { Modal(title, height, body, maxWidth); _modalClosable = true; }
         // The one footer for an info modal: a single Primary button across the bottom.
         public bool ModalFooter(Rect b, string label = "Got it") { float t = Mathf.Max(44, Ui.Tap); return Ui.Button(new Rect(b.x, b.yMax - t, b.width, t), label, Ui.Kind.Primary); }
         public int ModalSerial { get; private set; } // counts modals opened: Auto Climb notices one that isn't its results screen
-        public void CloseModal() { if (_modalBody != null) _modalClosedAt = Time.unscaledTime; _modalBody = null; _modalTitle = null; }
+        public void CloseModal() { SoftKeyboard.Close(); if (_modalBody != null) _modalClosedAt = Time.unscaledTime; _modalBody = null; _modalTitle = null; }
         public bool ModalOpen => _modalBody != null;
         // The open dialog's box in screen pixels, bottom-left origin like a captured screenshot's pixels; set where it is drawn.
         public Rect ModalPx { get; private set; }
@@ -553,7 +553,7 @@ namespace Sigilbound.Client
             if (_shotNoUi) return;
             Ui.OnHint ??= Toast;   // press-and-hold hints (Ui.Hint) show as a toast
             try { DrawGui(); }
-            finally { GUI.enabled = true; GUI.matrix = Matrix4x4.identity; Updater.Overlay(); }
+            finally { GUI.enabled = true; GUI.matrix = Matrix4x4.identity; SoftKeyboard.EndFrame(); Updater.Overlay(); }
         }
 
         void DrawGui()
@@ -562,7 +562,7 @@ namespace Sigilbound.Client
             bool wide = Screen == ScreenId.Battle || Screen == ScreenId.Modes || ((Screen == ScreenId.Campaign || Screen == ScreenId.Prep || Screen == ScreenId.Home || Screen == ScreenId.Calendar) && Ui.Landscape);
             if (Ui.Landscape && WidePage(Screen)) wide = true;   // full-width menu pages (MenuPages.cs)
             if (Screen == ScreenId.Friends && Ui.Landscape && FriendsSoonShown) wide = true;   // the coming-soon page beside the team
-            Ui.Begin(wide);
+            Ui.Begin(wide, !ModalOpen);
             Column(0, 0);
             GUI.enabled = !ModalOpen; // a modal blocks taps on the screen behind it
             if (Screen == ScreenId.Battle) { Battle.DrawHud(); Tutorial.DrawBattle(this); DrawModalAndToasts(); return; }
@@ -779,14 +779,15 @@ namespace Sigilbound.Client
             GUI.enabled = true;
             // Modals and toasts are laid out across the whole safe screen, whatever the screen behind used (a 390
             // column or the full width), so a dialog is the same size everywhere (design rule 6).
-            Ui.Begin(true);
+            Ui.Begin(true, ModalOpen);
             var safe = Ui.SafeContent();
 #if !SB_STORE
             DrawAdminButton();   // only once unlocked (App.DebugMenu.cs)
 #endif
             if (ModalOpen)
             {
-                GUI.DrawTexture(Ui.Screen01, Ui.Solid(new Color(0, 0, 0, 0.7f)));
+                var dim = Ui.Screen01; dim.yMax += SoftKeyboard.Lift;   // moved up for the keyboard, it still reaches the bottom
+                GUI.DrawTexture(dim, Ui.Solid(new Color(0, 0, 0, 0.7f)));
                 float mw = UiLayout.ModalWidth(safe.width, _modalMaxW); // centred, at most ModalW (or WideModalW) wide
                 var box = new Rect(safe.center.x - mw / 2, Mathf.Max(Ui.Safe.y + 20, (Ui.H - _modalHeight) / 2), mw, _modalHeight);
                 Ui.Card(box, true); // the web's framed .mbox

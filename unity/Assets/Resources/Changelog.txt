@@ -5,17 +5,24 @@
 # A merged branch's entry goes ON TOP with the merge date, never at the date it was written: the game only shows
 # entries above the last one a player saw (ChangelogTests checks this against Tests~/fixtures/changelog-released.txt).
 
+## 2026-12-24 | See what you type
+fix: On a phone, the keyboard no longer hides the box you are typing in. The box and its button move up above the keyboard.
+
 ## 2026-12-24 | Faelan Galeheart, rebuilt
 new: Faelan is rebuilt from his portrait: feathered shoulders, a great war horn on his back and a hooked spear.
 change: He has his own spear moves now, and lifts his spear to the sky for his ultimate.
+
 ## 2026-12-24 | Silas Penumbra, rebuilt
 new: Silas is rebuilt from his portrait: a great iron key, a cowl and cloak, and a sleeping moon with burning eyes on his shield.
 change: He strikes with his key and holds his round shield clear of his body.
+
 ## 2026-12-24 | Gorrum Slagheart, rebuilt
 new: Gorrum is rebuilt from his portrait: great ram horns, a braided beard, and slag glowing in the cracks of his iron.
 change: He fights with his big iron hammer now, instead of his fists.
+
 ## 2026-12-24 | Five boss landmarks rebuilt
 new: Five boss arenas have new landmarks: the Singing Spires, the Cavern Mouth, the Last Pyre, the Drowned Shrine and the Burning Great Tree.
+
 ## 2026-12-24 | Fallen heroes stay above ground
 fix: Heroes who sank into the ground when they fell now lie on top of it: Caspian, Fennick, Lune, Wenna, Nell, Nettle, Hartwin and many more.
 fix: Poppy and Perpetua no longer float in the air when they are defeated.
@@ -24,6 +31,7 @@ change: Wenna, Nettle, Tansy, Odo, Holt and Crusk now fall forward when they die
 ## 2026-12-23 | Hobb Lanternjaw, rebuilt
 new: Hobb is rebuilt from his portrait: riveted helm, big red beard, and his lantern glowing on his jaw.
 change: He swings a real wooden club and holds his six-sided shield clear of his body.
+
 ## 2026-12-23 | Shields rest on the ground
 fix: When a hero with a shield on the arm falls onto their back, the shield rests on the ground beside them instead of sinking into it.
 

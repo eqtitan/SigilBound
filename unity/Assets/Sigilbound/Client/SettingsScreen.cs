@@ -63,7 +63,8 @@ namespace Sigilbound.Client
                     noteR = new Rect(b.x, b.y + 40, b.width - (thumbW > 0 ? thumbW + 8 : 0), 96);
                     if (thumbW > 0) thumbR = new Rect(b.xMax - thumbW, b.y + 40, thumbW, 96);
                 }
-                _feedback = Ui.Field(noteR, _feedback, 2000, true);
+                noteR.height = Mathf.Min(noteR.height, SoftKeyboard.Room);   // the whole note box shows above the keyboard
+                _feedback = Ui.Field(noteR, "feedback", _feedback, 2000, true);
                 if (_feedbackShot != null && thumbR.width > 0)
                 {
                     Ui.Round(thumbR, Palette.Well, Palette.Trim, 4);
@@ -100,6 +101,7 @@ namespace Sigilbound.Client
                         : share && Ui.Button(new Rect(b.x + 2 * (w + 8), by, w, t), "Share", Ui.Kind.Primary, 13) ? 2 : 0;
                 if (act > 0)
                 {
+                    SoftKeyboard.Close();
                     var saved = Feedback.Save(_feedback, FeedbackStore.Categories[_feedbackKind], _feedbackErrors, hasCheck && _feedbackCheck ? LastPhoneCheck : null,
                         _feedbackShotOn ? _feedbackShot : null, _feedbackScreen, null, TelemetryHooks.LocalLog && _feedbackLog);
                     CloseModal(); DropFeedbackShot();
@@ -407,9 +409,10 @@ namespace Sigilbound.Client
             {
                 SettingGroup(ref y, b, "Account and data");
                 SettingRow(ref y, b, "Promo code", "Got a code? Enter it here for free rewards.");
-                _promoInput = Ui.Field(new Rect(b.x, y, b.width - 108, Tap), _promoInput, 32, false);
+                _promoInput = Ui.Field(new Rect(b.x, y, b.width - 108, Tap), "promo", _promoInput, 32, false);
                 if (Ui.Button(new Rect(b.xMax - 100, y, 100, Tap), "Redeem", Ui.Kind.Primary, 13))
                 {
+                    SoftKeyboard.Close();
                     switch (Promo.Redeem(G, _promoInput, out var entry))
                     {
                         case PromoResult.Empty: Toast("Enter a code first."); break;
@@ -421,11 +424,11 @@ namespace Sigilbound.Client
                 y += Tap + 10;
 
                 SettingRow(ref y, b, "Save code", "Paste a code from the web game to load that progress here. It replaces this device's progress.");
-                _loadInput = Ui.Field(new Rect(b.x, y, b.width, 64), _loadInput, 200000, true);
+                _loadInput = Ui.Field(new Rect(b.x, y, b.width, 64), "savecode", _loadInput, 200000, true, below: 6 + Tap);
                 y += 70;
                 float bw = (b.width - 12) / 3;
-                if (Ui.Button(new Rect(b.x, y, bw, Tap), "Paste", Ui.Kind.Secondary, 13)) _loadInput = GUIUtility.systemCopyBuffer ?? "";
-                if (Ui.Button(new Rect(b.x + bw + 6, y, bw, Tap), "Load code", Ui.Kind.Primary, 13)) ConfirmLoad();
+                if (Ui.Button(new Rect(b.x, y, bw, Tap), "Paste", Ui.Kind.Secondary, 13)) { SoftKeyboard.Close(); _loadInput = GUIUtility.systemCopyBuffer ?? ""; }
+                if (Ui.Button(new Rect(b.x + bw + 6, y, bw, Tap), "Load code", Ui.Kind.Primary, 13)) { SoftKeyboard.Close(); ConfirmLoad(); }
                 if (Ui.Button(new Rect(b.x + (bw + 6) * 2, y, bw, Tap), "Copy mine", Ui.Kind.Secondary, 13))
                 { GUIUtility.systemCopyBuffer = ExportSaveCode(); Toast("Save code copied"); }
                 y += Tap + 10;
