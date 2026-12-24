@@ -20,13 +20,15 @@ def fbm(x, y, seed=0):
     from scipy.ndimage import map_coordinates; return map_coordinates(_n[seed], [np.asarray(y, float) % 64, np.asarray(x, float) % 64], order=3, mode="grid-wrap") * .6
 
 class Model:
-    def __init__(s):
-        s.b = b = bt.Body("Male"); b.shape(BODY); s.P = []; s.jn = b.jn; s.X = {n: b.B[i, :3, 3].copy() for i, n in enumerate(b.jn)}; p = b.parts[2]; s.V, s.F = p["V"], p["F"]; s.dom = np.array(b.jn)[p["J"][np.arange(len(s.V)), p["W"].argmax(1)]]
+    def __init__(s, body=None):
+        s.b = b = bt.Body("Male"); s.V0 = b.parts[2]["V"].copy(); b.shape(body or BODY); s.P = []; s.jn = b.jn; s.X = {n: b.B[i, :3, 3].copy() for i, n in enumerate(b.jn)}; p = b.parts[2]; s.V, s.F = p["V"], p["F"]; s.dom = np.array(b.jn)[p["J"][np.arange(len(s.V)), p["W"].argmax(1)]]
     def region(s, *pre): return s.F[np.array([d.startswith(pre) for d in s.dom])[s.F].all(1)]
     def add(s, name, V, F, wt, mirror, N, uv, m):
         for side in ((0, 1) if mirror else (0,)):
-            sg = np.array([-1, 1, 1]) if side else 1; v = V * sg; f = F[:, ::-1] if side else F; J = np.zeros((len(v), 4), int); W = np.zeros((len(v), 4)); w = {wt: 1.} if isinstance(wt, str) else wt; assert len(w) <= 4
-            for q, (n, a) in enumerate(w.items()): n = n[:-2] + {"_l": "_r", "_r": "_l"}[n[-2:]] if side and n[-2:] in ("_l", "_r") else n; J[:, q] = s.jn.index(n); W[:, q] = a
+            sg = np.array([-1, 1, 1]) if side else 1; v = V * sg; f = F[:, ::-1] if side else F; J = np.zeros((len(v), 4), int); W = np.zeros((len(v), 4)); w = {wt: 1.} if isinstance(wt, str) else wt; other = lambda n: n[:-2] + {"_l": "_r", "_r": "_l"}.get(n[-2:], n[-2:]) if side else n
+            if isinstance(w, tuple): J, W = np.vectorize(lambda q: s.jn.index(other(s.jn[q])))(w[0]), w[1]; w = {}      # bones and weights as the skin beside it has them
+            assert len(w) <= 4
+            for q, (n, a) in enumerate(w.items()): J[:, q] = s.jn.index(other(n)); W[:, q] = a
             s.P.append(dict(name=name + ("_r" if side else "_l" if mirror else ""), V=v, F=f, J=J, W=W / W.sum(1, keepdims=True), N=N * sg, uv=uv, tex="armour", m=np.full(len(f), m)))
 
 def ease(a, b, wa, wb, axis=1, sign=1):
@@ -234,7 +236,9 @@ def thin(s):
     for name, part, keep, share, m, tex in (("face", p, hd, .62, 0, "skin"), ("hands", p, hn, .34, 0, "skin"), ("eyes", b.parts[1], None, .30, 7, "eyes")):
         FF = part["F"] if keep is None else part["F"][keep]; uv = ch.uv_of(b, 2 if part is p else 1); V2, F2, J2, W2, U2 = decimate(part["V"], FF, part["J"], part["W"], uv, share, len(b.jn)); s.P.append(dict(name=name, V=V2, F=F2, J=J2, W=W2, uv=U2, N=ch.normals(V2, F2), tex=tex, m=np.full(len(F2), m)))
 def decimate(V, F, J, W, uv, share, nj):
-    import bpy; ids, inv = np.unique(F, return_inverse=True); F = inv.reshape(-1, 3); V, J, W, uv = V[ids], J[ids], W[ids], uv[ids]; q, back = np.unique(V.round(6), axis=0, return_inverse=True); back = back.ravel(); first = np.zeros(len(q), int); first[back] = np.arange(len(V)); G = back[F]; ok = (G[:, 0] != G[:, 1]) & (G[:, 1] != G[:, 2]) & (G[:, 0] != G[:, 2]); G, F = G[ok], F[ok]
+    import bpy
+    if share >= 1: ids, inv = np.unique(F, return_inverse=True); return V[ids], inv.reshape(-1, 3), J[ids], W[ids], uv[ids]
+    ids, inv = np.unique(F, return_inverse=True); F = inv.reshape(-1, 3); V, J, W, uv = V[ids], J[ids], W[ids], uv[ids]; q, back = np.unique(V.round(6), axis=0, return_inverse=True); back = back.ravel(); first = np.zeros(len(q), int); first[back] = np.arange(len(V)); G = back[F]; ok = (G[:, 0] != G[:, 1]) & (G[:, 1] != G[:, 2]) & (G[:, 0] != G[:, 2]); G, F = G[ok], F[ok]
     me = bpy.data.meshes.new("d"); me.from_pydata(q.tolist(), [], G.tolist()); l = me.uv_layers.new(name="u"); l.data.foreach_set("uv", uv[F.ravel()].ravel()); ob = bpy.data.objects.new("d", me); bpy.context.scene.collection.objects.link(ob); [ob.vertex_groups.new(name=str(i)) for i in range(nj)]
     for v, i in enumerate(first):
         for a, w in zip(J[i], W[i]):
@@ -244,22 +248,22 @@ def decimate(V, F, J, W, uv, share, nj):
         for z, (w, gr) in enumerate(sorted(((x.weight, x.group) for x in v.groups), reverse=True)[:4]): JJ[i, z], WW[i, z] = gr, w
     WW /= WW.sum(1, keepdims=True); T = np.array([p.vertices[:] for p in m.polygons]); UL = np.array([d.uv[:] for d in m.uv_layers[0].data])[np.array([p.loop_indices[:] for p in m.polygons])]; key = np.c_[T.ravel(), (UL.reshape(-1, 2) * 1e5).round()]; k_, at, inv = np.unique(key, axis=0, return_index=True, return_inverse=True); vid = T.ravel()[at]; bpy.data.objects.remove(ob); return X[vid], inv.reshape(-1, 3), JJ[vid], WW[vid], UL.reshape(-1, 2)[at]
 
-def build(parts, side, C, out):
-    s = Model(); b = s.b; hv = s.V[(s.dom == "Head") & (np.abs(s.V[:, 0]) < .01)]; ey = b.parts[1]["V"][:, 1].mean(); q = hv[(hv[:, 1] < ey - .01) & (hv[:, 1] > ey - .075)]; s.nose = q[q[:, 2].argmax()]; L = plates(s); flats = {}; F0 = 16
+def build(parts, side, C, out, hero="hobb", model=None, plates=plates, thin=thin, glow=("lamp_glass",)):
+    s = (model or Model)(); b = s.b; hv = s.V[(s.dom == "Head") & (np.abs(s.V[:, 0]) < .01)]; ey = b.parts[1]["V"][:, 1].mean(); q = hv[(hv[:, 1] < ey - .01) & (hv[:, 1] > ey - .075)]; s.nose = q[q[:, 2].argmax()]; L = plates(s); flats = {}; F0 = 16
     import export_hero as xh
     for dens in np.arange(2600, 400, -20.):
         sz = {p.name: (max(8, int(p.W * dens * p.dens)) + 8, max(8, int(p.Hh * dens * p.dens)) + 8) for p in L}; sz.update({"flat_" + m: (F0, F0) for m in ORDER}); at = xh.maxrects(sz, side, side) if sum(a * b for a, b in sz.values()) < .97 * side ** 2 else None
         if at: break
-    print(f"[hobb] {len(L)} plates, {dens:.0f} texels a metre on a {side} sheet, {sum(a * b for a, b in sz.values()) / side ** 2:.0%} used")
+    print(f"[{hero}] {len(L)} plates, {dens:.0f} texels a metre on a {side} sheet, {sum(a * b for a, b in sz.values()) / side ** 2:.0%} used")
     A = np.zeros((side, side, 3)); A[:] = (90, 74, 56); N = np.zeros((side, side, 3)); N[..., 2] = 1; M = np.zeros((side, side, 2)); M[..., 1] = .3; GL = np.zeros((side, side)); n = {}
     for m in ORDER: x, y = at["flat_" + m]; A[y:y + F0, x:x + F0] = MATERIAL[m][0]; M[y:y + F0, x:x + F0] = MATERIAL[m][1:]; flats[m] = tuple((q + d) / side for q, d in zip((x, y, x + F0, y + F0), (4, 4, -4, -4)))
     for p in L:
         x, y = at[p.name]; w, h = sz[p.name]; pad = lambda a: np.pad(a, ((4, 4), (4, 4)) + ((0, 0),) * (a.ndim - 2), mode="edge"); rgb, me, smo, nn, hh = map(pad, p.raster(w - 8, h - 8)); cav = np.clip((gaussian_filter(hh, 5) - hh) / .0012, -1, 1); rgb = rgb * (1 - .42 * np.clip(cav, 0, 1) + .12 * np.clip(-cav, 0, 1))[..., None]
-        if p.name == "lamp_glass": GL[y:y + h, x:x + w] = (rgb[..., 0] > 190) * 1.; rgb = np.where(rgb[..., :1] > 190, rgb / (1 + .12 * np.clip(-cav, 0, 1))[..., None], rgb)
+        if p.name in glow: GL[y:y + h, x:x + w] = (rgb[..., 0] > 190) * 1.; rgb = np.where(rgb[..., :1] > 190, rgb / (1 + .12 * np.clip(-cav, 0, 1))[..., None], rgb)
         A[y:y + h, x:x + w] = rgb; M[y:y + h, x:x + w, 0] = me; M[y:y + h, x:x + w, 1] = smo; N[y:y + h, x:x + w] = nn; rect = ((x + 4) / side, (y + 4) / side, (x + w - 4) / side, (y + h - 4) / side); c = 0
         for q, (V, F, nv, uv) in enumerate(p.build(rect, flats)): c += len(F) * (2 if p.mirror else 1); s.add(p.name + ("" if q == 0 else "_in" if (p.lining and q == len(p.lips) + 1) else "_rim"), V, F, p.w(V) if callable(p.w) else p.w, p.mirror, nv, uv, MAT_ID)
         n[p.name] = c
-    thin(s); s.face_dens = (s.nose[1] - .06, 2.2); n.update({q["name"]: len(q["F"]) for q in s.P[-3:]}); save = lambda a, f: Image.fromarray(np.clip(a, 0, 255).astype("u1")).save(os.path.join(out, f)); save(A, "armour_albedo.png"); save((N * .5 + .5) * 255, "armour_normal.png"); save(np.dstack([M * 255, np.zeros((side, side))]), "armour_mat.png"); save(GL * 255, "armour_glow.png"); return s, n
+    thin(s); s.face_dens = (s.nose[1] - .06, 2.2); n.update({q["name"]: len(q["F"]) for q in s.P if q["name"] in ("face", "hands", "eyes", "body")}); save = lambda a, f: Image.fromarray(np.clip(a, 0, 255).astype("u1")).save(os.path.join(out, f)); save(A, "armour_albedo.png"); save((N * .5 + .5) * 255, "armour_normal.png"); save(np.dstack([M * 255, np.zeros((side, side))]), "armour_mat.png"); save(GL * 255, "armour_glow.png"); return s, n
 
 def paint_skin(s, size=1024):
     import clemence_head as ch
@@ -280,10 +284,12 @@ def cardpose(s, C):
     b = s.b; L = b.locals_(C, "Sword_Idle", 0.); keep = [n for n in b.jn if n.startswith(("index", "middle", "ring", "pinky", "thumb"))]; G = b.globals_([b.rest[i] if n in b.jn and n not in keep else L[i] for i, n in enumerate(b.names)])
     aim(b, G, "upperarm_r", "lowerarm_r", (-.52, -1, -.05)); aim(b, G, "lowerarm_r", "hand_r", (.06, -.72, .70)); aim(b, G, "upperarm_l", "lowerarm_l", (.55, -1, .15)); aim(b, G, "lowerarm_l", "hand_l", (-.62, .05, .78)); aim(b, G, "thigh_l", "calf_l", (.16, -1, .03)); aim(b, G, "thigh_r", "calf_r", (-.16, -1, 0)); twist(b, G, "lowerarm_r", "hand_r", (0, 0, 1), (.80, .62, .3)); twist(b, G, "lowerarm_l", "hand_l", (0, 1, 0), (.70, -.05, .72)); return np.stack([G[q] @ b.IBM[i] for i, q in enumerate(b.joints)])
 POSES = [("Sword_Idle", .3), ("Sword_Attack", .42), ("Jog_Fwd_Loop", .30), ("Hit_Kneel", .55), ("Punch_Cross", .5), ("Defeat_Slump", .9)]
-if __name__ == "__main__":
-    OUT = sys.argv[1]; os.makedirs(OUT, exist_ok=True); C = g.Clips(os.path.join(bt.BF, "../models/ubc_anims.glb")); s, n = build(None, 2048, C, OUT); save = lambda a, f: Image.fromarray(np.clip(a, 0, 255).astype("u1")).save(os.path.join(OUT, f)); save(paint_skin(s), "skin.png"); save(paint_eyes(s), "eyes.png"); save(np.zeros((8, 8, 3)), "hair.png")
+def preview(OUT, hero, build, paint_skin, paint_eyes, cardpose, POSES):
+    """the textures and scene.npz for render_blockout.py"""
+    os.makedirs(OUT, exist_ok=True); C = g.Clips(os.path.join(bt.BF, "../models/ubc_anims.glb")); s, n = build(None, 2048, C, OUT); save = lambda a, f: Image.fromarray(np.clip(a, 0, 255).astype("u1")).save(os.path.join(OUT, f)); save(paint_skin(s), "skin.png"); save(paint_eyes(s), "eyes.png"); save(np.zeros((8, 8, 3)), "hair.png")
     sc = {"names": np.array([p["name"] for p in s.P])}; Ms = {f"{c}@{u}": s.b.mats(C, c, u) for c, u in POSES}; Ms["card"] = cardpose(s, C); Ms["bind"] = np.stack([np.eye(4)] * len(s.b.joints))
     for i, p in enumerate(s.P):
         sc.update({f"F{i}": p["F"], f"m{i}": p["m"], f"uv{i}": p["uv"], f"N{i}": p["N"]})
         for q, M in Ms.items(): v = bt.skin(M, p["V"], p["J"], p["W"]); sc[f"{q}|{i}"] = v.astype("f4"); sc[f"{q}_N{i}"] = (bt.skin(M, p["V"] + p["N"] * .01, p["J"], p["W"]) - v) * 100
-    np.savez(os.path.join(OUT, "scene.npz"), **sc); print("[hobb] triangles:", ", ".join(f"{a} {c}" for a, c in n.items())); print(f"[hobb] {sum(n.values())} in all, {max(p['V'][:, 1].max() for p in s.P):.2f} m tall")
+    np.savez(os.path.join(OUT, "scene.npz"), **sc); print(f"[{hero}] triangles:", ", ".join(f"{a} {c}" for a, c in n.items())); print(f"[{hero}] {sum(n.values())} in all, {max(p['V'][:, 1].max() for p in s.P):.2f} m tall")
+if __name__ == "__main__": preview(sys.argv[1], "hobb", build, paint_skin, paint_eyes, cardpose, POSES)
