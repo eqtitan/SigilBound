@@ -7,6 +7,9 @@
 
 ## 2026-12-24 | See what you type
 fix: On a phone, the keyboard no longer hides the box you are typing in. The box and its button move up above the keyboard.
+## 2026-12-24 | Faelan Galeheart, rebuilt
+new: Faelan is rebuilt from his portrait: feathered shoulders, a great war horn on his back and a hooked spear.
+change: He has his own spear moves now, and lifts his spear to the sky for his ultimate.
 ## 2026-12-24 | Silas Penumbra, rebuilt
 new: Silas is rebuilt from his portrait: a great iron key, a cowl and cloak, and a sleeping moon with burning eyes on his shield.
 change: He strikes with his key and holds his round shield clear of his body.

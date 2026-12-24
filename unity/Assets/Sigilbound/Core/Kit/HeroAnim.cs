@@ -137,7 +137,7 @@ namespace Sigilbound.Core
         public static readonly float[] FistCurl = { 85f, 100f, 75f };
         // Heroes whose own clips close both hands themselves (blenderforge/hand/arm_clear.py): HandGrip starts from the rest pose and
         // left Clemence's thumb sticking out from the sword.
-        static readonly HashSet<string> OwnFists = new HashSet<string> { "clemence", "hobb", "gorrum", "silas" };
+        static readonly HashSet<string> OwnFists = new HashSet<string> { "clemence", "hobb", "gorrum", "silas", "faelan" };
         public static bool HdGrips(string heroId)
         {
             if (OwnFists.Contains(heroId)) return false;

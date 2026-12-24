@@ -264,7 +264,7 @@ namespace Sigilbound.Core
         // bastian (2026-12-22, L506): lying in his own Death and Defeat his whole body sat 8 cm under the floor and in the fall his left
         // hand went 12 cm under, so from behind the forearm ended in a stump with the fist apart from it (build 51145124346 hang-fall-back).
         // With the clamp emulated offline the trunk lies on the floor and the left hand is at most 1.7 cm under, mid-fall only.
-        public static readonly HashSet<string> LegacyClampLying = new HashSet<string> { "bastian", "clemence", "hobb", "gorrum", "silas" };
+        public static readonly HashSet<string> LegacyClampLying = new HashSet<string> { "bastian", "clemence", "hobb", "gorrum", "silas", "faelan" };
         // How far above the floor the clamp holds the lowest trunk, head or arm collider when a body is much wider than its colliders.
         // Odo's belly lay 16 cm under the floor in Defeat_Slump even with the clamp (offline,
         // the clamp emulated; real build 48842626843). Only a lying body gets near: standing, the lowest of them is a hand ~0.6 m up.
