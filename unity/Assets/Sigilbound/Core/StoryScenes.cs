@@ -74,8 +74,8 @@ namespace Sigilbound.Core
         static readonly (string mesh, float top)[] Reveal =
         {
             ("wagon", 3.7f), ("drowned_mill", 6.6f), ("cairn", 5.2f), ("stilt_hut", 5.8f), ("bellspire", 14.3f),
-            ("glass_wastes", 7.7f), ("stormcrown", 11.3f), ("hollow_deep", 4.9f), ("sunken_cathedral", 9f), ("last_pyre", 6.4f),
-            ("lighthouse", 7.3f), ("drowned_shrine", 5.7f), ("kings_barrow", 5.7f), ("great_tree", 11.3f), ("sea_throne", 8f),
+            ("glass_wastes", 7.7f), ("stormcrown", 11.3f), ("hollow_deep", 6.5f), ("sunken_cathedral", 9f), ("last_pyre", 6.6f),
+            ("lighthouse", 7.3f), ("drowned_shrine", 6.2f), ("kings_barrow", 5.7f), ("great_tree", 12f), ("sea_throne", 8f),
         };
         public static (Piece piece, float top)? RevealOf(int chapter)
         {
@@ -231,12 +231,12 @@ namespace Sigilbound.Core
                 S("The king's barrow", Mood.Night, P("kings_barrow", 0, 14.5f, 0, 1.35f, 5, "tide", fx: LairFx.Pulse)),
             },
             new[] { // 14. The Ember Groves
-                S("The grove edge", Mood.Dusk, P("dead0", -6.5f, 8), P("roots", 7, 10, 0, 0.7f, 2), P("great_tree", 3, 23, 0, 0.4f, 4, "light", far: true)),
-                S("The charcoal burners", Mood.Dusk, P("kiln", -6.5f, 9, 20, 1, 1.5f), P("kiln", 7, 10, -30, 1, 1.5f), P("great_tree", -3, 23, 0, 0.37f, 4, "light", far: true)),
-                S("The burning arch", Mood.Night, P("burning_arch", 0, 13, 0, 0.87f, 3), P("great_tree", 6, 23, 0, 0.41f, 4, "light", far: true)),
-                S("The cinder stream", Mood.Night, P("cinder_stream", 6, 11.5f, 20, 1, 3), P("great_tree", -3, 22, 0, 0.37f, 4, "light", far: true)),
-                S("The heartwood ring", Mood.Night, P("roots", -6.5f, 10.5f, 0, 1, 2.5f), P("roots", 7, 11, 40, 1, 2.5f), P("great_tree", 0, 18.5f, 0, 0.41f, 4, "light")),
-                S("The burning great tree", Mood.Night, P("great_tree", 0, 14.5f, 0, 1.15f, 4.5f, "light", fx: LairFx.Flare, fxY: 7f)),
+                S("The grove edge", Mood.Dusk, P("dead0", -6.5f, 8), P("roots", 7, 10, 0, 0.7f, 2), P("great_tree", 3, 23, 0, 0.4f, 4, "fire", far: true), P("great_tree_crown", 3, 23, 0, 0.4f, 4, far: true)),
+                S("The charcoal burners", Mood.Dusk, P("kiln", -6.5f, 9, 20, 1, 1.5f), P("kiln", 7, 10, -30, 1, 1.5f), P("great_tree", -3, 23, 0, 0.37f, 4, "fire", far: true), P("great_tree_crown", -3, 23, 0, 0.37f, 4, far: true)),
+                S("The burning arch", Mood.Night, P("burning_arch", 0, 13, 0, 0.87f, 3), P("great_tree", 6, 23, 0, 0.41f, 4, "fire", far: true), P("great_tree_crown", 6, 23, 0, 0.41f, 4, far: true)),
+                S("The cinder stream", Mood.Night, P("cinder_stream", 6, 11.5f, 20, 1, 3), P("great_tree", -3, 22, 0, 0.37f, 4, "fire", far: true), P("great_tree_crown", -3, 22, 0, 0.37f, 4, far: true)),
+                S("The heartwood ring", Mood.Night, P("roots", -6.5f, 10.5f, 0, 1, 2.5f), P("roots", 7, 11, 40, 1, 2.5f), P("great_tree", 0, 18.5f, 0, 0.41f, 4, "fire"), P("great_tree_crown", 0, 18.5f, 0, 0.41f, 4)),
+                S("The burning great tree", Mood.Night, P("great_tree", 0, 14.5f, 0, 1.15f, 4.5f, "fire", fx: LairFx.Flare, fxY: 2.2f), P("great_tree_crown", 0, 14.5f, 0, 1.15f, 4.5f)),
             },
             new[] { // 15. The Storm Coast (water beyond z 10)
                 S("The cliff path", Mood.Day, P("stone0", -6, 6.5f), P("stone1", 6.5f, 8), P("sea_throne", -3, 23, 8, 0.32f, 4, "gale", far: true)),

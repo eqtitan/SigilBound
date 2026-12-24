@@ -125,7 +125,7 @@ namespace Sigilbound.Client
         // ---- image-to-3D landmarks (Tools~/scenery/i3d_landmark.py): Resources/Scenery/Landmarks/<name>.bytes, SBL1 ----
         // A mesh with real UVs plus a gradient-map texture: per texel a material row and a shade, painted at arena build time
         // from the chapter's ramp (SceneryPaint.LandmarkTexture), so it wears the biome's palette like the procedural props.
-        public sealed class LandmarkData { public Mesh Mesh; public byte[] Shade, Row; public int W, H; }
+        public sealed class LandmarkData { public Mesh Mesh; public byte[] Shade, Row; public int W, H; public bool Crafted; }   // Crafted: hand-built (rows 17 and 18), so its glow map sits on the surface shader
         static readonly Dictionary<string, LandmarkData> _landmarks = new Dictionary<string, LandmarkData>();
         public static LandmarkData Landmark(string name)
         {
@@ -160,6 +160,7 @@ namespace Sigilbound.Client
             for (int i = 0; i < ic; i++) idx[i] = br.ReadUInt16();
             int w = br.ReadInt16(), h = br.ReadInt16();
             var d = new LandmarkData { W = w, H = h, Shade = br.ReadBytes(w * h), Row = br.ReadBytes(w * h) };
+            d.Crafted = System.Array.Exists(d.Row, r => r > SceneryPaint.GlowRow);
             var mesh = new Mesh { name = name };
             mesh.vertices = pos; mesh.normals = nrm; mesh.uv = uv; mesh.triangles = idx; mesh.RecalculateBounds();
             d.Mesh = mesh;

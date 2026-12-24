@@ -53,6 +53,13 @@ namespace Sigilbound.Client
             var t = Surfaces.PropTile; m.SetVector("_Tiles", new Vector4(t[1], t[2], t[3], t[4]));
             return true;
         }
+        // A landmark that glows: the same, with its painted glow on top (the boss stage's pulse drives _EmissionColor).
+        public static bool GlowingProps(Material m, Texture2D mask, Color glow, int tier)
+        {
+            if (!Props(m, tier)) return false;
+            m.EnableKeyword("_EMISSION"); m.SetTexture("_EmissionMap", mask); m.SetColor("_EmissionColor", glow);
+            return true;
+        }
         static void Move(Material m, float smoothness)
         {
             var tex = m.mainTexture; var c = Materials.BaseColor(m);
