@@ -5,6 +5,9 @@
 # A merged branch's entry goes ON TOP with the merge date, never at the date it was written: the game only shows
 # entries above the last one a player saw (ChangelogTests checks this against Tests~/fixtures/changelog-released.txt).
 
+## 2026-12-23 | Hobb Lanternjaw, rebuilt
+new: Hobb is rebuilt from his portrait: riveted helm, big red beard, and his lantern glowing on his jaw.
+change: He swings a real wooden club and holds his six-sided shield clear of his body.
 ## 2026-12-23 | Shields rest on the ground
 fix: When a hero with a shield on the arm falls onto their back, the shield rests on the ground beside them instead of sinking into it.
 

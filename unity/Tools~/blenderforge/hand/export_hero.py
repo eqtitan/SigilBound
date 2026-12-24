@@ -59,7 +59,8 @@ def export(hero, s, sheets, OUT, size, z=1.):
             if m == BROW: use.append((i, f, "lash", None)); continue
             for q, isl in enumerate(islands(p, m, p["uv"])):
                 F = p["F"][isl]; uv = p["uv"]; lo, hi = uv[F].min((0, 1)), uv[F].max((0, 1)); a3, a2 = areas(p["V"], F), max(areas2(uv, F), 1e-12); d = DENS[m] * k_; c = p["V"][F].mean((0, 1))
-                if m == SKIN and c[1] > 1.53 and c[2] > .02: d *= 2.0                                                            # her face
+                fy, fd = getattr(s, "face_dens", (1.53, 2.0))
+                if m == SKIN and c[1] > fy and c[2] > .02: d *= fd                                                            # her face
                 sc = d * math.sqrt(a3 / a2); wh = np.maximum(np.ceil((hi - lo) * sc).astype(int), 2) + 2 * GAP; key = (i, int(m), q); items[key] = tuple(int(x) for x in wh); use.append((i, isl, "island", (key, lo, sc, int(m))))
     for n, sh in sheets.items(): items[n] = (int(sh[3][0] * k) + 2 * GAP, int(sh[3][1] * k) + 2 * GAP)
     items["lash"] = (16, 16); at = maxrects(items, size, size); area = sum(a * b for a, b in items.values()) / size ** 2
@@ -69,10 +70,12 @@ def export(hero, s, sheets, OUT, size, z=1.):
         x, y = at[key]; w, h = items[key]; AL[y:y + h, x:x + w] = a; MA[y:y + h, x:x + w, 0] = me; MA[y:y + h, x:x + w, 1] = sg
         if n is not None: NO[y:y + h, x:x + w] = n
     x, y = at["lash"]; AL[y:y + 16, x:x + 16] = (30, 17, 12)
-    for n, (a, nn, mm, wh) in sheets.items():
+    for n, (a, nn, mm, wh) in [(n, q[:4]) for n, q in sheets.items()]:
         w, h = items[n][0] - 2 * GAP, items[n][1] - 2 * GAP; rs = lambda im: np.asarray(Image.fromarray(np.clip(im, 0, 255).astype("u1")).resize((w, h), Image.LANCZOS), float); pad = lambda q: np.pad(q, ((GAP, GAP), (GAP, GAP), (0, 0)), mode="edge"); q = pad(rs(a)); nr = None
         if nn is not None: nr = pad(rs(nn)) / 127.5 - 1; nr /= np.linalg.norm(nr, axis=-1, keepdims=True)
         mt = pad(rs(np.dstack([mm, mm[..., :1]]))) / 255 if mm is not None else None; put(n, q, nr, mt[..., 0] if mt is not None else 0, mt[..., 1] if mt is not None else .30)
+    if any(len(q) > 4 for q in sheets.values()):                 # what shines (a lantern's panes): its own map beside the others
+        GW = np.zeros((size, size, 3)); n, gl = next((n, q[4]) for n, q in sheets.items() if len(q) > 4); x, y = at[n]; w, h = [q - 2 * GAP for q in items[n]]; GW[y + GAP:y + GAP + h, x + GAP:x + GAP + w] = np.asarray(Image.fromarray(gl.astype("u1")).resize((w, h), Image.LANCZOS), float); Image.fromarray(np.clip(GW, 0, 255).round().astype("u1")).save(os.path.join(OUT, f"SB_Hero_{hero}_HD_glow.png"))
     skin, eyes = [np.asarray(Image.open(os.path.join(OUT, f)).convert("RGB"), float) for f in ("skin.png", "eyes.png")]; V, N, U, J, W, F = [], [], [], [], [], []; GL = None; o = 0; DK = []; CM = []
     from scipy.ndimage import map_coordinates
     for i, isl, kind, info in use:
@@ -88,7 +91,13 @@ def export(hero, s, sheets, OUT, size, z=1.):
                 src = skin if m == SKIN else eyes; S = src.shape[0]; yy, xx = np.mgrid[0:h, 0:w]; cu = (xx + .5 - GAP) / sc + lo[0]; cv = (yy + .5 - GAP) / sc + lo[1]; b = max(S / sc * .5 - .5, 0); q = np.stack([map_coordinates(gaussian_filter(src[..., c], b) if b > .2 else src[..., c], [cv * S - .5, cu * S - .5], order=1, mode="nearest") for c in range(3)], -1); blank = q.max(-1) < 14; q[blank] = np.median(q[~blank], 0) if (~blank).any() else 0; put(key, q, None, 0, .36 if m == SKIN else .82)
             uv = (loc + [x, y]) / size
         V.append(v); N.append(nn); U.append(uv); J.append(p["J"][vid]); W.append(p["W"][vid]); F.append(ff + o); o += len(v); CM.append(np.full(len(v), p.get("calm", False))); DK.append(np.full(len(v), p.get("dark", False) or (kind == "island" and info[3] in CLOTH)))
-    V, N, U, J, W, F = [np.concatenate(q) for q in (V, N, U, J, W, F)]; e = areas  # one body, one primitive
+    V, N, U, J, W, F = [np.concatenate(q) for q in (V, N, U, J, W, F)]
+    zero = np.where(~(np.linalg.norm(N, axis=1) > .5))[0]           # a pole of a plate (the top of a helm) has no normal: a zero one turns to NaN on the GPU, and bloom spreads it over the whole hero
+    if len(zero):
+        fn = np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]]); fn *= np.sign((fn * N[F].sum(1)).sum(1))[:, None]
+        for i in zero: q = fn[(np.linalg.norm(V[F] - V[i], axis=2) < 1e-5).any(1)].sum(0); N[i] = q / np.linalg.norm(q)
+    N /= np.linalg.norm(N, axis=1, keepdims=True); assert np.isfinite(N).all() and np.isfinite(V).all(), "a normal or a point is not a number"
+    e = areas  # one body, one primitive
     keep = np.linalg.norm(np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]]), axis=-1) > 1e-10; F = F[keep]
     save = lambda a, n: Image.fromarray(np.clip(a, 0, 255).round().astype("u1")).save(os.path.join(OUT, f"SB_Hero_{hero}_HD_{n}.png"), compress_level=3); save(AL, "albedo"); save((NO * .5 + .5) * 255, "normal"); save(np.dstack([MA * 255, np.zeros((size, size))]), "mat")
     write(os.path.join(OUT, f"SB_Hero_{hero}_HD.glb"), hero, s.b, (V, N, U, J, W, F), GL, np.concatenate(DK), np.concatenate(CM)); print(f"[export] {len(F)} triangles + glass {len(GL[5]) if GL else 0}, {len(V)} vertices, {len(at)} pieces on a {size} sheet, {area:.0%} used, body at {z:.0%} of the wished density"); return V, F
@@ -112,7 +121,12 @@ def write(path, hero, b, body, glass, dark, calm):
     j = dict(asset=dict(version="2.0", generator="hand/export_hero.py"), scene=0, scenes=[dict(name="Scene", nodes=[len(nodes) - 1])], nodes=nodes, meshes=meshes, materials=mats, skins=[sk], accessors=accs, bufferViews=views, buffers=[dict(byteLength=len(bin_))]); g.save(path, j, bin_)
 
 if __name__ == "__main__":
-    hero, OUT, parts = sys.argv[1:4]; opt = lambda n, d: sys.argv[sys.argv.index(n) + 1] if n in sys.argv else d; size = int(opt("--size", 2048)); mod = __import__(hero + "_armour"); os.makedirs(OUT, exist_ok=True); C = g.Clips(os.path.join(bt.BF, "../models/ubc_anims.glb")); s, _ = mod.build(parts, 2048, C, OUT); bb = ch.make_head(bt.Body("Female"), log=lambda *a: None); sv = lambda a, n: Image.fromarray(np.clip(a, 0, 255).astype("u1")).save(os.path.join(OUT, n)); sv(ch.paint_skin(bb), "skin.png"); sv(ch.paint_eyes(bb), "eyes.png"); hair = ch.hair_map()
+    hero, OUT, parts = sys.argv[1:4]; opt = lambda n, d: sys.argv[sys.argv.index(n) + 1] if n in sys.argv else d; size = int(opt("--size", 2048)); mod = __import__(hero + "_armour"); os.makedirs(OUT, exist_ok=True); C = g.Clips(os.path.join(bt.BF, "../models/ubc_anims.glb")); s, _ = mod.build(parts, 2048, C, OUT); sv = lambda a, n: Image.fromarray(np.clip(a, 0, 255).astype("u1")).save(os.path.join(OUT, n)); rd = lambda f: np.asarray(Image.open(os.path.join(OUT, f)).convert("RGB"), float)
+    if hasattr(mod, "paint_skin"):                               # a hero whose props and hair are plates too: one finished sheet, and skin and eyes
+        sv(mod.paint_skin(s), "skin.png"); sv(mod.paint_eyes(s), "eyes.png")
+        for p in s.P: p["Nx"] = p["N"]; nm = p["name"]; p["dark"] = nm.startswith(mod.DARK); p["calm"] = nm.startswith(mod.CALM)
+        export(hero, s, dict(armour=(rd("armour_albedo.png"), rd("armour_normal.png"), rd("armour_mat.png")[..., :2], mod.SHEET, rd("armour_albedo.png") * (rd("armour_glow.png") > 90) * getattr(mod, "GLOW", 1.))), OUT, size); sys.exit()
+    bb = ch.make_head(bt.Body("Female"), log=lambda *a: None); sv = lambda a, n: Image.fromarray(np.clip(a, 0, 255).astype("u1")).save(os.path.join(OUT, n)); sv(ch.paint_skin(bb), "skin.png"); sv(ch.paint_eyes(bb), "eyes.png"); hair = ch.hair_map()
     for p in s.P: p["Nx"] = p["N"] if "N" in p else ch.normals(p["V"], p["F"])                                       # normals of the whole shape, before anything is cut away
     bd = next(p for p in s.P if p["name"] == "body"); full = (bd["F"], bd["m"])
     if opt("--cut", None): ak.apply_cut(s.P, opt("--cut", None))

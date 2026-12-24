@@ -73,8 +73,11 @@ static class HdClipTests
     public static void Run(System.Action<bool, string> check)
     {
         var have = new System.Collections.Generic.HashSet<string>(Sigilbound.Core.AnimStyle.HdClips);
-        int own = Sigilbound.Core.HeroActions.AllClips().Count();
-        check(have.Count == 68 + own && have.Count(c => c.StartsWith("Sig_")) == own, $"hd clips: 45 free UAL clips (no T-pose reference) + 3 hand-made + 11 signature ultimates + 9 gown copies (gown_clips.py) + {own} heroes' own (HeroActions)");
+        // a hero's own copies of shared moves can also stand in HdOverrides (Hobb's cast, support, win and talk)
+        var copies = Sigilbound.Core.AnimStyle.HdOverrides.Values.SelectMany(o => new[] { o.Idle, o.Run, o.Walk, o.Support, o.Win, o.Cast, o.Defeat }.Concat(o.Hit ?? new string[0]).Concat(o.BigHit ?? new string[0])
+            .Concat(o.Strike ?? new string[0]).Concat(o.Fidget ?? new string[0]).Concat(o.Death ?? new string[0])).Where(c => c != null && c.StartsWith("Sig_"));
+        int own = Sigilbound.Core.HeroActions.AllClips().Union(copies).Count();
+        check(have.Count == 68 + own && have.Count(c => c.StartsWith("Sig_")) == own, $"hd clips: 45 free UAL clips (no T-pose reference) + 3 hand-made + 11 signature ultimates + 9 gown copies (gown_clips.py) + {own} heroes' own (HeroActions, HdOverrides)");
         // Signature ultimates (docs/sigilbound/ultfx.py): every assigned clip exists, has an impact time, and only
         // Legendary and Epic heroes have one.
         var ultBad = Sigilbound.Core.HeroUlts.Table.Where(kv => !have.Contains(kv.Value) || !Sigilbound.Core.HeroUlts.Impact.ContainsKey(kv.Value)
