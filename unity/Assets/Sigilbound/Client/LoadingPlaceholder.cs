@@ -49,7 +49,7 @@ namespace Sigilbound.Client
         public static void Draw(Rect r, string heroId, Color element, float phase = 0)
         {
             var keep = GUI.color;
-            GUI.color = new Color(1, 1, 1, Alpha);
+            GUI.color = keep * new Color(1, 1, 1, Alpha);   // keep: a page fading in (Motion.cs)
             var tex = Portraits.Get(heroId);
             if (tex != null)
             {
@@ -60,14 +60,14 @@ namespace Sigilbound.Client
             }
             else
             {
-                GUI.color = new Color(element.r * 0.35f + 0.2f, element.g * 0.35f + 0.2f, element.b * 0.35f + 0.22f, Alpha);
+                GUI.color = keep * new Color(element.r * 0.35f + 0.2f, element.g * 0.35f + 0.2f, element.b * 0.35f + 0.22f, Alpha);
                 GUI.DrawTexture(r, Silhouette, ScaleMode.ScaleToFit);
             }
             // The sweep: a soft light band crossing the card, clipped to it.
             float t = Mathf.Repeat(Time.unscaledTime / SweepSeconds + phase, 1f);
             GUI.BeginGroup(r);
             float bw = r.width * 0.55f;
-            GUI.color = new Color(1, 1, 1, 0.22f);
+            GUI.color = keep * new Color(1, 1, 1, 0.22f);
             GUI.DrawTexture(new Rect(-bw + (r.width + bw) * t, 0, bw, r.height), Band);
             GUI.EndGroup();
             GUI.color = keep;

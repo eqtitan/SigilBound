@@ -23,7 +23,7 @@ namespace Sigilbound.Client
         public static Sound I;
         // Sound name the code plays -> file in Resources/Audio. Tests~ checks every name exists.
         // Legendary and Mythical ultimates: a signature of their own each (Core/UltAudio, Tools~/audio/make_hero_ults.py).
-        static Sound() { foreach (var id in UltAudio.Heroes) Files["ult_" + id] = "sfx_ult_" + id; foreach (var id in UltAudio.Transforms) Files["transform_" + id] = "sfx_transform_" + id; }
+        static Sound() { foreach (var id in UltAudio.Heroes) Files["ult_" + id] = "sfx_ult_" + id; for (int k = 0; k < 6; k++) { Files["ash_wind_" + k] = "sfx_ash_wind_" + k; Files["ash_land_" + k] = "sfx_ash_land_" + k; } Files["hit_ash"] = "sfx_ash_hit"; foreach (var id in UltAudio.Transforms) Files["transform_" + id] = "sfx_transform_" + id; }
         public static readonly Dictionary<string, string> Files = new Dictionary<string, string>
         {
             ["hit"] = "sfx_hit_unarmed", ["crit"] = "sfx_crit", ["kill"] = "sfx_kill", ["swing"] = "sfx_swing_blade", ["cast"] = "sfx_hit_magic",
@@ -183,7 +183,7 @@ namespace Sigilbound.Client
         public static Bus BusOf(string name)
         {
             if (string.IsNullOrEmpty(name)) return Bus.Ui;
-            if (name.StartsWith("ult_")) return Bus.Ult;
+            if (name.StartsWith("ult_") || name.StartsWith("ash_")) return Bus.Ult;
             if (name.StartsWith("armour_")) return Bus.Armour;
             if (name == "crit") return Bus.Crit;
             if (name == "hit" || name.StartsWith("hit_")) return Bus.Hit;
@@ -338,11 +338,11 @@ namespace Sigilbound.Client
         public static readonly float[] HitLayer = { 0.6f, 0.75f }, ArmourLayer = { 0.45f, 0.6f };   // { normal, crit }
         public const float CritLayer = 0.4f, UltVolume = 0.7f;
         // A blow landing: the weapon's impact plus the defender's armour answering it. rate < 1 for huge bodies.
-        public void Hit(WeaponFamily f, bool crit, ArmourClass armour = ArmourClass.Leather, float pan = 0, float rate = 1)
+        public void Hit(WeaponFamily f, bool crit, ArmourClass armour = ArmourClass.Leather, float pan = 0, float rate = 1, bool ash = false)
         {
             // The three layers share one blow's headroom (2026-12-04): at the old 1.0 / 1.0 / 0.6 a heavy crit on plate summed
             // three -1 dBTP transients to about +5 dBFS and clipped on its own (Tools~/audio/sfx_render.py measures the mix).
-            Play(f == WeaponFamily.Bow ? "hit_arrow" : "hit_" + Fam(f), crit ? HitLayer[1] : HitLayer[0], rate, 0.06f, pan);
+            Play(ash ? "hit_ash" : f == WeaponFamily.Bow ? "hit_arrow" : "hit_" + Fam(f), crit ? HitLayer[1] : HitLayer[0], rate, 0.06f, pan);
             Play("armour_" + Arm(armour), (crit ? ArmourLayer[1] : ArmourLayer[0]) * ArmourWeight(f), rate, 0.05f, pan);
             if (crit) Play("crit", CritLayer, 1, 0.05f, pan);
         }
@@ -355,6 +355,15 @@ namespace Sigilbound.Client
             Duck(set[0].length * 0.6f); Duck(SceneAudioRules.DuckStingDb, set[0].length * 0.8f);
             Play(name, UltVolume, 1, 0, pan * 0.5f);
         }
+        // Ashmira's six spells (SkillFx.AshWind's k): a wind-up timed to swell into the blow, and the blow itself on the contact frame.
+        public void AshSpell(int k, float contactIn, float pan = 0)
+        {
+            float wait = Mathf.Max(0, contactIn - AshSwell[k]);
+            if (wait > 0.01f) StartCoroutine(AshLater(wait, "ash_wind_" + k, pan)); else Play("ash_wind_" + k, UltVolume, 1, 0.02f, pan * 0.6f);
+        }
+        static readonly float[] AshSwell = { 0.8f, 0.8f, 0.85f, 0.55f, 0.85f, 1.0f };   // seconds from each wind-up file's start to its peak (Tools~/audio/make_ashmira.py)
+        IEnumerator AshLater(float wait, string name, float pan) { yield return new WaitForSeconds(wait); Play(name, UltVolume, 1, 0.02f, pan * 0.6f); }
+        public void AshLand(int k, float pan = 0) => Play("ash_land_" + k, UltVolume, 1, 0.02f, k == 5 ? 0 : pan * 0.3f);
         public void Status(FxType fx, float pan = 0)
         {
             if (fx == FxType.Form) return;   // the form change has its own sound with the burst (Transform), not the buff chime

@@ -5,6 +5,17 @@
 # A merged branch's entry goes ON TOP with the merge date, never at the date it was written: the game only shows
 # entries above the last one a player saw (ChangelogTests checks this against Tests~/fixtures/changelog-released.txt).
 
+## 2026-12-24 | Ashmira burns brighter
+new: Ashmira's six spells have new effects: real fire, falling petals, golden seals and a tree of light.
+new: Each of her spells has its own sounds, from the wind-up to the blow.
+fix: Ripen plays its own sound instead of the Ember Queen's sword cut.
+
+## 2026-12-24 | Menus that move
+new: Pages slide in as you move around, and buttons and cards react when you press them.
+new: Summons charge up before the cards turn over, with the best card last. Tap to skip straight to the result.
+change: A 10x summon now shows ten hero cards instead of a list of names.
+change: Reduce motion in Settings keeps menus still and only fades them.
+
 ## 2026-12-24 | See what you type
 fix: On a phone, the keyboard no longer hides the box you are typing in. The box and its button move up above the keyboard.
 ## 2026-12-24 | Faelan Galeheart, rebuilt

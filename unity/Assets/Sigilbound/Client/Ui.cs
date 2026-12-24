@@ -311,16 +311,22 @@ namespace Sigilbound.Client
         }
 
         // Press feedback for drawn controls (UX review #8): a soft light overlay while held, and on hover with a mouse.
-        public static bool Held(Rect r) => GUI.enabled && Input.GetMouseButton(0) && r.Contains(Event.current.mousePosition) && !Scroller.WasDragging && !(Cover.HasValue && !OnTop && Cover.Value.Contains(Event.current.mousePosition));
+        public static bool Held(Rect r) => GUI.enabled && (Motion.PretendIn(r) || Input.GetMouseButton(0) && r.Contains(Event.current.mousePosition) && !Scroller.WasDragging && !(Cover.HasValue && !OnTop && Cover.Value.Contains(Event.current.mousePosition)));
         static void PressOverlay(Rect r, bool held)
         {
             bool hover = !held && !NoHover && GUI.enabled && !Application.isMobilePlatform && !Input.GetMouseButton(0) && r.Contains(Event.current.mousePosition);
-            if (!held && !hover) return;
+            if (!held && !hover && _glow <= 0) return;
             int rad = Mathf.Abs(r.width - r.height) < 1 ? Mathf.RoundToInt(r.width / 2) : Mathf.RoundToInt(Mathf.Min(12, Mathf.Min(r.width, r.height) / 2));
-            Round(r, held ? new Color(1f, 0.93f, 0.75f, 0.16f) : new Color(1f, 0.93f, 0.75f, 0.07f), held ? new Color(1f, 0.85f, 0.5f, 0.45f) : null, rad);
+            if (hover) Round(r, new Color(1f, 0.93f, 0.75f, 0.07f), null, rad);
+            // The light comes up under the finger and dies away after it (Motion.cs).
+            var keep = GUI.color; GUI.color = new Color(keep.r, keep.g, keep.b, keep.a * _glow);
+            if (_glow > 0) Round(r, new Color(1f, 0.93f, 0.75f, 0.16f), new Color(1f, 0.85f, 0.5f, 0.45f), rad);
+            GUI.color = keep;
         }
-        // A pressed painted plate shrinks a little (3%), so the tap reads even on art without a pressed variant.
-        static Rect Pressed(Rect r) { float dx = r.width * 0.03f, dy = r.height * 0.05f; return new Rect(r.x + dx, r.y + dy, r.width - 2 * dx, r.height - 2 * dy); }
+        static float _glow;   // the press light of the button being drawn (Motion.Press)
+        // A pressed painted plate shrinks a little (3%) and drops a unit, so the tap reads even on art without a pressed variant; it
+        // springs back past its size once. p: how far it is pressed in (Motion.Press).
+        static Rect Pressed(Rect r, float p) { float dx = r.width * 0.03f * p, dy = r.height * 0.05f * p; r.y += p; return new Rect(r.x + dx, r.y + dy, r.width - 2 * dx, r.height - 2 * dy); }
 
         // Generated textures and styles, keyed by a UiKey struct (Core/UiCache.cs): no string building, boxing or
         // closures per call (performance review #5). Kinds:
@@ -961,14 +967,19 @@ namespace Sigilbound.Client
             bool held = Held(hitR);
             if (Event.current.type == EventType.Repaint)
             {
+                float press = Motion.Press(r, held, out _glow, out float ring);
+                if (press != 0 && k != Kind.Ghost) { lr.y += press; _tailRect.y += press; }   // the words go down with the plate
                 if (k != Kind.Ghost)
                 {
-                    var plate = held ? Pressed(r) : r;
+                    var plate = press != 0 ? Pressed(r, press) : r;
                     bool painted = Skin.DrawButton(plate, SkinName(k), held);
                     if (!painted) ButtonStyle(k, px, serif).Draw(plate, GUIContent.none, false, held, false, false);
                     if (k == Kind.ChipOn) SelectedMark(plate, painted);
+                    // A tap that went through: a gold line runs out from the plate.
+                    if (ring > 0) { float g = 7 * ring; Motion.Ring(new Rect(r.x - g, r.y - g, r.width + 2 * g, r.height + 2 * g), Palette.Gold, 0.8f * (1 - ring), Mathf.RoundToInt(Mathf.Min(12, r.height / 2))); }
                 }
                 else PressOverlay(r, held);
+                _glow = 0;
                 if (!string.IsNullOrEmpty(text) && !(serif && LabelRuns(lr, r.height, text, k, px, false, held))) ButtonStyle(k, px, serif, false, true, !oneLine).Draw(lr, new GUIContent(text), false, held, false, false);
                 DrawTail();
             }
@@ -976,6 +987,7 @@ namespace Sigilbound.Client
             if (k != Kind.Ghost && !held && Event.current.type == EventType.Repaint) PressOverlay(r, false); // hover only on plates (the press shows on the plate itself)
             GUI.enabled = was;
             hit = hit && !Scroller.WasDragging;
+            if (hit) Motion.Tapped(r);
             // Every button sounds (drawn ones too): chips tick on and off, Back falls, the rest tap (three variants with a
             // little jitter, so a run of taps never machine-guns); ghost buttons quieter (Core/UiAudio, make_ui.py).
             if (hit) Sound.I?.Play(_tapKey ?? (k == Kind.Chip ? UiAudio.ToggleOn : k == Kind.ChipOn ? UiAudio.ToggleOff : UiAudio.Tap), k == Kind.Ghost ? 0.7f : 1f, 1, 0.04f);

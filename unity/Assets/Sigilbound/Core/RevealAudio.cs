@@ -1,8 +1,8 @@
 // Summon reveal audio by rarity (audio plan item 1, 2026-12-05; docs/sigilbound/audio/AUDIO_PLAN.md section 5).
 // Plain data so Tests~/SummonAudioTests.cs checks it outside Unity. Each rarity has its own fanfare (sfx_reveal_<rarity>,
 // made by Tools~/audio/make_summon.py), growing in length, width and layers; the bigger ones hold the music down while
-// they ring, through the shared mixer's held duck (Sound.Duck, docs/sigilbound/audio/MIXER.md). The summon screen
-// shows its result on the tap's frame, so every reveal lands on its first beat (no charge before it yet).
+// they ring, through the shared mixer's held duck (Sound.Duck, docs/sigilbound/audio/MIXER.md). The shard
+// charges for 0.8 s first (Core/UiMotion), and the reveal lands on its first beat as the best card turns over.
 namespace Sigilbound.Core
 {
     public static class RevealAudio
