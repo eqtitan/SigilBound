@@ -60,6 +60,10 @@ static class PropDropTests
         for (int i = 0; i < 300; i++) { double t = i / 300.0 * 0.28; arm.Add(new V3(t, 0.04 * Math.Cos(i), 0.04 * Math.Sin(i))); }   // the forearm itself
         for (int i = 0; i < 600; i++) { double ang = i * 2.399, r = 0.2 * Math.Sqrt((i + 0.5) / 600); arm.Add(new V3(0.15 + r * Math.Cos(ang), 0.12 + r * Math.Sin(ang), 0.06)); }
         check(PropDrop.MeasureShield(arm, new V3(1, 0, 0), out var sh) && Math.Abs(sh.Normal.Z) > 0.95, $"prop drop: a forearm shield's face is measured across its two wide axes (normal z {sh.Normal.Z:0.00})");
+        check(Math.Abs(sh.Rim.Max(q => q.Z) - 0.06) < 1e-9 && sh.Rim.Max(q => q.Y) > 0.31, "prop drop: a shield's rim points reach its edges, so the layer knows its lowest point (Malachar, Hask)");
+        { double up = PropDrop.ElbowRise(0.02, -0.08, 0.28, 1), short1 = PropDrop.ElbowRise(0.02, -0.9, 0.28, 1);
+          check(Math.Abs(up - 0.11) < 1e-9 && PropDrop.ElbowRise(0.02, 0.4, 0.28, 1) == 0.02 && short1 < 0.28 && short1 > 0.2 && PropDrop.ElbowRise(0.3, -0.9, 0.28, 1) == 0.3,
+              $"prop drop: a levelled shield 8 cm under the floor raises the elbow onto it ({up:0.00}), one in the air does not, never past the upper arm ({short1:0.00})"); }
         check(!PropDrop.MeasureShield(arm.Take(300).ToList(), new V3(1, 0, 0), out _), "prop drop: a bare forearm has no shield");
         check(PropDrop.On("lucan") && PropDrop.HasShield("lucan"), "prop drop: Lucan lays both his mace (hand prop) and his forearm shield");
         check(PropDrop.HasShield("brega") && PropDrop.HasShield("lucan") && PropDrop.HasShield("aurelia") && !PropDrop.HasShield("lune"), "prop drop: Brega, Lucan and Aurelia lay their forearm shields flat when they fall");
@@ -108,6 +112,7 @@ static class PropDropTests
           check(inUnder > PropDrop.SwingFrom && inOut < inUnder, $"prop drop: a hand under the body has no clear heading ({inUnder:0.00}) and one swung out along the floor does better ({inOut:0.00}), so the arm swings out"); }
         check(layer.Contains("SwingArm(scale, body, had, side, ease)") && layer.Contains("PropDrop.SwingOut"), "prop drop: the layer swings a buried prop arm out, and lifts a worn piece whose pivot is under the floor out beside the body (Wynn's quiver)");
         check(layer.Contains("lowerarm_roll_") && layer.Contains("_shieldFrame.localToWorldMatrix"), "prop drop: a forearm shield on a twist roll bone is found and read in that bone's frame (Brega with twist bones)");
+        check(layer.Contains("RaiseShield(e);") && layer.Contains("PropDrop.ElbowRise("), "prop drop: the layer raises a levelled shield out of the floor");
         check(layer.Contains("PropDrop.ShieldTip") && PropDrop.ShieldTip >= 45, "prop drop: a shield set at an angle to the forearm is levelled by tipping the forearm too (Brega's wheel stayed 45 degrees off after the twist)");
         { var headC = new[] { new PropDrop.Seg(new V3(-0.46, 0.1, 0), new V3(-0.66, 0.1, 0), 0.23) };   // her head 46 cm from the hand, along -x
           var graze = new V3(-0.97, 0, -0.25).Normalized;   // flat, just past the head capsule
