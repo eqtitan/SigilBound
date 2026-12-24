@@ -26,6 +26,7 @@ import { fileURLToPath } from "node:url";
 import jpeg from "jpeg-js";
 import { PNG } from "pngjs";
 import { loadHero, poseWorld, poseMix, readGlb } from "./tear_check.mjs";
+import { bodyRule, bodyLift } from "./sunk_check.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ASSETS = path.join(HERE, "..", "..", "Assets", "Sigilbound");
@@ -676,8 +677,14 @@ export function buildRig(h, id, opts = {}) {
 // world matrices with the simulated sb_ joints written back (children re-derived from the parents)
 // The game's ground clamp (Client/BodyPhysics.Clamp, RigProfiles.LegacyGroundClamp): the body of a listed hero is lifted so its
 // lowest head, trunk or arm collider sits on the floor. Without it the preview had Nettle's tail root 17 cm lower than the game.
+// Dying or defeated, the body rule (Core/Rig/BodyFloor.cs) takes its place for the heroes it covers.
 let CLAMPED = null, LYING = new Set();
-function groundClamp(id, rig, world) {
+function groundClamp(id, rig, world, h, clip) {
+  const lift = colliderClamp(id, rig, world), want = bodyRule(id) && /^(Death|Defeat|Sig_.*_(Death|Defeat))/.test(clip) ? bodyLift(h, id, world, lift) : lift;
+  if (want) for (const w of world) if (w) w[13] += want;
+  return want;
+}
+function colliderClamp(id, rig, world) {
   if (!CLAMPED) { const src = fs.readFileSync(path.join(ASSETS, "Core", "Rig", "RigProfiles.cs"), "utf8"), m = src.match(/LegacyGroundClamp\s*=\s*new HashSet<string>\s*\{([^}]*)\}/), ml = src.match(/LegacyClampLying\s*=\s*new HashSet<string>\s*\{([^}]*)\}/); LYING = new Set(ml ? [...ml[1].matchAll(/"([a-z_]+)"/g)].map((x) => x[1]) : []); CLAMPED = new Set(m ? [...m[1].matchAll(/"([a-z_]+)"/g)].map((x) => x[1]) : []); }
   if (!CLAMPED.has(id) && !LYING.has(id)) return 0;
   let low = 0, trunk = 0;
@@ -686,7 +693,6 @@ function groundClamp(id, rig, world) {
     if (/^(head|neck|chest|spine|hips)/.test(b.name)) trunk = Math.min(trunk, y);
   }
   if (LYING.has(id)) low = Math.max(low, 3 * trunk);   // RigProfiles.LegacyClampLying / RigPhysics.LyingLift: only once the trunk is down (L506)
-  if (low < 0) for (const w of world) if (w) w[13] -= low;
   return -low;
 }
 function applySprings(h, world, rig, carry, kinematic, stats, dt = STEP) {
@@ -850,7 +856,7 @@ export function simulate(id, opts = {}) {
       const t = s * STEP; let u = loop ? (t % L) / L : Math.min(1, t / L);
       if (opts.tour) { const F = [0.08, 0.24, 0.41, 0.57, 0.74, 0.9]; u = F[Math.min(5, Math.floor(s / opts.tour))]; }   // the clip tour: six frozen poses, opts.tour solver steps each
       const world = poseWorld(h, clip, u);
-      groundClamp(id, rig, world);
+      groundClamp(id, rig, world, h, clip);
       // battle motion of the holder (--carry): run-in at 2.6 m/s along +z (hero faces +z), knockback 0.2 m back on a hit
       if (opts.carry) {
         if (/Jog|Run|Walk/.test(clip)) x = 2.6 * t;
@@ -921,7 +927,7 @@ export function playTour(id, opts = {}) {
     slots = slots.filter((o) => o.w > 1e-4 || o.target > 0);
     const layers = slots.filter((o) => o.w > 1e-4).map((o) => ({ name: o.name, u: o.loop ? (o.time % o.len) / o.len : o.time / o.len, w: o.w }));
     world = poseMix(h, layers.length ? layers : [{ name: cur.name, u: 0, w: 1 }]);
-    groundClamp(id, rig, world);
+    groundClamp(id, rig, world, h, cur.name);
     // one solver update per frame with the frame's time, as Client/SpringBones.LateUpdate (Update caps it at 4 steps: at 12 fps the
     // game runs 4 of the 5 steps due, and the old preview ran all 5 as separate updates; cape system, CAPE_SYSTEM.md 4)
     // opts.travel(clip) m/s: the holder runs forward (+z) while that clip plays, as the battle's run-in moves it (Client/SpringBones

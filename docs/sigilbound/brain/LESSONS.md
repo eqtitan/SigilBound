@@ -5670,11 +5670,11 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Evidence: Tests~/PropDropTests.cs, Tests~/GloamTests.cs; PRs #179, #222, #224
 
 ## L534 - Poppy and Perpetua hang in the air when defeated: the hips' travel is turned by the hero's own hip tilt
-- Status: open
+- Status: solved
 - Systems: animation, rig-runtime, hero-models
 - Symptom: in Defeat_Slump Poppy lies about 0.9 m up and Perpetua about 0.2 m (lowest skin).
 - Cause: Client/RigExtras re-expresses each shared clip on the hero's rest pose: position = T1 + D x (p - T0), D being the turn between the two rest rotations of that same bone. The hips' parent is not turned, so their travel should not be either. Where a model's hips rest tilted (Poppy 77 degrees, Perpetua 47, Lune 28), part of "down" becomes "sideways".
-- Fix: none yet. Leaving the hips' travel unturned puts both on the floor offline, but it changes every shared clip of 20 heroes, so it needs its own before and after pair.
+- Fix: RigExtras leaves the hips' travel unturned in the shared clips that lay a hero down (BodyFloor.LayingClip), so no other clip changes; Core/Rig/BodyFloor.cs then rests the trunk on the floor (2026-12-24).
 - Prevention: a bone's travel turns with its parent's fix, not its own. Measure a lying hero's lowest skin as well as what is under the floor: sunk_check reads 0% for a hero in the air.
 - Related: L533
 - Evidence: run 48807394010 Defeat_Slump frames of poppy and perpetua; Client/RigExtras.cs LateUpdate
@@ -5738,3 +5738,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: SurfaceTests checks the line. When timing shader parts, look at a frame from every run: a first round of tests with the wrong Mesa variable changed nothing, and its timings read as "nothing costs anything". Compare CPU seconds (bash time, user), not wall time, and with today's main, not an old build.
 - Related: L005, L538
 - Evidence: Actions run 51206396227, unity/Assets/Sigilbound/Client/Quality.cs
+
+## L541 - A dozen heroes lay under the floor for weeks because the clamp was a list, and its colliders do not follow the mesh
+- Status: solved
+- Systems: animation, rig-runtime, hero-models
+- Symptom: Caspian, Fennick, Lune, Wenna, Nell and about 15 more ended their death 50 to 100 cm under the floor: nothing left on screen but a hand or a hat. PR #222 added 24 names to the ground clamp and was overtaken by main.
+- Cause: the shared clips drop the hips by an amount made for one body, and the clamp was switched on for heroes somebody had noticed. Its colliders miss the mesh both ways: with it Lune would still lie 18 cm deep, and Aurex hung 30 cm in the air.
+- Fix: Core/Rig/BodyFloor.cs and Client/BodyFloorRig.cs measure the hero's own trunk and head (240 points, without pack, wings or skirt) once the torso tips over, for every hero but a short Off list.
+- Prevention: a new hero needs no line. `node sunk_check.mjs HERO` mirrors the rule; film the fall when it says over 25%. A gown's bell or a tail reads deep while the body lies well, so look before adding a line. A rule that waits until the body lies is late: Caspian dipped 33 cm and popped up in two frames until it took hold as the torso tipped.
+- Related: L046, L314, L533, L534
+- Evidence: unity/Assets/Sigilbound/Core/Rig/BodyFloor.cs; unity/Tools~/models/sunk_check.mjs; all 160 heroes filmed before and after in the Linux player of 6855b465
