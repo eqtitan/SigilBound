@@ -340,11 +340,12 @@ namespace Sigilbound.Client
 
         // fullWidth: lay out across the whole screen (battle HUD). Otherwise a ColumnW-wide column,
         // centred in landscape. Call once per OnGUI before drawing.
-        public static void Begin(bool fullWidth = false)
+        // typing: this is the screen or dialog with the text boxes, which moves up while the phone's keyboard is open.
+        public static void Begin(bool fullWidth = false, bool typing = false)
         {
             W = fullWidth || !Landscape ? FullW : Mathf.Min(ColumnW, FullW);
             Offset = (FullW - W) / 2f;
-            GUI.matrix = Matrix4x4.TRS(new Vector3(Offset * Scale, 0, 0), Quaternion.identity, new Vector3(Scale, Scale, 1));
+            GUI.matrix = Matrix4x4.TRS(new Vector3(Offset * Scale, typing ? -SoftKeyboard.Lift * Scale : 0, 0), Quaternion.identity, new Vector3(Scale, Scale, 1));
             if (_system == null) _system = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
             if (_font == null)
             {
@@ -1201,20 +1202,29 @@ namespace Sigilbound.Client
 
         // Multi-line text box (save codes, promo codes). Tapping it opens the phone keyboard. secret: dots instead of letters,
         // and the phone's password keyboard, which doesn't learn or suggest what is typed.
-        public static string Field(Rect r, string value, int maxLength, bool multiline, bool secret = false)
+        // name: unique on its screen. below: units under the box that must stay above the keyboard too (the button that uses it).
+        public static string Field(Rect r, string name, string value, int maxLength, bool multiline, bool secret = false, float below = 0)
         {
             var key = new UiKey(KField, x: multiline ? 1 : 0, y: Sized(13));
             if (!_kstyles.TryGetValue(key, out var st) || st == null)
                 _kstyles[key] = st = new GUIStyle(multiline ? GUI.skin.textArea : GUI.skin.textField)
                 {
-                    fontSize = Sized(13), wordWrap = multiline, padding = new RectOffset(8, 8, 6, 6), font = _font,
+                    fontSize = Sized(13), wordWrap = multiline, alignment = multiline ? TextAnchor.UpperLeft : TextAnchor.MiddleLeft, padding = new RectOffset(8, 8, 6, 6), font = _font,
                     normal = { background = RoundTex(Palette.Well, Palette.Hex("#5c4a30"), 8), textColor = Palette.Text },
                     focused = { background = RoundTex(Palette.WellFocus, Palette.Gold, 8), textColor = Palette.Text },
                     border = new RectOffset(10, 10, 10, 10),
                 };
             st.font = BodyCanDraw(value) ? _font : _system;
-            if (secret) return GUI.PasswordField(r, value ?? "", '*', maxLength, st);
-            return multiline ? GUI.TextArea(r, value ?? "", maxLength, st) : GUI.TextField(r, value ?? "", maxLength, st);
+            return Typed(r, name, below, () => secret ? GUI.PasswordField(r, value ?? "", '*', maxLength, st)
+                : multiline ? GUI.TextArea(r, value ?? "", maxLength, st) : GUI.TextField(r, value ?? "", maxLength, st));
+        }
+        // Any text box with its own look: named, and kept above the phone's keyboard.
+        public static string Typed(Rect r, string name, float below, System.Func<string> draw)
+        {
+            GUI.SetNextControlName(name);
+            var typed = draw();
+            SoftKeyboard.Report(r, name, below);
+            return typed;
         }
 
         public static string Stars(int n) => new string('★', Mathf.Clamp(n, 0, 6));

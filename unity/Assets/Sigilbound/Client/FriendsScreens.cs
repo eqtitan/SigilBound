@@ -18,6 +18,7 @@ namespace Sigilbound.Client
 
         static GUIStyle Plain(int size, Color c, FontStyle fs = FontStyle.Normal, TextAnchor a = TextAnchor.MiddleLeft, bool wrap = false) =>
             Ui.Style($"plain{size}{c}{fs}{a}{wrap}", () => new GUIStyle(Ui.Label(size, c, fs, a, wrap)) { richText = false });
+        static string Typed(Rect r, string name, string value, int maxLength, int size, float below) => Ui.Typed(r, name, below, () => GUI.TextField(r, value, maxLength, Field(size)));
         static GUIStyle Field(int size = 16) => Ui.Style($"field{Ui.Sized(size)}", () => new GUIStyle
         {
             fontSize = Ui.Sized(size), // Settings > Accessibility > Text size alignment = TextAnchor.MiddleLeft, padding = new RectOffset(12, 12, 6, 6), clipping = TextClipping.Clip,
@@ -62,8 +63,8 @@ namespace Sigilbound.Client
                 Ui.Text(new Rect(r.x + 14, r.y + 10, r.width - 28, 24), "Create your online profile", 16, Palette.Text, FontStyle.Bold);
                 Ui.Text(new Rect(r.x + 14, r.y + 38, r.width - 28, 70), "Pick the name friends will see. You'll get a friend code to share. No email or password needed. Your profile is tied to this device.", 13, Palette.Dim, FontStyle.Normal, TextAnchor.UpperLeft, true);
                 if (string.IsNullOrEmpty(_nameInput) && !string.IsNullOrEmpty(G.S.playerName)) _nameInput = G.S.playerName;
-                _nameInput = GUI.TextField(new Rect(r.x + 14, r.y + 116, r.width - 28, 44), _nameInput, 16, Field());
-                if (Ui.Button(new Rect(r.x + 14, r.y + 172, r.width - 28, 44), on.Busy ? "Creating…" : "Create profile", Ui.Kind.Primary, 16, !on.Busy)) on.Register(_nameInput);
+                _nameInput = Typed(new Rect(r.x + 14, r.y + 116, r.width - 28, 44), "friendname", _nameInput, 16, 16, 56);
+                if (Ui.Button(new Rect(r.x + 14, r.y + 172, r.width - 28, 44), on.Busy ? "Creating…" : "Create profile", Ui.Kind.Primary, 16, !on.Busy)) { SoftKeyboard.Close(); on.Register(_nameInput); }
                 return;
             }
             var d = on.Data;
@@ -90,8 +91,8 @@ namespace Sigilbound.Client
             c = Row(ref y, 96);
             Ui.Panel(c, FriendsPanel);
             Ui.Text(new Rect(c.x + 14, c.y + 8, 200, 22), "Add a friend", 15, Palette.Text, FontStyle.Bold);
-            _codeInput = GUI.TextField(new Rect(c.x + 14, c.y + 40, c.width - 120, 42), _codeInput.ToUpperInvariant(), 8, Field(18));
-            if (Ui.Button(new Rect(c.xMax - 98, c.y + 39, 84, Mathf.Max(44, Ui.Tap)), "Add", Ui.Kind.Primary, 15)) { on.AddFriend(_codeInput); _codeInput = ""; GUI.FocusControl(null); }
+            _codeInput = Typed(new Rect(c.x + 14, c.y + 40, c.width - 120, 42), "friendcode", _codeInput.ToUpperInvariant(), 8, 18, Mathf.Max(44, Ui.Tap) - 42);
+            if (Ui.Button(new Rect(c.xMax - 98, c.y + 39, 84, Mathf.Max(44, Ui.Tap)), "Add", Ui.Kind.Primary, 15)) { SoftKeyboard.Close(); on.AddFriend(_codeInput); _codeInput = ""; }
 
             if (wide) { FriendsFoot(ref y); y = top; Column(cols[1].X, cols[1].W); }
 
@@ -250,11 +251,11 @@ namespace Sigilbound.Client
             Scroller.End();
 
             var bar = new Rect(Pad, area.yMax - 52, Ui.W - 32, 46);
-            GUI.SetNextControlName("chatinput");
-            _chatInput = GUI.TextField(new Rect(bar.x, bar.y, bar.width - 92, 46), _chatInput, 300, Field(15));
+            _chatInput = Typed(new Rect(bar.x, bar.y, bar.width - 92, 46), "chatinput", _chatInput, 300, 15, 0);
             bool enter = Event.current.type == EventType.KeyDown && (Event.current.keyCode == KeyCode.Return || Event.current.keyCode == KeyCode.KeypadEnter) && GUI.GetNameOfFocusedControl() == "chatinput";
             if (Ui.Button(new Rect(bar.xMax - 84, bar.y, 84, 46), "Send", Ui.Kind.Primary, 15) || enter)
             {
+                if (!enter) SoftKeyboard.Close();
                 var text = _chatInput; _chatInput = "";
                 on.SendMessage(text, ok => { if (!ok && string.IsNullOrEmpty(_chatInput)) _chatInput = text; });
                 if (enter) Event.current.Use();

@@ -5,6 +5,8 @@
 # A merged branch's entry goes ON TOP with the merge date, never at the date it was written: the game only shows
 # entries above the last one a player saw (ChangelogTests checks this against Tests~/fixtures/changelog-released.txt).
 
+## 2026-12-24 | See what you type
+fix: On a phone, the keyboard no longer hides the box you are typing in. The box and its button move up above the keyboard.
 ## 2026-12-24 | Silas Penumbra, rebuilt
 new: Silas is rebuilt from his portrait: a great iron key, a cowl and cloak, and a sleeping moon with burning eyes on his shield.
 change: He strikes with his key and holds his round shield clear of his body.

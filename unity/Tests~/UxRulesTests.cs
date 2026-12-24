@@ -108,6 +108,26 @@ static class UxRulesTests
             rowsOk &= boxes.All(b => b.Inside(new Box(0, 0, w, 300)) && b.W >= Math.Min(120, w)) && boxes.All(b => b.YMax <= prim.YMax + 0.1f && (b.Y < prim.Y - 0.1f || b.XMax <= prim.XMax + 0.1f));
             for (int i = 0; i < boxes.Length; i++) for (int j = i + 1; j < boxes.Length; j++) rowsOk &= !boxes[i].Overlaps(boxes[j]);
         }
+        // The phone's keyboard never hides the text box: (box top, height, units under it) of the real screens, phone units
+        // (480 tall), with the keyboard 45-65% of the screen. The box and its button end above it, below the safe top.
+        var typedIn = new (string n, float top, float h, float below)[] { ("Enter code", 211, 60, 68), ("preset name", 209, 60, 70), ("promo code", 330, 60, 0), ("save code", 290, 64, 66), ("friend name", 210, 44, 56), ("chat", 420, 46, 0) };
+        var hidden = new List<string>();
+        foreach (var t in typedIn)
+            foreach (float share in new[] { 0.45f, 0.5f, 0.55f, 0.6f, 0.65f })
+                foreach (float safeTop in new[] { 0f, 12f })
+                {
+                    float kb = 480 * (1 - share), lift = UiLayout.KeyboardLift(t.top, t.h, t.below, safeTop, kb, 480);
+                    if (t.top - lift < safeTop || t.top + t.h + t.below - lift > kb || lift > 480 - kb) hidden.Add($"{t.n} at {share:0%}");
+                }
+        check(hidden.Count == 0, $"keyboard: the text box and its button stay above it{(hidden.Count > 0 ? "; " + string.Join(", ", hidden) : "")}");
+        check(UiLayout.KeyboardLift(40, 60, 60, 0, 216, 480) == 0, "keyboard: a box already in view doesn't move");
+        check(UiLayout.KeyboardLift(100, 300, 0, 10, 216, 480) == 100 - 10 - UiLayout.KeyboardGap, "keyboard: a box taller than the room keeps its top in view");
+        check(UiLayout.KeyboardLift(1500, 60, 0, 0, 216, 480) == 264, "keyboard: a box scrolled out of view never pulls the dialog off the screen");
+        check(UiLayout.KeyboardShare(0.55f, 0, true) == 0.55f && UiLayout.KeyboardShare(0.06f, 0.1f, true) == 0 && UiLayout.KeyboardShare(0, 1, true) > 0.5f && UiLayout.KeyboardShare(0, 1, false) > 0.3f,
+              "keyboard: a navigation bar isn't a keyboard, and a phone that reports nothing gets the usual size");
+        // Every text box reports where it is (Ui.Typed), so none can end up under the keyboard again.
+        var bare = code.Where(kv => !kv.Key.EndsWith("Ui.cs", StringComparison.Ordinal)).SelectMany(kv => kv.Value.Split('\n').Where(l => Regex.IsMatch(l, @"GUI(Layout)?\.(TextField|TextArea|PasswordField)\(") && !l.Contains("Ui.Typed(")).Select(l => kv.Key)).Distinct().ToList();
+        check(bare.Count == 0, $"keyboard: every text box goes through Ui.Field or Ui.Typed{(bare.Count > 0 ? "; " + string.Join(", ", bare) : "")}");
         check(rowsOk, "ux rule 3: Ui.ButtonRow puts the Primary last (bottom right), sizes buttons together and wraps without overlaps (300, 576, 868 wide)");
         check(Regex.Matches(all, @"Ui\.ButtonRow\(").Count >= 6 && Method(bc, "void DrawResults(Rect r, ResultsSpec spec)").Contains("Ui.ButtonRow(") && climb.Contains("Ui.ButtonRow("),
             "ux rule 3: results, summaries and confirms lay their buttons out with Ui.ButtonRow");
@@ -201,7 +221,7 @@ static class UxRulesTests
 
         // ---------- rule 6: modals ----------
         var draw = Method(app, "void DrawModalAndToasts()");
-        check(draw.Contains("Ui.Begin(true);") && draw.Contains("UiLayout.ModalWidth(safe.width, _modalMaxW)") && draw.Contains("UiLayout.ToastWidth(safe.width)") && !draw.Contains("Ui.W - 16") && !draw.Contains("Ui.W - 60"),
+        check(draw.Contains("Ui.Begin(true, ModalOpen);") && draw.Contains("UiLayout.ModalWidth(safe.width, _modalMaxW)") && draw.Contains("UiLayout.ToastWidth(safe.width)") && !draw.Contains("Ui.W - 16") && !draw.Contains("Ui.W - 60"),
             "ux rule 6: modal and toast widths come from the safe screen, not the screen behind");
         check(UiLayout.ModalWidth(1067, 560) == 560 && UiLayout.ModalWidth(390, 560) == 358 && UiLayout.ModalWidth(800, 900) == 768 && UiLayout.ToastWidth(1067) == 620,
             "ux rule 6: the same dialog is 560 wide on any screen at least 592 units wide (results 900)");

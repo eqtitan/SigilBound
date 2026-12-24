@@ -208,11 +208,11 @@ namespace Sigilbound.Client
             {
                 float T = RosterLayout.Tap;
                 Ui.Text(new Rect(b.x, b.y, b.width, 22), "Name (up to 16 letters). Red danger ticks are not saved.", 12, Palette.Dim, FontStyle.Normal, TextAnchor.MiddleLeft, true);
-                _presetName = Ui.Field(new Rect(b.x, b.y + 28, b.width, T), _presetName, RosterPrefs.MaxNameLength, false);
+                _presetName = Ui.Field(new Rect(b.x, b.y + 28, b.width, T), "preset", _presetName, RosterPrefs.MaxNameLength, false, below: b.height - 28 - T);
                 if (Ui.Button(new Rect(b.x, b.yMax - T, b.width / 2 - 5, T), "Cancel", Ui.Kind.Secondary)) CloseModal();
                 if (Ui.Button(new Rect(b.x + b.width / 2 + 5, b.yMax - T, b.width / 2 - 5, T), "Save", Ui.Kind.Primary, 15, _presetName.Trim().Length > 0))
                 {
-                    SavePresetInto(-1, _presetName); CloseModal(); Toast($"Saved \"{G.S.roster.Active.name}\"");
+                    SoftKeyboard.Close(); SavePresetInto(-1, _presetName); CloseModal(); Toast($"Saved \"{G.S.roster.Active.name}\"");
                 }
             });
         }
