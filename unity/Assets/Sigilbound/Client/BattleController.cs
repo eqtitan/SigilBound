@@ -1572,6 +1572,18 @@ namespace Sigilbound.Client
 #if !SB_STORE
         // The feedback window opened over a fight (F1, three fingers): the fight waits the same way, so its results can't open
         // over a half-written report.
+        // Admin menu (App.DebugMenu.cs): the title cards and Titan cinematics hide its button; win and heal ask the lock in Core.
+        public bool InCinema => _cinema;
+        public bool AdminRefill(bool heal = true) => InProgress && _b.RefillTeam(heal);
+        public bool AdminWin()
+        {
+            if (!InProgress || !_b.WinNow()) return false;
+            if (_loop != null) StopCoroutine(_loop);
+            ResetCinema(); _awaiting = false; _actor = null; _banner = "";
+            foreach (var kv in _views) if (!kv.Key.Ally && !kv.Key.Titan && kv.Value != null) kv.Value.Die();
+            Finish();
+            return true;
+        }
         public void HoldForWindow() { if (InProgress && !_paused) { _paused = true; Time.timeScale = 0; _retreatHold = true; } }
 #endif
         void ResumeAfterRetreat()

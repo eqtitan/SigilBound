@@ -161,7 +161,7 @@ static class StoreBuildTests
         check(Hits(false).Any(h => h.Contains("api/sb")) && Hits(false).Any(h => h.Contains("DrawChat(")), "store: the scan finds the Friends code in the tester variant (so it is really looking)");
         check(hits.Count == 0, "store: no Friends UI, chat, friend codes or functions/api/sb calls in the code the store build compiles " + string.Join("; ", hits.Distinct().Take(8)));
         // The tester tools leave nothing behind in the code the store build compiles: no cheat, flag, lock, hash or shortcut.
-        string[] devWords = { "sbDev", "DevTools", "DevLock", "DevToken", "DebugMenu", "DebugApply", "Developer tools", "QuickFeedback", "QuickState", "StateProvider", "ReadFingers", "VersionHold", "HoldForWindow", "PrivateToast", "HoldGesture", "deviceUniqueIdentifier" };
+        string[] devWords = { "sbDev", "DevTools", "DevLock", "DevToken", "DebugMenu", "DebugApply", "Admin menu", "DrawAdmin", "AdminBackup", "AdminWin", "BeforeCheat", "WinNow", "RefillTeam", "QuickFeedback", "QuickState", "StateProvider", "ReadFingers", "VersionHold", "HoldForWindow", "PrivateToast", "HoldGesture", "deviceUniqueIdentifier" };
         List<string> DevHits(bool store) => files.SelectMany(f => Visible(File.ReadAllText(f), store).Split('\n').Where(l => !l.TrimStart().StartsWith("//")).Select(l => { int c = l.IndexOf(" //", StringComparison.Ordinal); return c < 0 ? l : l.Substring(0, c); })
             .SelectMany(l => devWords.Where(w => l.Contains(w)).Select(w => Path.GetFileName(f) + ": " + w))).Distinct().ToList();
         var devTester = DevHits(false); var devStore = DevHits(true);

@@ -12,7 +12,7 @@
 //   -sbDevNew               no save yet: start a new game with the first starter (so there is a team to play with)
 //   -sbDevSeed=<n>          seed the game's random numbers (battles, summons, drops): the same seed and the same
 //                           save and the same taps play out the same way
-//   -sbDevDo=<keys|all>     the Developer tools cheats, comma separated: gold essence tomes shards stages10 stages heroes levels stars
+//   -sbDevDo=<keys|all>     the Admin menu cheats, comma separated: gold essence tomes shards stages10 stages heroes levels stars skills gear tries
 //   -sbDevGod, -sbDevOneHit, -sbDevSpeed=<1|2|3|5>     battle options (as in Developer tools)
 //   -sbDevScreen=<Screen>   open this screen (Home, Campaign, Heroes, Summon, Titan, Modes ...; screens that need a chosen hero or stage are not supported)
 //   -sbDevBattle=<what>     start a fight: stage:<n> (0-based) | hard:<n> | orchard:<n> | titan | practice (fills the team if it is empty)

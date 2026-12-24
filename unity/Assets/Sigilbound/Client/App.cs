@@ -174,6 +174,11 @@ namespace Sigilbound.Client
         {
             var s = SaveCodec.FromCode(code);
             if (s == null) return false;
+            UseSave(s);
+            return true;
+        }
+        void UseSave(SaveData s)
+        {
             Store?.AcceptFresh(); // the player chose this save over the unreadable one
             G = new Game(s);
             G.EnsureDaily();
@@ -183,7 +188,6 @@ namespace Sigilbound.Client
             _lineupKey = "";
             Quality.I?.Set(G.S.settings.quality, Quality.SavedFpsMode(G.S.settings.fpsCap));
             Screen = G.S.started ? ScreenId.Home : ScreenId.Intro;
-            return true;
         }
         public string ExportSaveCode() { Save(); return SaveCodec.ToCode(G.S); }
         void OnApplicationPause(bool paused) { if (paused) Save(); TelemetryHooks.Pause(paused); }
@@ -296,7 +300,7 @@ namespace Sigilbound.Client
             CheckPopups();
 #if !SB_STORE
             ReadFingers();
-            UpdateDebugMenu();       // F2 or four fingers, only once unlocked: Developer tools (App.DebugMenu.cs)
+            UpdateDebugMenu();       // F2 or four fingers, only once unlocked: the Admin menu (App.DebugMenu.cs)
             UpdateQuickFeedback();   // tester builds: F1 or three fingers held = feedback with the screen as it is (App.QuickFeedback.cs)
 #endif
             UpdatePower();
@@ -777,6 +781,9 @@ namespace Sigilbound.Client
             // column or the full width), so a dialog is the same size everywhere (design rule 6).
             Ui.Begin(true);
             var safe = Ui.SafeContent();
+#if !SB_STORE
+            DrawAdminButton();   // only once unlocked (App.DebugMenu.cs)
+#endif
             if (ModalOpen)
             {
                 GUI.DrawTexture(Ui.Screen01, Ui.Solid(new Color(0, 0, 0, 0.7f)));

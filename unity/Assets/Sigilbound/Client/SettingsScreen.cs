@@ -389,8 +389,8 @@ namespace Sigilbound.Client
             Chips(ref y, b, new[] { "Off", "On" }, TelemetryHooks.LocalLog ? 1 : 0, i => { TelemetryHooks.LocalLog = i == 1; if (i == 1) TelemetryHooks.SessionStart(false); Toast(i == 1 ? "Play log on (this phone only)" : "Play log off and deleted"); });
             if (DevTools.Unlocked)   // only on a device where the code was entered (App.DebugMenu.cs)
             {
-                SettingRow(ref y, b, "Developer tools", "Cheats and shortcuts (resources, stages, heroes, god mode, battle speed). Also F2, or hold four fingers on the screen.");
-                if (Ui.Button(new Rect(b.x, y, b.width, Tap), "Open developer tools", Ui.Kind.Secondary, 13)) { CloseModal(); OpenDebugMenu(); }
+                SettingRow(ref y, b, "Admin menu", "Cheats and shortcuts to any part of the game. Also the ADMIN button, F2, or four fingers held on the screen.");
+                if (Ui.Button(new Rect(b.x, y, b.width, Tap), "Open the admin menu", Ui.Kind.Secondary, 13)) { CloseModal(); OpenDebugMenu(); }
                 y += Tap + 10;
             }
 #endif
