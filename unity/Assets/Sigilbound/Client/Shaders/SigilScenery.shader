@@ -4,6 +4,7 @@
 //   ground (_SB_GROUND): two surfaces over world x, z, the base and the worn road and ring, mixed by the painted ground's
 //          alpha and by their own heights (grass creeps between stones), broken up at a second scale so no tile repeats;
 //   props:  one of rock, stone, bark or wood by the ramp's alpha (class / 4), read from three sides, so no prop needs UVs;
+//   glow   (_EMISSION): props with a landmark's glow map on top (a shard, fire, a lit window);
 //   leaves (_SB_LEAF): the same material with cut-out leaf cards (TEXCOORD1: atlas u, v, sway, leaf), lit through from behind
 //          and moving in the wind (_SBWind: 0 = still, Reduce motion).
 // A packed surface texture: R value (0.5 = the paint unchanged), G normal y, B height, A normal x. One read per layer.
@@ -15,6 +16,8 @@ Shader "Sigilbound/Scenery"
         [MainTexture] _BaseMap ("Painted colour", 2D) = "white" {}
         [MainColor] _BaseColor ("Tint", Color) = (1, 1, 1, 1)
         _Smoothness ("Smoothness", Range(0, 1)) = 0.1
+        [HDR] _EmissionColor ("Glow (landmarks)", Color) = (0, 0, 0, 0)
+        _EmissionMap ("Glow map (landmarks)", 2D) = "black" {}
         _Surf0 ("Ground base / rock", 2D) = "grey" {}
         _Surf1 ("Ground worn / stone", 2D) = "grey" {}
         _Surf2 ("Bark", 2D) = "grey" {}
@@ -40,6 +43,7 @@ Shader "Sigilbound/Scenery"
         CBUFFER_START(UnityPerMaterial)
             float4 _BaseMap_ST;
             float4 _BaseColor;
+            float4 _EmissionColor;
             float4 _Tiles;
             float _Smoothness;
             float _Relief;
@@ -73,7 +77,7 @@ Shader "Sigilbound/Scenery"
             #pragma target 3.0
             #pragma vertex Vert
             #pragma fragment Frag
-            #pragma multi_compile_local _ _SB_GROUND _SB_LEAF
+            #pragma multi_compile_local _ _SB_GROUND _SB_LEAF _EMISSION
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE
             #pragma multi_compile_fragment _ _SHADOWS_SOFT
             #pragma multi_compile _ _ADDITIONAL_LIGHTS
@@ -81,6 +85,7 @@ Shader "Sigilbound/Scenery"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
 
             TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
+            TEXTURE2D(_EmissionMap);   // read with _BaseMap's sampler
             TEXTURE2D(_Surf0); SAMPLER(sampler_Surf0);
             TEXTURE2D(_Surf1); TEXTURE2D(_Surf2); TEXTURE2D(_Surf3);   // all four read with _Surf0's sampler
 
@@ -205,6 +210,9 @@ Shader "Sigilbound/Scenery"
                     Prop(i.posT.xyz, dpx, dpy, SafeNormalize(i.normalT), k, bent, v, height);
                     n = lerp(n, bent, on); value = lerp(1.0, v, on);
                     occ = lerp(1.0, lerp(0.65, 1.0, smoothstep(0.05, 0.5, height)), on); gloss = _Smoothness + 0.12 * height * on;
+            #if defined(_EMISSION)
+                    gloss = lerp(gloss, 0.72, smoothstep(0.05, 0.09, paint.a) * (1.0 - on));   // a landmark's crystal (SceneryPaint.GlassAlpha)
+            #endif
             #endif
                 }
                 albedo *= value;
@@ -232,6 +240,9 @@ Shader "Sigilbound/Scenery"
                     float back = saturate(dot(-n, sun.direction)) * 0.45 + pow(saturate(dot(-input.viewDirectionWS, sun.direction)), 4.0) * 0.55;
                     c.rgb += albedo * sun.color * (back * through * lerp(0.35, 1.0, sun.shadowAttenuation) * 0.6);
                 }
+            #endif
+            #if defined(_EMISSION)
+                c.rgb += SAMPLE_TEXTURE2D(_EmissionMap, sampler_BaseMap, i.uv).rgb * _EmissionColor.rgb;
             #endif
                 c.rgb = MixFog(c.rgb, input.fogCoord);
                 return half4(c.rgb, cover);

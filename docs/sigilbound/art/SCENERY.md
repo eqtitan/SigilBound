@@ -309,6 +309,14 @@ procedural mesh of the same name; deleting its file restores the procedural one.
 Generated so far: drowned mill, miller's cottage, wagon, stilt hut, bell tower, Stormcrown crag, lighthouse, sea throne,
 sunken cathedral, king's barrow, toll house, warehouse, chapel, shipwreck, gatehouse, cairn.
 
+**Hand-built** (2026-12-24): the glass spires, the Hollow cavern, the last pyre, the drowned shrine and the burning great tree come
+from `Tools~/scenery/sculpt_landmarks.py` (Blender 4.2, `OUT=DIR python sculpt_landmarks.py [name]`): modelled in code, shaded with
+procedural materials and baked in Cycles to the same SBL1 file, no image generation. Two extra material rows carry what glows:
+17 is graded fire (the shade is the heat: deep in the glow colour when cool, pale when hottest), 18 is crystal (lit and polished
+like glass, glowing only at its palest). Glowing landmarks wear the surface shader too, with their glow map on top (`_EMISSION`).
+The burning tree's leaves are a kit mesh beside it (`great_tree_crown` in `story_act2.bytes`), so they become leaf cards. Name the
+per-vertex heat attribute anything but `heat`: Cycles reads that name as 0.
+
 ### 8.5 Previews and checks
 
 - `dotnet run --project unity/Tests~ -- scenes OUT.json` dumps every stage's layout (items, landmark, road, light,

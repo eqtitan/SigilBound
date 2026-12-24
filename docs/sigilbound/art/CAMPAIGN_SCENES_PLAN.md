@@ -26,7 +26,7 @@ Owned by the lead (plan, tracking, spend and build). Rules for the build live in
 | M1 | Reference chapter end to end | Chapter 2, The Drowned Mill: all 6 stops and the lair reveal, image-to-3D mill and cottage, Blender previews from the game cameras | Done (previews: `scratchpad/scene_previews/chapter02_preview.jpg`) |
 | M2 | Remaining chapters | Same generator and rules for chapters 1, 3-15; image-to-3D signature landmarks where the procedural ones were primitive | Done in code (12 more generated landmarks); previews for all 15 chapters |
 | M3 | In-game check | Screenshot tour of a Unity build of this branch: every chapter's stops 1, 3 and 6 in battle plus the lair reveal, two Hard lairs (`-sbShotsScenes`, workflow input `scenes`) | See section 7 |
-| M4 | Second landmark pass | Landmarks that rely on glowing parts (glass spires, the Hollow cavern, the last pyre, the drowned shrine, the burning tree) and the remaining primitive props | Not started |
+| M4 | Second landmark pass | Landmarks that rely on glowing parts (glass spires, the Hollow cavern, the last pyre, the drowned shrine, the burning tree) and the remaining primitive props | The five glowing landmarks are rebuilt by hand (`Tools~/scenery/sculpt_landmarks.py`, SCENERY.md 8.4). Still to do: the remaining primitive props |
 
 M1 was the gate: "do one chapter fully and stop to report, unless the previews clearly meet the acceptance criteria".
 The chapter 2 previews met every automated criterion below and the mill read as a textured, painted building, so the

@@ -100,7 +100,6 @@ namespace Sigilbound.Client
         // fire story pieces such as the Last Pyre), and for option C every other emissive prop (caps, crystals, shards).
         void Gather(Transform scenery)
         {
-            var fire = Scenery.FireMaterial; var ember = Scenery.EmberMaterial;
             foreach (var r in scenery.GetComponentsInChildren<MeshRenderer>())
             {
                 if (r.name.StartsWith("Sky")) continue;
@@ -118,7 +117,7 @@ namespace Sigilbound.Client
                 foreach (var m in r.sharedMaterials)
                 {
                     if (m == null) continue;
-                    if ((fire != null && m == fire) || (ember != null && m == ember)) { isFire = true; break; }
+                    if (Scenery.Burns(m)) { isFire = true; break; }
                     if (m.IsKeywordEnabled("_EMISSION") && m.HasProperty("_EmissionColor"))
                     {
                         var e = m.GetColor("_EmissionColor"); float mx = Mathf.Max(e.r, Mathf.Max(e.g, e.b));

@@ -33,8 +33,6 @@ namespace Sigilbound.Client
         static string _paintKey; static readonly List<Object> _paint = new List<Object>();
         // The fire and ember glows (lanterns, torch posts, fire story pieces; braziers): NightLights finds its sources by them.
         public static Material RampMaterial => _ramp;
-        public static Material FireMaterial => _fire;
-        public static Material EmberMaterial => _ember;
         // Bumped whenever cached paint (materials, textures) or terrain meshes are destroyed: a scenery kept from an earlier
         // build (Arena's menu arena) still points at them and would draw magenta / without ground, so it must be rebuilt.
         public static int PaintVersion;
@@ -87,7 +85,7 @@ namespace Sigilbound.Client
             {
                 if (_paint.Count > 0) PaintVersion++;
                 foreach (var o in _paint) if (o != null) Object.Destroy(o);
-                _paint.Clear(); _paintKey = key; _landmarkMats.Clear();
+                _paint.Clear(); _paintKey = key; _landmarkMats.Clear(); _burning.Clear();
                 SceneryPaint.Sum = 0;   // the threaded paint's checksum (SceneryPaint.Each, Fold)
                 uint seed = (uint)(titan ? 1337 : 101 + chapter * 7);
                 var horizon = Color.Lerp(D(th.Hill, AG), fog * 0.6f, 0.5f);
@@ -472,6 +470,10 @@ namespace Sigilbound.Client
             return mesh;
         }
 
+        static readonly HashSet<Material> _burning = new HashSet<Material>();   // painted landmarks on fire: the night lights count them as fires
+        public static Material EmberMaterial => _ember;
+        public static bool Burns(Material m) => m != null && (m == _fire || m == _ember || _burning.Contains(m));
+
         // One generated placement: the near or far ramp, the stop's glow, an image-to-3D landmark's own painted texture,
         // and the boss-stage behaviours (sway, flare, toll, spin ...) handed to the reactor.
         static void PlaceItem(Transform root, Placement it, ArenaReactor react)
@@ -497,6 +499,9 @@ namespace Sigilbound.Client
                         mat = Keep(new Material(Materials.Glow(Color.white, gc, far ? 0.6f : 1.1f)) { name = "Landmark_" + it.Mesh, mainTexture = tex });
                         if (mat.HasProperty("_BaseColor")) mat.SetColor("_BaseColor", Color.white);
                         if (mat.HasProperty("_EmissionMap")) { mat.EnableKeyword("_EMISSION"); mat.SetTexture("_EmissionMap", mask); }
+                        if (mat.HasProperty("_Smoothness")) mat.SetFloat("_Smoothness", far ? 0.05f : 0.12f);
+                        if (!far && mat.HasProperty("_EmissionColor")) SurfaceKit.GlowingProps(mat, mask, mat.GetColor("_EmissionColor"), Quality.I != null ? Quality.I.Tier : 2);
+                        if (it.Glow == "fire") _burning.Add(mat);
                     }
                     else mat = Keep(new Material(Materials.Lit(Color.white, 0, far ? 0.05f : 0.12f)) { name = "Landmark_" + it.Mesh, mainTexture = tex });
                     if (mat.HasProperty("_BaseMap")) mat.SetTexture("_BaseMap", tex);

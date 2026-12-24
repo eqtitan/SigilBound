@@ -235,6 +235,9 @@ house, warehouse, chapel, shipwreck, gatehouse, cairn) were made from the projec
 MIT-licensed TRELLIS model). They are the project's own art; sources and prompts are in
 `unity/Tools~/models/landmarks/`.
 
+Five more in the same folder (glass spires, Hollow cavern, last pyre, drowned shrine, burning great tree) and the tree's
+leaves are modelled and painted in code by the project (`unity/Tools~/scenery/sculpt_landmarks.py`). No AI images or models.
+
 ## Accessory: Hell's Puzzle (2026-11-29; ships in StreamingAssets/Models/accessories, 21 cm rebuild)
 
 `unity/Tools~/models/accessories/hells_puzzle/SB_Acc_hells_puzzle.glb` is modelled procedurally in Blender

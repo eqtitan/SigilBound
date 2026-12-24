@@ -98,20 +98,48 @@ namespace Sigilbound.Client
         // An image-to-3D landmark's texture (SceneryKit.LandmarkData): each texel's (shade, material row) looked up in the
         // chapter's ramp, the same gradient map as the procedural props. 256 x 256 takes about 1 ms.
         // Row 16 marks glowing texels (a rose window, a shard): painted in `glow` and returned as an emission mask.
-        public const int GlowRow = 16;
+        // Rows 17 and 18 come from the hand-built ones (Tools~/scenery/sculpt_landmarks.py): 17 a graded glow, its shade the heat
+        // (cool parts deep in the glow colour, the hottest burn pale), 18 a crystal, lit like the rest and glowing only at its palest.
+        public const int GlowRow = 16, FireRow = 17, GlassRow = 18;
+        const float GlassAlpha = 0.1f;   // still class 0 (no close-up surface) for the scenery shader, which polishes it
+        static void GlowTexel(int row, float heat, Color glow, out Color body, out Color light)
+        {
+            if (row == GlassRow)
+            {
+                var deep = new Color(glow.r * glow.r * 0.16f, glow.g * glow.g * 0.2f, glow.b * glow.b * 0.3f);
+                var pale = Color.Lerp(glow, Color.white, 0.35f);
+                body = heat < 0.5f ? Color.Lerp(deep, glow * 0.62f, heat * 2) : Color.Lerp(glow * 0.62f, pale, heat * 2 - 1);
+                light = Color.Lerp(deep, glow, heat) * (0.05f + 0.22f * heat * heat);
+            }
+            else
+            {
+                float cool = 1.9f * (1 - heat);
+                light = new Color(Mathf.Pow(glow.r, cool), Mathf.Pow(glow.g, cool), Mathf.Pow(glow.b, cool)) * Mathf.Lerp(0.06f, 1f, heat);
+                body = light * 0.5f;
+            }
+            body.a = row == GlassRow ? GlassAlpha : 0; light.a = 1;
+        }
         public static Texture2D LandmarkTexture(byte[] shade, byte[] row, int w, int h, Color32[] ramp) => LandmarkTexture(shade, row, w, h, ramp, Color.white, out _);
         public static Texture2D LandmarkTexture(byte[] shade, byte[] row, int w, int h, Color32[] ramp, Color glow, out Texture2D glowMask)
         {
             var t = Tex(w, h, "LandmarkPaint", true, TextureWrapMode.Clamp);
             var px = new Color32[w * h]; Color32[] mask = null;
             var g32 = C32(glow);
+            var bodies = new Color32[512]; var lights = new Color32[512]; var done = new bool[512];   // rows 17 and 18, once per shade
             for (int i = 0; i < px.Length; i++)
             {
                 if (row[i] >= GlowRow)
                 {
                     mask ??= new Color32[w * h];
+                    if (row[i] > GlowRow)
+                    {
+                        int q = (row[i] - FireRow) * 256 + shade[i];
+                        if (!done[q]) { GlowTexel(row[i], shade[i] / 255f, glow, out var body, out var light); bodies[q] = C32(body); lights[q] = C32(light); done[q] = true; }
+                        px[i] = bodies[q]; mask[i] = lights[q];
+                        continue;
+                    }
                     float k = 0.6f + 0.4f * shade[i] / 255f;
-                    px[i] = new Color32((byte)(g32.r * k), (byte)(g32.g * k), (byte)(g32.b * k), 255); mask[i] = new Color32(255, 255, 255, 255);
+                    px[i] = new Color32((byte)(g32.r * k), (byte)(g32.g * k), (byte)(g32.b * k), 0); mask[i] = new Color32(255, 255, 255, 255);
                     continue;
                 }
                 int r = Mathf.Min(row[i], Rows - 1), x = shade[i] * (RampW - 1) / 255;

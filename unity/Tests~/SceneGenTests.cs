@@ -256,6 +256,16 @@ static class SceneGenTests
               "boss tilt: the client frames campaign boss stages (Normal and Hard) with the tilted view");
     }
 
+    // A landmark file's material row per texel (SBL1, read like SceneryKit.ParseLandmark).
+    static byte[] LandmarkRows(string file)
+    {
+        if (file == null) return new byte[0];
+        using var br = new BinaryReader(File.OpenRead(file));
+        br.ReadChars(4); br.ReadChars(br.ReadByte()); int vc = br.ReadInt32(), ic = br.ReadInt32();
+        br.ReadBytes(24 + vc * 13 + ic * 2); int texels = br.ReadInt16() * br.ReadInt16();
+        br.ReadBytes(texels); return br.ReadBytes(texels);
+    }
+
     // The generated mesh table (SceneMeshes.Generated.cs) matches the shipped .bytes files.
     static void MeshTable(Action<bool, string> check)
     {
@@ -284,6 +294,11 @@ static class SceneGenTests
         long lmBytes = lm.Sum(f => new FileInfo(f).Length);
         check(lmBytes <= 8L * 1024 * 1024, $"apk size: image-to-3D landmarks {lmBytes / 1024} KB in {lm.Length} files (budget 8 MB)");
         check(SceneMeshes.All.Where(kv => kv.Value.Pack == "i3d").All(kv => kv.Value.Tris <= 4000), "scenes: every image-to-3D landmark is within the 4,000-triangle lair budget");
+        // rows 0-15 are the ramp's, 16 glow, 17 fire, 18 glass (SceneryPaint.LandmarkTexture)
+        string paint = File.ReadAllText(Path.Combine(res, "..", "..", "Sigilbound", "Client", "SceneryPaint.cs"));
+        var glowRows = new[] { "glass_wastes", "hollow_deep", "last_pyre", "drowned_shrine", "great_tree" }.Select(n => (n, rows: LandmarkRows(lm.FirstOrDefault(f => Path.GetFileNameWithoutExtension(f) == n)))).ToList();
+        check(paint.Contains("GlowRow = 16, FireRow = 17, GlassRow = 18") && lm.All(f => LandmarkRows(f).All(r => r <= 18)) && glowRows.All(g => g.rows.Count(r => r >= 17) > 5000),
+            "scenes: every landmark's material rows are ones the game paints, and the five hand-built ones carry fire or glass");
     }
 
     // `dotnet run -- scenes OUT.json [tier]`: every stage's layout for the previews.

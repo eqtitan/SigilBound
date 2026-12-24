@@ -5,6 +5,9 @@
 # A merged branch's entry goes ON TOP with the merge date, never at the date it was written: the game only shows
 # entries above the last one a player saw (ChangelogTests checks this against Tests~/fixtures/changelog-released.txt).
 
+## 2026-12-24 | Five boss landmarks rebuilt
+new: Five boss arenas have new landmarks: the Singing Spires, the Cavern Mouth, the Last Pyre, the Drowned Shrine and the Burning Great Tree.
+change: Glowing landmarks such as the Sunken Cathedral and the King's Barrow now show stone and wood up close too.
 ## 2026-12-23 | Hobb Lanternjaw, rebuilt
 new: Hobb is rebuilt from his portrait: riveted helm, big red beard, and his lantern glowing on his jaw.
 change: He swings a real wooden club and holds his six-sided shield clear of his body.
