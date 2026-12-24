@@ -615,7 +615,7 @@ namespace Sigilbound.Client
                     IEnumerator Watch(float seconds) { for (float t = Time.realtimeSinceStartup + seconds; Time.realtimeSinceStartup < t;) { yield return null; Look(); } }
                     yield return Watch(2f);
                     yield return Shot($"page-{(old ? "old" : "new")}-{n}-full"); Look();
-                    _heroClose = true; yield return Watch(1.6f);
+                    _heroClose = true; yield return CloseUpReady(); yield return Watch(1.6f);
                     yield return Shot($"page-{(old ? "old" : "new")}-{n}-close", 2); Look();
                     yield return Watch(2f);
                     bool fell = seen.Values.Any(s => s.lo < WingDown); if (fell) down++;

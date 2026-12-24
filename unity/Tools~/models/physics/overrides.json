@@ -30,9 +30,9 @@
  },
  "ashmira": {
   "chains": [],
-  "tool": "accessory_attach.py",
-  "verdict": "pending (aaa/new-hero-ashmira: offline previews done; game build and frame sweep next)",
-  "note": "separate-parts build (blenderforge/build_ashmira.sh): cape on 5 cape-kind chains sb_20..24, a procedural tail on Tail-kind chain sb_30 (accessory_attach.py --tail), pomegranate and seed-blade on form swap bones; never run physics_rig.py on this GLB, rebuild it with build_ashmira.sh"
+  "tool": "hand/ashmira/export.py",
+  "verdict": "kept (2026-12-24 rebuild; every move filmed in the running game)",
+  "note": "built in code (blenderforge/build_ashmira_rebuild.sh): cloak on 5 cape-kind chains sb_20..24, pomegranate and seed-blade on form swap bones, each with its own closed right hand; never run physics_rig.py on this GLB, rebuild it with build_ashmira_rebuild.sh"
  },
  "juno": {
   "chains": [],

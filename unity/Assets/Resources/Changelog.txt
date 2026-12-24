@@ -5,6 +5,10 @@
 # A merged branch's entry goes ON TOP with the merge date, never at the date it was written: the game only shows
 # entries above the last one a player saw (ChangelogTests checks this against Tests~/fixtures/changelog-released.txt).
 
+## 2026-12-24 | Ashmira Emberseed, rebuilt
+new: Ashmira is rebuilt: great ribbed horns, layered hair, a stitched cloak with gold clasps, and a hand that truly holds her pomegranate and her seed-blade.
+new: Tap Close-up on her page to see her most detailed model yet, down to her lashes and single strands of hair. (Medium and High quality.)
+
 ## 2026-12-24 | Menus that move
 new: Pages slide in as you move around, and buttons and cards react when you press them.
 new: Summons charge up before the cards turn over, with the best card last. Tap to skip straight to the result.

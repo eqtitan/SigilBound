@@ -9,6 +9,7 @@
 //            scenery within 7 m of the hero or in the camera's sight line is hidden while the page is open (Arena.ClearStage).
 //   turntable after 8 s without a touch the hero turns slowly (12 deg/s); a touch stops it. Off with Reduce motion.
 // Everything here is shut off by the screenshot tour's A/B switch (ShotsMode ShadeTour: HeroPresentationOff).
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using Sigilbound.Core;
@@ -59,6 +60,13 @@ namespace Sigilbound.Client
 
         bool HeroPage => Screen == ScreenId.Hero && _lineup.Count == 1 && _lineup[0] && !HeroPresentationOff && !_shotNoUi;
 
+        // Screenshots of the close-up wait for the hero's close-up model (CharacterView.ShowCloseUp), 20 s at most.
+        IEnumerator CloseUpReady()
+        {
+            yield return null; yield return null;   // the camera asks for the model on its next update
+            for (float end = Time.realtimeSinceStartup + 20f; Time.realtimeSinceStartup < end && _lineup.Count == 1 && _lineup[0] && _lineup[0].CloseUpLoading;) yield return null;
+        }
+
         // Called first thing in UpdateTeamCamera; true when the hero page owns the camera this frame.
         bool UpdateHeroCamera()
         {
@@ -72,7 +80,8 @@ namespace Sigilbound.Client
             float top = v.HeadTop ? Mathf.Max(0.8f, (v.HeadTop.position.y - v.transform.position.y) * 1.14f) : 1.8f * scale;
             float aspect = Arena.Cam.aspect;
             var p = v.Home;
-            string key = $"{_lineupKey}|{b.x:0.000}|{b.y:0.000}|{b.z:0.000}|{b.w:0.000}|{aspect:0.000}|{top:0.00}|{_heroClose}";
+            if (_heroClose) v.ShowCloseUp();   // the denser close-up model, for a hero who has one; stays until the page is left
+            string key = $"{_lineupKey}|{b.x:0.000}|{b.y:0.000}|{b.z:0.000}|{b.w:0.000}|{aspect:0.000}|{top:0.00}|{v.CloseUpShown}|{_heroClose}";
             if (key != _heroFitKey || !Arena.TeamView.HasValue)
             {
                 if (!_heroFitKey.StartsWith(_lineupKey + "|")) _heroTouchT = Time.unscaledTime;   // a new hero: the turntable waits again
@@ -82,7 +91,8 @@ namespace Sigilbound.Client
                 float bottom = _heroClose ? top * CloseFrom : 0f;  // close-up: from the waist to the head top
                 float ceil = _heroClose ? top * CloseHeadroom : top;
                 var c = p;   // the window's centre line
-                if (_heroHeadKey != _lineupKey) { _heroHeadKey = _lineupKey; _heroHead = null; }
+                string headKey = $"{_lineupKey}|{v.CloseUpShown}";   // the close-up model brings its own Head bone
+                if (_heroHeadKey != headKey) { _heroHeadKey = headKey; _heroHead = null; }
                 if (_heroHead == null && v.Hero != null && v.Hero.Root != null)
                     foreach (var t in v.Hero.Root.GetComponentsInChildren<Transform>(true)) if (t.name == "Head") { _heroHead = t; break; }
                 if (_heroHead != null && _headTopKey != _lineupKey) { _headTopKey = _lineupKey; _headTopUp = HeadTopOf(v.Hero.Root, _heroHead.position, top * HeadReach); }

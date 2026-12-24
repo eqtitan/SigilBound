@@ -2079,7 +2079,7 @@ namespace Sigilbound.Client
                 // The page's close-up (face and torso), front again; the Mythical showcase and the darkest hero at twice the
                 // screen size so the owner's sheet shows full detail (owner, #107 sheet).
                 if (pv != null) pv.transform.Rotate(0, 180, 0, Space.World);
-                _heroClose = true;
+                _heroClose = true; yield return CloseUpReady();
                 yield return new WaitForSecondsRealtime(0.8f);
                 yield return Shot($"shade-{id}-page-close", id == "ashmira" || id == "vex" ? 2 : 1);
                 _heroClose = false;
@@ -2196,7 +2196,7 @@ namespace Sigilbound.Client
                     yield return Shot($"clip-{id}-detail");
                     // A real head-and-shoulders close-up (the hero page's Close-up), at twice the screen size, so faces and eyes
                     // can be judged: the detail shot above frames the whole hero.
-                    if (!HeroPresentationOff) { _heroClose = true; yield return new WaitForSecondsRealtime(0.8f); yield return Shot($"clip-{id}-face", 2); _heroClose = false; }
+                    if (!HeroPresentationOff) { _heroClose = true; yield return CloseUpReady(); yield return new WaitForSecondsRealtime(0.8f); yield return Shot($"clip-{id}-face", 2); _heroClose = false; }
                 }
                 // alone on the arena, every clip
                 _shotLineup = new System.Collections.Generic.List<string>(); _shotNoUi = true;

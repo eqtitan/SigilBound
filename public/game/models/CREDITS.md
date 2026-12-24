@@ -191,6 +191,10 @@ The cape's shoulder wrap and gold clasps and the closed sword hand are built in 
 (`shoulder_cape.mjs`, `form_hands.mjs`, 2026-12-11; nothing generated).
 Cape (2026-12-05): regenerated from her portrait with Google's Gemini image model and turned into a mesh with fal.ai
 **`fal-ai/trellis`** (TRELLIS, Microsoft, **MIT licence**); sources in `unity/Tools~/artgen/sources/ashmira/cape2/`.
+Rebuilt 2026-12-24 (PR of branch `claude/project-thread-m8uiqv`), nothing generated: body and face are the library base body, sculpted and painted in
+code (Blender 4.2 and numpy, `unity/Tools~/blenderforge/hand/ashmira/`) after her own close-up painting above; horns, hair, cloak, clasps, boots, eyes and
+teeth are built in code. Her pomegranate and seed-blade are still the 2026-12-02 meshes, re-placed in a hand that closes on them. The close-up
+model (`unity/Tools~/models/heroes_cu/`) and the ordinary one come from the same scripts.
 
 ## Gloam Barrowgate (original hero, 2026-11-29)
 

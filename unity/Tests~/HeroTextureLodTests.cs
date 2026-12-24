@@ -247,7 +247,7 @@ static class HeroTextureLodTests
         check(sh.Contains("float lit = saturate(ndl * 4.0) * atten * thin;") && sh.Contains("* rimLit * thin;") && sh.Contains("smoothstep(0.3, 0.85, 1.0 - nv) * thin;")
               && !sh.Contains("* rimLit * ao") && !sh.Contains("black * ao * plate"),
             "hero shading: highlights, rim, kicker and plate light do not use the baked AO (Aurelia's pauldrons, L324)");
-        check(prep.Contains("const ALBEDO_HQ = new Set([\"vex\", \"kasimir\"]);") && prep.Contains("ALBEDO_HQ.has(id) ? \"albedoHQ\" : \"albedo\"") && kw.Contains("albedoHQ: { isUASTC: true"),
+        check(prep.Contains("const ALBEDO_HQ = new Set([\"vex\", \"kasimir\", \"ashmira\"]);") && prep.Contains("ALBEDO_HQ.has(id) ? \"albedoHQ\" : \"albedo\"") && kw.Contains("albedoHQ: { isUASTC: true"),
             "hero textures: heroes in ALBEDO_HQ ship their albedo as UASTC, not ETC1S blocks (Vex's coat, Kasimir's cape, L324)");
         // Thin parts: edge light and highlights fade where a part is under a pixel wide, by the normal's turn per pixel and on flat
         // faces seen edge-on (Aurelia's wire loops came out as broken dashes, reviewer run 48939339101; L325).
