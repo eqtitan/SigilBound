@@ -100,6 +100,7 @@ def solve(r, clip, fps=30, log=print):
     from scipy.optimize import least_squares
     dur = r.C.clips[clip][1]; n = max(2, int(round(dur * fps))) + 1; loop = "Loop" in clip; mar = r.cfg.get("margin", 1.5) / 100; res = {}; LL = [r.local(clip, f / (n - 1)) for f in range(n)]; GG = [r.chain(L) for L in LL]; fall = clip in r.cfg.get("floor", []); up = r.cfg.get("upright", {}).get(clip); SH = [None] * n
     for a in sorted(r.prop, key=lambda a: a != r.cfg.get("shield")):
+        if clip not in r.cfg["arms"][a].get("only", [clip]): continue
         zs = list(r.zone) + (["shield"] if r.disc and a != r.cfg["shield"] else []); lean = lambda d: max(0, d["disc"][1][1] - up) if up is not None and "disc" in d else 0.
         m = 7 if r.cfg["arms"][a]["bone"].startswith("hand") else 5; bend = np.array([1, 1, 1, .8, 1.3, 1.2, 1.2])[:m]; sigs = np.maximum([2.2, 2, 1.7, 1.4, 1.1, .9, .7], r.cfg.get("smooth", {}).get(clip, 0))
         def cost(th, f, ref, k):
@@ -135,11 +136,22 @@ def cached(r, clip, hero):
     key = hashlib.sha1(b"".join(np.round(x, 3).astype("f4").tobytes() for k in sorted(r.prop) for x in [r.prop[k]]) + b"".join(np.round(r.zone[z][3], 3).astype("f4").tobytes() for z in sorted(r.zone)) + "".join(inspect.getsource(x) for x in (Rig, solve)).encode() + repr(sorted((k, v) for k, v in r.cfg.items() if k not in ("clips", "measure", "grip", "smooth", "hold"))).encode() + f"{clip} {r.cfg.get('smooth', {}).get(clip, 0)} {r.cfg.get('hold', {}).get(clip)}".encode()).hexdigest()[:16]; f = f"{hero}.{clip}.{key}.pkl"
     if os.path.exists(f): return pickle.load(open(f, "rb"))
     out = solve(r, clip, log=lambda *x: print(*x, flush=True)); pickle.dump(out, open(f + ".tmp", "wb")); os.replace(f + ".tmp", f); return out
-def write(src, out, jobs, grip=None, held=lambda clip, nm, q: q, log=print, lift={}, look=lambda clip, nm: None):
+def evened(t0, low, t1, hand, rl, rh):
+    """the forearm's roll about its own length, shared: half at the elbow, half at the wrist. The hand stays exactly where it was. A shared
+    swing rolled 166 degrees at the elbow alone, and a bare elbow pinched to a point (Gorrum, 2026-12-24). Times and rotations of both bones, their rests"""
+    roll = lambda q: 2 * np.arctan2(q[1], q[3]); e = np.unwrap([roll(g.qmul(g.qinv(rl), q)) for q in low]); w = np.unwrap([roll(g.qmul(q, g.qinv(rh))) for q in hand])
+    e -= 2 * np.pi * np.round(np.median(e) / (2 * np.pi)); w -= 2 * np.pi * np.round(np.median(w) / (2 * np.pi)); f = (np.interp(t0, t1, w) - e) / 2; out = []
+    for Q, a, first in ((low, f, True), (hand, np.interp(t1, t0, f), False)):
+        O = []
+        for q, x in zip(Q, a): y = g.qmul(q, rotvec(np.array([0, x, 0]))) if first else g.qmul(rotvec(np.array([0, -x, 0])), q); O.append(-y if O and O[-1] @ y < 0 else y)
+        out.append(np.asarray(O))
+    return out
+def write(src, out, jobs, grip=None, held=lambda clip, nm, q: q, log=print, lift={}, look=lambda clip, nm: None, even=()):
     """jobs: new clip name -> (base clip, {arm: frames x 5 or 7}); appends or rewrites. grip: a clip whose
     first frame holds both hands closed; its fingers go into every new clip, since the shared ones open the hands around the sword
     (or {"l": clip, "r": clip}, a clip for each hand).
-    lift: base clip -> (metres up over the clip, from feet(); the floor's up in the hips' own space)"""
+    lift: base clip -> (metres up over the clip, from feet(); the floor's up in the hips' own space)
+    even: node name -> rest rotation, to share the forearm's roll between elbow and wrist (evened)"""
     j, b = g.load(src); b = bytearray(b); names = [n.get("name", "") for n in j["nodes"]]; find = lambda n: next((x for x in j["animations"] if x["name"] == n), None); grips = grip if isinstance(grip, dict) else {"l": grip, "r": grip} if grip else {}; FIN = ("thumb", "index", "middle", "ring", "pinky")
     fist = {names[c["target"]["node"]]: g.acc(j, b, an["samplers"][c["sampler"]]["output"])[0].astype("<f4") for sd, clip in grips.items() for an in [find(clip)] for c in an["channels"] if c["target"]["path"] == "rotation" and names[c["target"]["node"]].startswith(FIN) and names[c["target"]["node"]].endswith("_" + sd)}; flat = {}
     def add(O):
@@ -166,6 +178,11 @@ def write(src, out, jobs, grip=None, held=lambda clip, nm, q: q, log=print, lift
             for x, h in zip(Q, th): y = g.qmul(x, rotvec(h[:3] if nm.startswith("upper") else np.array([h[5], 0, h[6]]) if nm.startswith("hand") else np.array([h[4], h[3], 0]))); y /= np.linalg.norm(y); O.append(-y if O and O[-1] @ y < 0 else y)
             O = np.asarray(O, "<f4")
             q["output"] = add(O)
+        for sd in "lr" if even else "":
+            ch = {names[c["target"]["node"]]: an["samplers"][c["sampler"]] for c in an["channels"] if c["target"]["path"] == "rotation"}; two = [ch.get("lowerarm_" + sd), ch.get("hand_" + sd)]
+            if None in two: continue
+            (t0, q0), (t1, q1) = [(g.acc(j, b, q["input"]).astype(float).ravel(), g.acc(j, b, q["output"]).astype(float)) for q in two]
+            for q, o in zip(two, evened(t0, q0, t1, q1, even["lowerarm_" + sd], even["hand_" + sd])): q["output"] = add(o.astype("<f4"))
         j["animations"].append(an)
     b = g.drop_unused(j, b); j["buffers"][0]["byteLength"] = len(b); g.save(out, j, b); log(f"[arm] {len(jobs)} clips written, {len(j['animations'])} in {os.path.basename(out)}")
 if __name__ == "__main__":
@@ -179,4 +196,4 @@ if __name__ == "__main__":
         from concurrent.futures import ProcessPoolExecutor
         H = cfg["hero"].capitalize(); todo = list(cfg["clips"].items())
         with ProcessPoolExecutor(int(os.environ.get("JOBS", 3))) as ex: R = list(ex.map(cached, [r] * len(todo), [c for c, _ in todo], [A[0]] * len(todo)))
-        write(src, A[3] if len(A) > 3 else src, {f"Sig_{H}_{n}": (c, t) for (c, n), t in zip(todo, R)}, cfg.get("grip"), r.held, lift={c: (feet(r, c) if c in cfg.get("feet", []) else r.ground(c), r.up()) for c in {*cfg.get("feet", []), *cfg.get("ground", [])}}, look=r.look)
+        write(src, A[3] if len(A) > 3 else src, {f"Sig_{H}_{n}": (c, t) for (c, n), t in zip(todo, R)}, cfg.get("grip"), r.held, lift={c: (feet(r, c) if c in cfg.get("feet", []) else r.ground(c), r.up()) for c in {*cfg.get("feet", []), *cfg.get("ground", [])}}, look=r.look, even={n: r.C.rest[n][1] for n in ("lowerarm_l", "lowerarm_r", "hand_l", "hand_r")} if cfg.get("even") else ())

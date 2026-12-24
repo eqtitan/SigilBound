@@ -5,6 +5,9 @@
 # A merged branch's entry goes ON TOP with the merge date, never at the date it was written: the game only shows
 # entries above the last one a player saw (ChangelogTests checks this against Tests~/fixtures/changelog-released.txt).
 
+## 2026-12-24 | Gorrum Slagheart, rebuilt
+new: Gorrum is rebuilt from his portrait: great ram horns, a braided beard, and slag glowing in the cracks of his iron.
+change: He fights with his big iron hammer now, instead of his fists.
 ## 2026-12-24 | Five boss landmarks rebuilt
 new: Five boss arenas have new landmarks: the Singing Spires, the Cavern Mouth, the Last Pyre, the Drowned Shrine and the Burning Great Tree.
 ## 2026-12-24 | Fallen heroes stay above ground

@@ -1,0 +1,92 @@
+{
+ "hero": "gorrum",
+ "margin": 1.5,
+ "arms": {
+  "r": {
+   "bone": "hand_r"
+  },
+  "l": {
+   "bone": "lowerarm_l",
+   "reach": 0.15,
+   "only": [
+    "Death01"
+   ]
+  }
+ },
+ "measure": [
+  "Sword_Idle",
+  "Idle_Loop",
+  "Idle_Talking_Loop",
+  "Walk_Loop",
+  "Jog_Fwd_Loop",
+  "Sword_Attack",
+  "Punch_Cross",
+  "Punch_Enter",
+  "Spell_Simple_Shoot",
+  "Spell_Simple_Enter",
+  "Hit_Chest",
+  "Hit_Head",
+  "Hit_Kneel",
+  "Death01",
+  "Defeat_Slump",
+  "Interact",
+  "Dance_Loop",
+  "Crouch_Idle_Loop"
+ ],
+ "clips": {
+  "Sword_Idle": "Ready",
+  "Walk_Loop": "Walk",
+  "Jog_Fwd_Loop": "Run",
+  "Sword_Attack": "Strike",
+  "Spell_Simple_Shoot": "Cast",
+  "Spell_Simple_Enter": "Support",
+  "Hit_Chest": "Hit",
+  "Hit_Kneel": "BigHit",
+  "Hit_Head": "HitHead",
+  "Death01": "Death",
+  "Defeat_Slump": "Defeat",
+  "Interact": "Win",
+  "Idle_Talking_Loop": "Flourish",
+  "Punch_Enter": "Block",
+  "Crouch_Idle_Loop": "Stun"
+ },
+ "floor": [
+  "Death01",
+  "Defeat_Slump"
+ ],
+ "feet": [
+  "Hit_Kneel",
+  "Defeat_Slump"
+ ],
+ "grip": {
+  "l": "Punch_Cross",
+  "r": "Walk_Loop"
+ },
+ "smooth": {
+  "Death01": 2.2,
+  "Defeat_Slump": 1.6,
+  "Punch_Enter": 1.3,
+  "Hit_Kneel": 1.3,
+  "Sword_Attack": 2.0,
+  "Jog_Fwd_Loop": 3.0
+ },
+ "hold": {
+  "Punch_Enter": {
+   "r": "Idle_Loop"
+  }
+ },
+ "look": {
+  "Sword_Idle": 22,
+  "Jog_Fwd_Loop": 18,
+  "Sword_Attack": 16,
+  "Walk_Loop": 10,
+  "Spell_Simple_Shoot": 10,
+  "Punch_Enter": 10,
+  "Crouch_Idle_Loop": 10
+ },
+ "even": true,
+ "ground": [
+  "Death01",
+  "Defeat_Slump"
+ ]
+}

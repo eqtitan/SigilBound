@@ -132,7 +132,7 @@ static class KitTests
         }
         Check(conv, "three.js -> Unity conversion (mirror X) keeps rotations consistent with positions");
         var st = AnimStyle.For("seraphine");
-        Check(st.Idle == "Idle_Neutral" && st.Cast == "Spell_Simple_Shoot" && AnimStyle.For("gorrum").Strike[0] == "Punch_Right" && AnimStyle.For("tamsin").Cast == "Gun_Shoot", "per-hero clip choice matches styleOf()");
+        Check(st.Idle == "Idle_Neutral" && st.Cast == "Spell_Simple_Shoot" && AnimStyle.For("thrain").Strike[0] == "Punch_Right" && HeroActions.For("gorrum").Strike[0] == "Sig_Gorrum_Strike" && Impact.FamilyOf("gorrum") == WeaponFamily.Heavy && AnimStyle.For("tamsin").Cast == "Gun_Shoot", "per-hero clip choice matches styleOf()");
         var hollowKit = KitBuilder.Build("hask", true, null);
         Check(!hollowKit.SelectMany(s => s.Root.All()).Any(n => n.Mat != null && n.Mat.Color == "#fbf6ee"), "Hollow enemies get no faces (as on the web)");
     }

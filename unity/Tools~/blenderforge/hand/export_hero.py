@@ -88,7 +88,10 @@ def export(hero, s, sheets, OUT, size, z=1.):
             if m in CLOTH:
                 A, msk = ch.raster(loc / max(w, h), ff, v, max(w, h)); A, msk = A[:h, :w], msk[:h, :w]; A = ch.spread(A, msk, GAP + 2); c, me, sg, nm = cloth(m, A, msk, math.sqrt(areas(v, ff) / max(areas2(loc, ff), 1e-9))); put(key, c, nm, me, sg)
             else:
-                src = skin if m == SKIN else eyes; S = src.shape[0]; yy, xx = np.mgrid[0:h, 0:w]; cu = (xx + .5 - GAP) / sc + lo[0]; cv = (yy + .5 - GAP) / sc + lo[1]; b = max(S / sc * .5 - .5, 0); q = np.stack([map_coordinates(gaussian_filter(src[..., c], b) if b > .2 else src[..., c], [cv * S - .5, cu * S - .5], order=1, mode="nearest") for c in range(3)], -1); blank = q.max(-1) < 14; q[blank] = np.median(q[~blank], 0) if (~blank).any() else 0; put(key, q, None, 0, .36 if m == SKIN else .82)
+                src = skin if m == SKIN else eyes; S = src.shape[0]; yy, xx = np.mgrid[0:h, 0:w]; cu = (xx + .5 - GAP) / sc + lo[0]; cv = (yy + .5 - GAP) / sc + lo[1]; b = max(S / sc * .5 - .5, 0); q = np.stack([map_coordinates(gaussian_filter(src[..., c], b) if b > .2 else src[..., c], [cv * S - .5, cu * S - .5], order=1, mode="nearest") for c in range(3)], -1); blank = q.max(-1) < 14; q[blank] = np.median(q[~blank], 0) if (~blank).any() else 0; nm = None
+                if m == SKIN and getattr(s, "skin_h", None) is not None:     # muscles: the hero's own height over the skin, as slopes on this island
+                    H = map_coordinates(s.skin_h, [cv * len(s.skin_h) - .5, cu * len(s.skin_h) - .5], order=1, mode="nearest"); px = math.sqrt(areas(v, ff) / max(areas2(loc, ff), 1e-9)); H = gaussian_filter(H, .8); nm = np.dstack([-np.gradient(H, axis=1) / px, np.gradient(H, axis=0) / px, np.ones_like(H)]); nm /= np.linalg.norm(nm, axis=-1, keepdims=True)
+                put(key, q, nm, 0, .36 if m == SKIN else .82)
             uv = (loc + [x, y]) / size
         V.append(v); N.append(nn); U.append(uv); J.append(p["J"][vid]); W.append(p["W"][vid]); F.append(ff + o); o += len(v); CM.append(np.full(len(v), p.get("calm", False))); DK.append(np.full(len(v), p.get("dark", False) or (kind == "island" and info[3] in CLOTH)))
     V, N, U, J, W, F = [np.concatenate(q) for q in (V, N, U, J, W, F)]
