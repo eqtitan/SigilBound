@@ -5,6 +5,8 @@
 # A merged branch's entry goes ON TOP with the merge date, never at the date it was written: the game only shows
 # entries above the last one a player saw (ChangelogTests checks this against Tests~/fixtures/changelog-released.txt).
 
+## 2026-12-24 | See what you type
+fix: On a phone, the keyboard no longer hides the box you are typing in. The box and its button move up above the keyboard.
 ## 2026-12-24 | Faelan Galeheart, rebuilt
 new: Faelan is rebuilt from his portrait: feathered shoulders, a great war horn on his back and a hooked spear.
 change: He has his own spear moves now, and lifts his spear to the sky for his ultimate.

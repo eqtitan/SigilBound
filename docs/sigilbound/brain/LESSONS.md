@@ -5748,3 +5748,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: a new hero needs no line. `node sunk_check.mjs HERO` mirrors the rule; film the fall when it says over 25%. A gown's bell or a tail reads deep while the body lies well, so look before adding a line. Lifting a body can show skin the floor hid: Wenna is torn open on her back, so she and five more now fall forward (HeroAnim). A rule that waits until the body lies is late: Caspian dipped 33 cm and popped up in two frames until it took hold as the torso tipped.
 - Related: L046, L314, L533, L534
 - Evidence: unity/Assets/Sigilbound/Core/Rig/BodyFloor.cs; unity/Tools~/models/sunk_check.mjs; all 160 heroes filmed before and after in the Linux player of 6855b465
+
+## L542 - The phone keyboard covered the box you type in, and no picture could show it
+- Status: solved
+- Systems: ui
+- Symptom: on the owner's S26+ on its side, the keyboard hid the "Enter code" box, the typed text and the Unlock button. The same would happen at all eight text boxes.
+- Cause: nothing knew the keyboard was there. Every check runs in a desktop player, which has none, and the PR said only "not tried on a real phone". TouchScreenKeyboard.area is empty on Android.
+- Fix: Client/SoftKeyboard.cs asks Android for the keyboard's height and moves the screen being typed on up (UiLayout.KeyboardLift). Every text box goes through Ui.Field or Ui.Typed.
+- Prevention: UxRulesTests fails on a bare GUI.TextField. `-sbKeyboard=0.55` makes a desktop player act as if a keyboard were open: use it for every picture of a typing screen. Two traps: while the keyboard is open Unity copies its text over ours each frame, so call SoftKeyboard.Close() before clearing or replacing a box; and inside a scroll view GUIToScreenPoint adds the view's offset unscaled, so take only the offset from it.
+- Related: L225
+- Evidence: owner's screenshot 2026-12-24; unity/Assets/Sigilbound/Client/SoftKeyboard.cs

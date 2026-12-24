@@ -55,6 +55,22 @@ namespace Sigilbound.Core
         public static float ResultsPortraitH(int heroes, float footH, bool note) => 72 + 10 + 16 + 48 + 10 + Math.Max(1, heroes) * (ResultsRowH + 6) - 6 + footH + 8 + (note ? 22 : 0) + 6;
         public static float ToastWidth(float safeW) => Math.Max(0, Math.Min(safeW - 60, ToastMaxW));
 
+        // ---------- on-screen keyboard ----------
+        // How far up the screen moves (units) while a text box is typed in, so the box and the button under it (below) stay
+        // above the keyboard. A box too tall for that keeps its top in view instead. Never more than the keyboard's height,
+        // so the screen's bottom edge stays hidden behind it, also when the box was scrolled far out of view.
+        public const float KeyboardGap = 8;
+        public static float KeyboardLift(float fieldTop, float fieldH, float below, float safeTop, float keyboardTop, float screenH)
+        {
+            float want = fieldTop + fieldH + below + KeyboardGap - keyboardTop, most = fieldTop - safeTop - KeyboardGap;
+            return Math.Max(0, Math.Min(Math.Min(want, most), screenH - keyboardTop));
+        }
+        public static float KeyboardRoom(float safeTop, float keyboardTop) => Math.Max(44, keyboardTop - safeTop - 2 * KeyboardGap);
+        // The share of the screen the keyboard covers, from what the phone reports. Under 15% is a navigation bar or nothing.
+        // With no report half a second after it opened, the usual size of a phone keyboard (56% on the owner's S26+ on its side).
+        public static float KeyboardShare(float measured, float secondsOpen, bool landscape) =>
+            measured >= 0.15f ? Math.Min(measured, 0.8f) : secondsOpen < 0.5f ? 0 : landscape ? 0.58f : 0.42f;
+
         // ---------- bottom nav ----------
         // The tabs share the nav band equally, however many there are: six in tester builds, five in the Play Store
         // build (no Friends for v1, SB_STORE). App.NavCell passes the band (portrait: the whole width; landscape:
