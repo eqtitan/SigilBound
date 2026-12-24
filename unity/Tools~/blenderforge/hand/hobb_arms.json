@@ -43,7 +43,8 @@
   "Defeat_Slump": "Defeat",
   "Interact": "Win",
   "Idle_Talking_Loop": "Flourish",
-  "Punch_Enter": "Block"
+  "Punch_Enter": "Block",
+  "Crouch_Idle_Loop": "Stun"
  },
  "floor": [
   "Death01",

@@ -147,7 +147,7 @@ hask area=464 loose=0 still=0 sunk=11 float=16 holes=8062
 hendrick area=551 loose=0 still=0 sunk=20 float=43 holes=15760
 hettie area=96 loose=0 still=0 sunk=15 float=0 holes=3178
 hilde area=565 loose=0 still=0 sunk=25 float=40 holes=9470
-hobb area=330 loose=0 still=0 sunk=14 float=0 holes=6253
+hobb area=336 loose=0 still=0 sunk=14 float=0 holes=6294
 hollis area=1029 loose=0 still=44 sunk=14 float=44 holes=7247
 holt area=5350 loose=39 still=0 sunk=100 float=535 holes=2972
 ignis area=3185 loose=0 still=0 sunk=24 float=0 holes=6344
