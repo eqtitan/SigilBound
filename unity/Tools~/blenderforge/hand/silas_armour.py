@@ -105,7 +105,7 @@ def plates(s):
         x = -np.sin(a); y = (1 - np.cos(a)) / 2; sq = np.sign(x) * np.abs(x) ** .72; return np.stack([kn[0] + .006 + w * sq * (1 - .25 * sm(.5, 1, y)), fl + h_ * y ** .9, z], -1)
     def paint(t): y = t["P"][..., 1] - fl; sole = 1 - sm(.016, .018, y); z = t["v"]; return leath(t["P"]) * 1.5 + .003 * sole + .002 * bump(z, .50, .02) * (y > .04) + groove(np.abs(z - .72) * .28 * (y > .02) + (y <= .02), .0016, .0014), dict(leather_d=1, leather=np.clip(.25 + .4 * fbm(t["P"][..., 0] * 40, t["P"][..., 2] * 40, 15), 0, .7) * (1 - sole), trouser=sole)
     add("boot", S, 15, [0, .06, .22, .42, .58, .72, .86, .95, 1], lambda P: (lambda q: {"foot_l": 1 - q, "ball_l": q})(sm(X["ball_l"][2] - .03, X["ball_l"][2] + .03, P[:, 2])), paint, inside=lambda P: np.stack([np.full(P.shape[:-1], kn[0]), np.full(P.shape[:-1], fl + .05), P[..., 2]], -1), mirror=True)
-    mantle(s, add); head(s, add); key(s, add); shield(s, add); return L
+    mantle(s, add); head(s, add); beard(s, add); key(s, add); shield(s, add); return L
 
 def mantle(s, add):
     """the rolled cowl, the short mantle over both shoulders, the brooch, the pendant and the cloak"""
@@ -147,7 +147,7 @@ def head(s, add):
     flow = lambda P: np.arctan2(P[..., 0], P[..., 1] - c[1] + .05)
     def strands(P, sd): a = flow(P); zz = P[..., 2] - cz; return .0016 * np.sin(a * 34 + 2.2 * fbm(a * 5, zz * 9, sd)) + .0010 * np.sin(a * 83 + 2 * fbm(a * 9, zz * 14, sd + 1)) + .0005 * fbm(a * 60, zz * 20, sd + 2)
     hm = lambda h, extra=0.: dict(hair=1, hair_d=np.clip(.30 - h * 260 + extra, 0, .9), hair_l=np.clip(h * 230 - .08, 0, .55))
-    def S(u, v): T = 180 * u; el = 90 + (line(T) - 90) * v; return ball.at(T, el, .0015 + .017 * (1 - v ** 5) * (1 - .35 * bump(T, 80, 25) * sm(.6, 1, v)) + .006 * bump(T, 0, 45) * bump(v, .62, .22))
+    def S(u, v): T = 180 * u; el = 90 + (line(T) - 90) * v; return ball.at(T, el, .0040 + .0145 * (1 - v ** 5) * (1 - .35 * bump(T, 80, 25) * sm(.6, 1, v)) + .006 * bump(T, 0, 45) * bump(v, .62, .22))
     def paint(t): h = strands(t["P"], 40); return h, hm(h, .25 * sm(.93, 1, t["v"]))
     add("hair", S, [0, .08, .16, .24, .31, .38, .44, .50, .57, .65, .76, .88, 1], [0, .22, .42, .60, .75, .88, .96, 1], "Head", paint, inside=c, mid=True)
     nk = X["neck_01"][1]; bt = lambda P: (lambda q: {"Head": 1 - q, "spine_03": q})(.62 * sm(X["Head"][1] + .05, nk + .03, P[:, 1]))
@@ -160,6 +160,19 @@ def head(s, add):
         def S(u, v, w=w, mid=mid): a = 2 * np.pi * u; q = w * np.interp(v, [0, .12, .5, .8, 1], [.35, .85, 1, .7, .06]); return mid(v) + np.stack([np.cos(a) * q * .55, 0 * q, np.sin(a) * q], -1)
         def paint(t, i=i): h = .0018 * np.sin(t["u"] * 44 + 1.5 * fbm(t["u"] * 3, t["v"] * 3, 50 + i)) + .0010 * np.sin(t["u"] * 100 + 3 * t["v"]); return h, hm(h, .3 * sm(.7, 1, t["v"]))
         add(f"lock{i}", S, 9, [0, .12, .3, .5, .7, .86, 1], bt, paint, inside=lambda P, mid=mid, ln=ln: mid(np.clip((ball.at(np.array(110.), np.array(10.))[1] - P[..., 1]) / ln, 0, 1)), mirror=True)
+
+def beard(s, add):
+    """moustache and goatee as thin hair on the skin, over the painted ones: they hold up in the close menu view"""
+    b = s.skull; lip = s.nose[1] - .040; c = s.skull.c
+    def on(T, y, off):                                           # the skin at an angle and a height
+        el = np.degrees(np.arcsin(np.clip((y - c[1]) / .12, -.95, .95)))
+        for _ in range(8): el = np.degrees(np.arcsin(np.clip((y - c[1]) / b.f.ev(np.clip(el, b.e[0], b.e[-1]), T), -.95, .95)))
+        return b.at(T, el, off)
+    def paint(t): x = t["P"][..., 0]; h = .0010 * np.sin(x * 1500 + 3 * fbm(x * 90, t["P"][..., 1] * 70, 70)) + .0005 * np.sin(x * 3300); return h, dict(hair=1, hair_d=np.clip(.35 - h * 300, 0, .9), hair_l=np.clip(h * 200, 0, .3))
+    def S(u, v): a = u * 2 - 1; w = .0056 * (1 - .40 * np.abs(a) ** 2); return on(a * 23, lip + .0150 - .034 * np.abs(a) ** 2.6 + w * (.5 - v) * 2, .0038 * np.sin(np.pi * v) * (1 - .5 * a * a) - .0008)
+    add("goatee_top", S, 13, 4, "Head", paint, inside=c, dens=1.7)
+    def S(u, v): a = u * 2 - 1; y = lip - .0125 - .040 * v; return on(a * (15 + 7 * np.sin(np.pi * np.clip(v * .8, 0, 1))), y, .0095 * np.sin(np.pi * np.clip(.22 + .70 * v, 0, 1)) * (1 - a ** 4) - .0014)
+    add("goatee", S, 9, 6, "Head", paint, inside=c, dens=1.7)
 
 def key(s, add):
     """the great key: a long dark shaft through his right fist, the ring under it, a toothed bit at each end"""
@@ -232,7 +245,7 @@ def thin(s):
     """skin that shows: the face, ears and throat, and the fists (their paint is a glove)"""
     import clemence_head as ch
     b = s.b; p = b.parts[2]; V, F = p["V"], p["F"]; f = s.face; c = V[F].mean(1); d = s.dom[F]; hn = np.isin(d, [n for n in b.jn if n.startswith(("hand", "index", "middle", "ring", "pinky", "thumb"))]).any(1) | (np.isin(d, ["lowerarm_l", "lowerarm_r"]).all(1) & (np.abs(c[:, 0]) > s.X["lowerarm_l"][0] + .72 * (s.X["hand_l"][0] - s.X["lowerarm_l"][0]))); o = c - s.skull.c; T = np.degrees(np.arctan2(o[:, 0], o[:, 2])); el = np.degrees(np.arctan2(o[:, 1], np.hypot(o[:, 0], o[:, 2])))
-    hd = np.isin(d, ["Head", "neck_01"]).all(1) & (c[:, 1] > s.X["neck_01"][1] + .025) & (el < s.hairline(T) + 7) & ~((np.abs(T) > 125) & (c[:, 1] < f["ey"])); top = hd & (c[:, 1] > s.nose[1] - .085)
+    hd = np.isin(d, ["Head", "neck_01"]).all(1) & (c[:, 1] > s.X["neck_01"][1] + .025) & (el < s.hairline(T) + 17) & ~((np.abs(T) > 125) & (c[:, 1] < f["ey"])); top = hd & (c[:, 1] > s.nose[1] - .085)
     for name, part, keep, share, m, tex in (("face", p, top, .62, 0, "skin"), ("throat", p, hd & ~top, .40, 0, "skin"), ("hands", p, hn, .36, 0, "skin"), ("eyes", b.parts[1], None, .30, 7, "eyes")):
         FF = part["F"] if keep is None else part["F"][keep]
         if not len(FF): continue
@@ -241,17 +254,17 @@ def build(parts, side, C, out): return hb.build(parts, side, C, out, "silas", Si
 
 def paint_skin(s, size=1024):
     import clemence_head as ch
-    b = s.b; p = b.parts[2]; V, F = p["V"], p["F"]; N = ch.normals(V, F); glove = np.isin(s.dom, [n for n in b.jn if n.startswith(("hand", "index", "middle", "ring", "pinky", "thumb", "lowerarm"))]) * 1.; A, m = ch.raster(ch.uv_of(b, 2), F, np.c_[V, N, glove], size); q = A[m]; x, y, z, nx, ny, nz, gl = q.T; ax = np.abs(x); C = np.tile(np.array([106., 74, 61]), (len(q), 1)); ey, nose, cz = s.face["ey"], s.nose, s.face["cz"]; ex = np.abs(b.parts[1]["V"][:, 0]).mean(); hd = ax < .2
+    b = s.b; p = b.parts[2]; V, F = p["V"], p["F"]; N = ch.normals(V, F); glove = np.isin(s.dom, [n for n in b.jn if n.startswith(("hand", "index", "middle", "ring", "pinky", "thumb", "lowerarm"))]) * 1.; A, m = ch.raster(ch.uv_of(b, 2), F, np.c_[V, N, glove], size); q = A[m]; x, y, z, nx, ny, nz, gl = q.T; ax = np.abs(x); C = np.tile(np.array([99., 69, 57]), (len(q), 1)); ey, nose, cz = s.face["ey"], s.nose, s.face["cz"]; ex = np.abs(b.parts[1]["V"][:, 0]).mean(); hd = ax < .2
     def mix(col, a): a = np.clip(a, 0, 1)[:, None]; C[:] = C * (1 - a) + np.array(col, float) * a
     e = lambda cx, cy, rx, ry: hd * np.exp(-(((ax - cx) / rx) ** 2 + ((y - cy) / ry) ** 2)) * (z > cz); ln = lambda x0, y0, x1, y1, w: (lambda t: hd * (z > cz) * np.exp(-(np.hypot(ax - x0 - (x1 - x0) * t, y - y0 - (y1 - y0) * t) / w) ** 2))(np.clip(((ax - x0) * (x1 - x0) + (y - y0) * (y1 - y0)) / ((x1 - x0) ** 2 + (y1 - y0) ** 2), 0, 1)); hr = .5 + .5 * np.sin(x * 2600 + 6 * fbm(x * 90, y * 60, 53))
     mix((140, 101, 84), .45 * sm(.2, .9, nz)); mix((66, 42, 35), .45 * sm(-.1, -.8, ny)); mix((102, 64, 53), .35 * e(0, nose[1] + .004, .020, .016)); mix((58, 36, 31), .85 * e(ex, ey + .004, .025, .016)); mix((64, 40, 34), .6 * e(ex + .004, ey - .018, .020, .004)); mix((56, 35, 30), .8 * ln(.005, ey + .012, .006, ey + .030, .0022)); mix((60, 38, 33), .6 * ln(.030, nose[1] + .010, .046, nose[1] - .016, .006)); mix((46, 27, 24), .8 * e(.012, nose[1] - .012, .006, .004)); mix((146, 104, 84), .5 * e(0, nose[1] + .024, .005, .016)); mix((144, 102, 82), .35 * e(.044, nose[1] + .018, .016, .010)); mix((70, 45, 37), .5 * e(.046, nose[1] - .020, .012, .022)); mix((74, 47, 39), .45 * ln(.022, nose[1] - .006, .036, nose[1] - .034, .004))
     lip = nose[1] - .040; mix((104, 62, 54), .85 * e(0, lip, .024, .0075)); mix((44, 24, 22), .85 * e(0, lip + .0005, .024, .0016))
     hair = np.array([22, 18, 20]); mix(hair, .98 * ln(.012, ey + .0165, .034, ey + .0255, .0056) * (.65 + .35 * hr)); mix(hair, .9 * ln(.034, ey + .0265, .050, ey + .020, .0036))      # heavy brows drawn down to the nose
     beard = np.maximum.reduce([ln(.002, lip + .0135, .027, lip + .008, .0066), ln(.028, lip + .006, .029, lip - .022, .0070), ln(0, lip - .032, .022, lip - .028, .0145), ln(0, lip - .0135, .003, lip - .018, .0040)]); mix(hair, .92 * np.clip(beard * 1.7, 0, 1) * (.80 + .20 * hr)); mix(hair, .62 * hd * sm(lip + .012, lip - .012, y) * sm(.025, .055, ax) * (z > cz - .02))
-    o = np.stack([x, y, z], 1) - s.skull.c; T = np.degrees(np.arctan2(o[:, 0], o[:, 2])); el = np.degrees(np.arctan2(o[:, 1], np.hypot(o[:, 0], o[:, 2]))); mix(hair, hd * (y > nose[1] - .05) * sm(-5.5, 1.5, el - s.hairline(T)))      # the hair's root under its edge
+    o = np.stack([x, y, z], 1) - s.skull.c; T = np.degrees(np.arctan2(o[:, 0], o[:, 2])); el = np.degrees(np.arctan2(o[:, 1], np.hypot(o[:, 0], o[:, 2]))); mix(hair, hd * (y > nose[1] - .05) * sm(-4.5, -.8, el - s.hairline(T)))      # the hair's root under its edge
     g_ = sm(.3, .6, gl); mix((52, 44, 48), g_); mix((34, 28, 32), g_ * np.clip(.3 + .5 * fbm(x * 40, z * 40 + y * 40, 54), 0, .8)); mix((82, 72, 78), g_ * .35 * sm(.3, .9, ny)); C *= (1 + .05 * fbm(x * 220, y * 220 + z * 200, 51))[:, None]; img = np.zeros((size, size, 3)); img[m] = C; return ch.spread(img, m, 8)
 def paint_eyes(s, size=256):
-    img = hb.paint_eyes(s, size); w = np.clip((img[..., 0] - img[..., 2] * 1.6) / 40, 0, 1)[..., None]; img = img * np.array([.98, 1.0, 1.10]); return img * (1 - w) + np.array([104., 94, 190]) * w      # violet eyes, his own colour in Looks
+    img = hb.paint_eyes(s, size); w = np.clip((img[..., 0] - img[..., 2] * 1.6) / 40, 0, 1)[..., None]; img = img * np.array([.98, 1.0, 1.10]); return img * (1 - w) + np.array([88., 82, 150]) * w      # violet eyes, his own colour in Looks
 def cardpose(s, C):
     """the card's stance: the key upright in his right fist, the shield before his left side"""
     b = s.b; L = b.locals_(C, "Sword_Idle", 0.); keep = [n for n in b.jn if n.startswith(("index", "middle", "ring", "pinky", "thumb"))]; G = b.globals_([b.rest[i] if n in b.jn and n not in keep else L[i] for i, n in enumerate(b.names)])
