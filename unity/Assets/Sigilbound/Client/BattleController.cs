@@ -921,17 +921,22 @@ namespace Sigilbound.Client
             if (view == null || fv == null) { _ultActor = null; _ash = -1; CamHome(); yield break; }
 
             // The two of them alone: the others and the bars step aside, and the camera goes low and close on the battle camera's own side (L061).
-            var home = arena.PoseRotation * Vector3.forward; home.y = 0; home = home.normalized; var right = Vector3.Cross(Vector3.up, home); var near = -(home - front * Vector3.Dot(home, front)).normalized;
-            float tall = Mathf.Clamp((fv.Center.y - aim.y) / 0.55f / 0.87f, 1.2f, 3.6f), hers = Mathf.Max(1.2f, (view.Center.y - view.transform.position.y) / 0.55f), reach = 0.75f + 0.28f * tall; var eyes = aim + Vector3.up * tall * 0.9f;
+            var home = arena.PoseRotation * Vector3.forward; home.y = 0; home = home.normalized;
+            // Upright, the battle camera looks down the line between the teams: turn it to the side, or her back hides the kiss.
+            float along = Vector3.Dot(home, front), off = Mathf.Acos(Mathf.Clamp(Mathf.Abs(along), 0, 1)) * Mathf.Rad2Deg; if (off < 60f) { float t = 60f - off, s = Vector3.Cross(front * Mathf.Sign(along), home).y < 0 ? -1 : 1; home = Quaternion.AngleAxis(s * t, Vector3.up) * home; }
+            var right = Vector3.Cross(Vector3.up, home); var near = -(home - front * Vector3.Dot(home, front)).normalized;
+            float tall = Mathf.Clamp((fv.Center.y - aim.y) / 0.55f / 0.87f, 1.2f, 3.6f), hers = Mathf.Max(1.2f, (view.Center.y - view.transform.position.y) / 0.55f), reach = 0.75f + 0.28f * tall, big = Mathf.Max(1, tall / 2f); 
+            var skull = fv.Hero != null ? BodyShaper.Find(fv.Hero.Root.transform, "Head") : null; float mouth = skull != null ? Mathf.Clamp(skull.position.y - aim.y + 0.04f * tall, 0.6f, 3.6f) : tall * 0.86f; var eyes = aim + Vector3.up * (mouth + 0.06f);   // a hunched beast's head hangs below its height
             Vector3 Round(float a) => aim + (front * Mathf.Cos(a) + near * Mathf.Sin(a)) * reach;
-            const float A0 = 2.5f, A1 = 2 * Mathf.PI; float turn = Vector3.Dot(front, right) < 0 ? -1 : 1;   // in front of the foe's back, then round its far side, so her face and her eyes are to the camera
+            float A0 = tall > 2.3f ? 3.9f : 2.5f, A1 = tall > 2.3f ? 0 : 2 * Mathf.PI; float turn = Vector3.Dot(front, right) < 0 ? -1 : 1;   // in front of the foe's back, then round its far side, so her face and her eyes are to the camera; a big foe would hide her there, so she passes in front of it
             Vector3 pos0 = arena.Cam.transform.position, look0 = pos0 + arena.Cam.transform.forward * Vector3.Distance(pos0, aim); float fov0 = arena.Cam.fieldOfView, blend = 0, mood = 0, close = 0; if (cam) CamHome(0); int run = _camRun; bool film = cam, pull = false;
             IEnumerator Film()
             {
                 while (film && _camRun == run && view != null)
                 {
-                    blend = Mathf.MoveTowards(blend, 1, Time.deltaTime / 0.7f); mood += Time.deltaTime; float aspect = Mathf.Max(0.5f, arena.Cam.aspect), top = Mathf.Max(tall, hers);
-                    var her = view.transform.position; var mid = Vector3.Lerp(aim, new Vector3(her.x, aim.y, her.z), 0.3f + 0.2f * close) + Vector3.up * Mathf.Lerp(top * 0.56f, eyes.y - aim.y - 0.12f, close);
+                    blend = Access.ReduceMotion ? 1 : Mathf.MoveTowards(blend, 1, Time.deltaTime / 0.7f);   // one still shot there (Arena.ReducedOverride)
+                    mood += Time.deltaTime; float aspect = Mathf.Max(0.5f, arena.Cam.aspect), top = Mathf.Max(tall, hers);
+                    var her = view.transform.position; var mid = Vector3.Lerp(aim, new Vector3(her.x, aim.y, her.z), Access.ReduceMotion ? 0 : 0.3f + 0.2f * close) + Vector3.up * Mathf.Lerp(top * 0.56f, eyes.y - aim.y - 0.12f, close);
                     float need = Mathf.Max(top * Mathf.Lerp(1.45f, 0.62f, close), Mathf.Lerp(2.9f, 1.3f, close) / aspect), dist = need / (2 * Mathf.Tan(15f * Mathf.Deg2Rad)), swing = turn * (Mathf.Lerp(-10f, 8f, mood / 6f) + 16f * close);
                     var eye = mid - Quaternion.AngleAxis(swing, Vector3.up) * home * dist + Vector3.up * Mathf.Lerp(0.35f, 0.12f, close); float e = Mathf.SmoothStep(0, 1, blend);
                     arena.Override(Vector3.Lerp(pos0, eye, e), Vector3.Lerp(look0, mid, e), Mathf.Lerp(fov0, 30f, e), 1); yield return null;
@@ -946,7 +951,7 @@ namespace Sigilbound.Client
             IEnumerator Lines() { yield return new WaitForSeconds(0.55f); FinSay(1, "“Look at me…”"); yield return new WaitForSeconds(1.9f); FinSay(2, "“Only me.”"); yield return new WaitForSeconds(1.75f); FinSay(3, "“One kiss… goodbye.”"); }
             yield return view.FinishWalk(Round, aim, eyes, A0, A1, SkillFx.FinWalk);
             if (view == null || fv == null) { FinDone(cam); yield break; }
-            var lips = aim + front * 0.27f + Vector3.up * tall * 0.86f; var stand = aim + front * 0.58f; stand.y = aim.y + Mathf.Clamp(tall * 0.86f - hers * 0.84f, -0.05f, 1.6f);
+            var lips = aim + front * 0.27f * big + Vector3.up * mouth; var stand = aim + front * 0.58f * big; stand.y = aim.y + Mathf.Clamp(mouth - hers * 0.84f, -0.05f, 1.6f);
             IEnumerator Close() { for (; film; close = pull ? Mathf.MoveTowards(close, 0, Time.deltaTime / 1.1f) : Mathf.MoveTowards(close, 1, Time.deltaTime / (SkillFx.FinLean + 0.2f))) yield return null; }
             StartCoroutine(Close()); yield return view.FinishLean(stand, eyes, SkillFx.FinLean);
             Sound.I?.Play("ash_fin_2", 0.7f, 1, 0, 0); Beat?.Invoke($"contact {u.Template.Id} finisher targets=1");

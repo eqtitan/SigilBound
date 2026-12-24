@@ -76,7 +76,7 @@ namespace Sigilbound.Client
             float next = 0;
             for (float t = 0; t < 1.5f; t += Time.deltaTime)
             {
-                float u = t / 1.5f, k = Mathf.Clamp01(u / 0.12f) * (1 - u); Spark(_over, feet + Vector3.up * tall * (0.55f + 0.35f * u), Vector3.zero, Hdr(ASH_GOLD.Main, 0.9f * k), tall * (1.1f + 0.5f * u), Hold);
+                float u = t / 1.5f, k = Mathf.Clamp01(u / 0.12f) * (1 - u); Spark(_over, feet + Vector3.up * tall * (0.55f + 0.35f * u), Vector3.zero, Hdr(ASH_GOLD.Main, 0.65f * k * Mathf.Max(0.35f, Access.FlashScale)), Mathf.Min(tall, 2f) * (1.1f + 0.5f * u), Hold);
                 if (t >= next) { next += 0.05f / Mathf.Max(0.5f, _mult); var p = feet + new Vector3(Random.Range(-0.35f, 0.35f), Random.Range(0.1f, 1f) * tall, Random.Range(-0.35f, 0.35f)); Spark(_over, p, Vector3.up * Random.Range(0.6f, 1.3f), Hdr(ASH_GOLD.Core, 0.9f * (1 - u)), Random.Range(0.05f, 0.1f), 1.2f); }
                 yield return null;
             }
