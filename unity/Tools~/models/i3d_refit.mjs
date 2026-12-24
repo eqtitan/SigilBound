@@ -108,12 +108,12 @@ export const RECENTRE = {
   wystan: T({ pelvis: 0.02, spine_01: 0.02, spine_02: 0.02, spine_03: 0.02, neck_01: 0.02, Head: -0.01 }),
   // shipped 2026-12-24 TOGETHER with blenderforge/i3d_soft.py HERO (BASE_BODY_PLAN section 12): alone these gained nothing visible on
   // 2026-12-04, because the sheets that tore were calves, hair and cape on the wrong bones. Poppy stands 12 cm beside x 0, so her
-  // hips and shoulders move sideways too.
+  // spine and shoulders move sideways too. Her pelvis and hips stay: moved into her body they left her lying legs in the air and her knees in
+  // the ground (real build, Death01 and Defeat_Slump).
   neve: T({ spine_01: 0.005, spine_02: 0.02, spine_03: 0.02 }),
   aurex: T({ pelvis: -0.035, spine_01: -0.03, spine_02: -0.02, spine_03: -0.03 }),
-  poppy: T({ pelvis: { x: -0.1, z: 0.02 }, spine_01: { x: -0.11, z: 0.01 }, spine_02: { x: -0.12, z: 0.03 }, spine_03: { x: -0.12, z: 0.04 },
-    neck_01: { x: -0.11, z: -0.01 }, Head: { x: -0.11, z: -0.03 }, thigh_l: { x: 0.0, z: 0.02 }, thigh_r: { x: -0.18, z: 0.02 },
-    calf_r: { x: -0.2 }, foot_r: { x: -0.17 }, ball_r: { x: -0.16 }, clavicle_l: { x: -0.08, z: 0.0 }, clavicle_r: { x: -0.14, z: 0.0 },
+  poppy: T({ spine_01: { x: -0.11, z: 0.01 }, spine_02: { x: -0.12, z: 0.03 }, spine_03: { x: -0.12, z: 0.04 },
+    neck_01: { x: -0.11, z: -0.01 }, Head: { x: -0.11, z: -0.03 }, clavicle_l: { x: -0.08, z: 0.0 }, clavicle_r: { x: -0.14, z: 0.0 },
     upperarm_l: { x: 0.04 }, upperarm_r: { x: -0.25 } }),
   // tried 2026-12-04, not shipped (no visible gain on matched sheets; numbers in BASE_BODY_PLAN section 9):
   // odo { pelvis -0.04, spine_01 0.018,

@@ -262,7 +262,8 @@ Both together, as for Wystan: `i3d_refit.mjs recentre:HERO` -> `compress-hd` -> 
 |---|---|---|---|
 | neve | 6.83 -> 0.34 % | 570 / 0 of 624 | 16160 -> 3074 |
 | aurex | 7.58 -> 0.95 % | 606 / 0 of 672 | 15645 -> 5004 |
-| poppy | 0.10 -> 0.02 % | 6 / 0 of 576 | 1578 -> 341 |
+| poppy | 0.10 -> 0.01 % | 6 / 0 of 576 | 1578 -> 341 |
 
-Poppy hardly tore before, so her change is small to the eye. Left as they were: chips and holes in Aurex's waist and arms
+Poppy hardly tore before, so her change is small to the eye. Her pelvis and hip joints were moved into her body too at first: the real
+build then showed her lying legs in the air and her knees in the ground (Death01, Defeat_Slump), so they stay where they were. Left as they were: chips and holes in Aurex's waist and arms
 (source mesh). Body colliders re-measured; tear_baseline lines lowered.
