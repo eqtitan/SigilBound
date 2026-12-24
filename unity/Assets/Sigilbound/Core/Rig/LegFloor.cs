@@ -12,12 +12,11 @@ namespace Sigilbound.Core
 {
     public static class LegFloor
     {
-        // Left as the clips have them, measured with leg_check.mjs on 2026-12-23. First line: the body itself lies a quarter or more under
-        // the floor, so lifting the legs out would leave them lying there alone (they can come off once the ground clamp holds the body
-        // up, PR #222). Second: the rule put a lying boot deeper than the clip did, or (saskia, wystan) threw a knee-drop leg up in the air. Third: rigs the tool cannot pose and nobody has seen.
+        // Left as the clips have them, measured with leg_check.mjs on 2026-12-23. First line: the rule put a lying boot deeper than the clip did,
+        // or (saskia, wystan) threw a knee-drop leg up in the air. Second: rigs the tool cannot pose and nobody has seen. The 22 heroes whose
+        // whole body lay under the floor came off this list on 2026-12-24, when BodyFloor.cs put the body on it.
         public static readonly HashSet<string> Off = new HashSet<string>
         {
-            "aveline", "barley", "brannoc", "brega", "caspian", "corwin", "fennick", "hartwin", "jasper", "kharra", "lune", "morvoren", "nell", "nettle", "perpetua", "poppy", "rook", "talvo", "tansy", "vex", "vorgrim", "wenna",
             "aurex", "crusk", "holt", "marrow", "obrecht", "odo", "saskia", "wystan",
             "gloam", "titan", "ysolde",
         };

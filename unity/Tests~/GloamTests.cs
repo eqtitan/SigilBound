@@ -4,6 +4,7 @@
 //   - the ground clamp and companion motion rules (plain C#, the previews mirror them);
 //   - the shipped GLB: wisp bone under the root, tabard and key-ring chains in budget, the 2048 x 1024 atlas.
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using Sigilbound.Core;
@@ -59,8 +60,23 @@ static class GloamTests
         check(RigPhysics.LyingLift(-0.5f, 0.1f) == 0f, "lying clamp: a low arm in a kneel lifts nothing (Wenna and Fennick would have risen 0.3-0.5 m off their feet)");
         check(Math.Abs(RigPhysics.LyingLift(-0.37f, -0.37f) - 0.37f) < 1e-6 && Math.Abs(RigPhysics.LyingLift(-0.3f, -0.02f) - 0.06f) < 1e-6 && RigPhysics.LyingLift(-0.3f, -0.3f, 0f) == 0f, "lying clamp: full lift once the trunk is down, growing with it on the way, none face down for a hero with bulk on the back");
         check(RigProfiles.Of("ashmira").GroundClamp && RigProfiles.Of("ashmira").ClampLying && RigProfiles.Of("augustin").GroundClamp && RigProfiles.Of("augustin").ClampLying && new[] { "corran", "nyssa" }.All(id => !RigProfiles.Of(id).ClampLying) && !RigProfiles.Of("gloam").ClampLying, "lying clamp: on Ashmira's own profile (her approved build); the other library-rig heroes and Gloam unchanged");
+        // the fallen body on the floor (Core/Rig/BodyFloor.cs, 2026-12-24)
+        check(BodyFloor.Off.All(id => (id == "titan" || GameData.Hero(id) != null) && !BodyFloor.On(id)) && !BodyFloor.On(null) && BodyFloor.Settle.All(kv => GameData.Hero(kv.Key) != null && BodyFloor.On(kv.Key) && kv.Value > 0f && kv.Value <= 0.3f)
+              && new[] { "caspian", "fennick", "lune", "wenna", "nell", "barley", "nettle", "hartwin", "poppy", "perpetua" }.All(id => BodyFloor.On(id) && LegFloor.On(id)), "body rule: on for everyone but the listed heroes; those who lay under the floor have their body and legs on it");
+        check(new[] { "odo", "obrecht" }.All(id => RigProfiles.LegacyGroundPad.ContainsKey(id) && !BodyFloor.On(id)) && RigProfiles.LegacyBackGear.Keys.All(id => !BodyFloor.On(id)) && BodyFloor.Off.Where(id => id != "titan").All(id => RigProfiles.Legacy(id).GroundClamp), "body rule: a hero left out is held up by the ground clamp, pads and back gear included");
+        check(BodyFloor.Lift(-0.45f, -0.3f) > 0.39f && BodyFloor.Lift(-0.45f, -0.3f) < 0.41f && BodyFloor.Lift(-0.04f, 0.1f) == 0f && BodyFloor.Lift(0.5f, 1.2f) == 0f, "body rule: a sunk trunk is lifted onto the floor, a body lying well and a standing one are left alone");
+        check(Math.Abs(BodyFloor.Lift(0.1f, -0.6f) - BodyFloor.HeadMore) < 1e-6 && Math.Abs(BodyFloor.Lift(-0.15f, -0.6f) - 0.1f - BodyFloor.HeadMore) < 1e-6, "body rule: a head hanging lower than the trunk raises the body a little, never by the whole depth (Benedict)");
+        check(BodyFloor.Down(0.15f, 0.5f, 0.25f) > 0.19f && BodyFloor.Down(0.9f, 0.9f, 0.25f) == 0.25f && BodyFloor.Down(-0.2f, 0.5f, 0.25f) == 0f && BodyFloor.Down(0.2f, -0.05f, 0.25f) == 0f, "body rule: a body in the air comes down to the floor, by no more than its line allows");
+        check(BodyFloor.Lying(1f) == 0f && BodyFloor.Lying(0.8f) == 0f && BodyFloor.Lying(0f) == 1f && BodyFloor.Lying(-0.3f) == 1f && BodyFloor.Tipping(1f) == 0f && BodyFloor.Tipping(0.7f) == 1f && Enumerable.Range(0, 21).All(i => BodyFloor.Tipping(i / 20f) >= BodyFloor.Lying(i / 20f)), "body rule: nothing while the torso is upright, all of it once it lies, and it takes hold as the torso tips over");
+        check(BodyFloor.InScope("Death01", null) && BodyFloor.InScope("Defeat_Slump", null) && BodyFloor.InScope("Sig_x_Fall", new AnimStyle { Death = new[] { "Sig_x_Fall" } }) && !new[] { "Idle_Loop", "Hit_Kneel", "Sword_Attack", null }.Any(c => BodyFloor.InScope(c, new AnimStyle()))
+              && BodyFloor.LayingClip("Death01") && BodyFloor.LayingClip("Defeat_Slump") && !BodyFloor.LayingClip("Sig_Dorian_Death") && !BodyFloor.LayingClip("Hit_Kneel") && !BodyFloor.LayingClip(null), "body rule: deaths and defeat only; the hips' travel is left unturned in the shared clips that lay a hero down (L534)");
+        {
+            // a body 0.15 wide with a pack 0.6 behind it and a skirt hanging below the pelvis: only the body counts
+            var along = new List<float>(); var away = new List<float>(); for (int i = 0; i <= 10; i++) { along.Add(i / 10f); away.Add(0.12f + 0.006f * i); } along.Add(0.5f); away.Add(0.6f); along.Add(-0.9f); away.Add(0.1f); along.Add(1.4f); away.Add(0.1f);
+            var kept = BodyFloor.Trunk(along, away); check(kept.Count == 11 && kept.Max() == 10 && BodyFloor.Trunk(new float[0], new float[0]).Count == 0 && BodyFloor.Low(new[] { 0.3f, -0.1f, 0.2f, 9f }, 3, 0f) == -0.1f, "body rule: the trunk is measured without the pack, the skirt's bell and the head");
+        }
         // legs on the floor (Core/Rig/LegFloor.cs)
-        check(LegFloor.Off.All(id => (id == "titan" || GameData.Hero(id) != null) && !LegFloor.On(id)) && new[] { "ashmira", "ambrose", "bastian", "dorian", "clemence", "ansel", "augustin" }.All(LegFloor.On) && !LegFloor.On(null), "leg rule: on for everyone except the heroes listed as off (bodies under the floor, or legs it made worse); the seven the owner had approved stay on");
+        check(LegFloor.Off.All(id => (id == "titan" || GameData.Hero(id) != null) && !LegFloor.On(id)) && new[] { "ashmira", "ambrose", "bastian", "dorian", "clemence", "ansel", "augustin" }.All(LegFloor.On) && !LegFloor.On(null), "leg rule: on for everyone except the heroes listed as off (legs it made worse, or rigs nobody has seen); the seven the owner had approved stay on");
         check(new[] { "Hit_Kneel", "Hit_Chest", "Hit_Head", "Death01", "Defeat_Slump" }.All(LegFloor.InScope) && !new[] { "Idle_Loop", "Walk_Loop", "Sword_Attack", "Jump_Start", "Victory", null }.Any(LegFloor.InScope), "leg rule: hits, deaths and defeat only; idles, walks and strikes keep their clip's legs");
         check(LegFloor.InScope("Sig_x_Reel", new AnimStyle { BigHit = new[] { "Sig_x_Reel" } }) && !LegFloor.InScope("Sig_x_Slash", new AnimStyle { Strike = new[] { "Sig_x_Slash" }, BigHit = new[] { "Sig_x_Reel" } }) && !LegFloor.InScope(null, new AnimStyle()) && LegFloor.InScope("Sig_x_Fall", new AnimStyle { Defeat = "Sig_x_Fall" }), "leg rule: a hero's own hit, death and defeat clips count too");
         {

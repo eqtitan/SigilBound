@@ -88,7 +88,7 @@ namespace Sigilbound.Core
             // Odo carries his club in his right fist; the jog swings that fist across his chest and buries the club in it (real build
             // 47591744519, Run frames 2 and 5). The walk keeps the fist at his side, the club swinging beside his thigh.
             // The support cast held the club 9 cm inside his belly and the talking idle 8 cm inside his hood (real build 48809648125).
-            ["odo"] = new ClipOverride { Run = "Walk_Loop", Support = "Spell_Simple_Shoot", Fidget = new[] { "Idle_Loop" } },
+            ["odo"] = new ClipOverride { Death = new[] { "Defeat_Slump", "Death01" }, Run = "Walk_Loop", Support = "Spell_Simple_Shoot", Fidget = new[] { "Idle_Loop" } },
             ["lumen"] = new ClipOverride { Run = "Walk_Formal_Loop", BigHit = new[] { "Hit_Head" } },
             // tower shield: Punch_Cross sweeps the sword through the shield
             ["hask"] = new ClipOverride { Strike = new[] { "Sword_Attack" } },
@@ -101,6 +101,13 @@ namespace Sigilbound.Core
             // Merrit also: Idle_Talking_Loop raises his sword hand to the chest and the blade stands in front of his face for the
             // whole clip (real build 49213728663); he fidgets with Idle_Loop only.
             ["merrit"] = new ClipOverride { Death = new[] { "Defeat_Slump", "Death01" }, Fidget = new[] { "Idle_Loop" } },
+            // On the back Wenna's shell tears open, Nettle's pack and tail break up, Tansy's legs and Odo's whole body stay in the air and
+            // Holt and Crusk go halfway through the floor (filmed 2026-12-24); face down all six lie well.
+            ["wenna"] = new ClipOverride { Death = new[] { "Defeat_Slump", "Death01" } },
+            ["nettle"] = new ClipOverride { Death = new[] { "Defeat_Slump", "Death01" } },
+            ["tansy"] = new ClipOverride { Death = new[] { "Defeat_Slump", "Death01" } },
+            ["holt"] = new ClipOverride { Death = new[] { "Defeat_Slump", "Death01" } },
+            ["crusk"] = new ClipOverride { Death = new[] { "Defeat_Slump", "Death01" } },
             // Vorgrim (rebuild 2026-12-13, L314): Idle_Talking_Loop raises his sword hand to the chest, which stands the 1.15 m
             // greatsword straight up behind his head; he fidgets with Idle_Loop only.
             // Body regenerated 2026-12-21: Defeat_Slump lays him face down on his sword arm and the greatsword goes 70 cm under the

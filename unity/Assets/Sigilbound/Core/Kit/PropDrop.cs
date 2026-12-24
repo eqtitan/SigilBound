@@ -16,9 +16,8 @@ namespace Sigilbound.Core
         // the weapons of over 100 heroes went 0.3 to 1.8 m into the floor in Defeat_Slump (Tools~/models/prop_check.mjs), so a list of
         // the ones somebody had noticed was always short. The rule finds the prop on the model itself; a hero without one is untouched.
         // Off: odo and obrecht lay theirs with turns made for them (Core/Rig/FallPose.cs); ambrose, bastian, dorian, ilsabet and ysolde
-        // fall in clips of their own, made with a chain weapon that hangs on springs; vessa holds nothing, and the rule took her claws for one;
-        // poppy and perpetua hang in the air when defeated (lesson L534), so a prop laid on the floor would stand up beside them.
-        public static readonly HashSet<string> Off = new HashSet<string> { "odo", "obrecht", "ambrose", "bastian", "dorian", "ilsabet", "perpetua", "poppy", "vessa", "ysolde" };
+        // fall in clips of their own, made with a chain weapon that hangs on springs; vessa holds nothing, and the rule took her claws for one.
+        public static readonly HashSet<string> Off = new HashSet<string> { "odo", "obrecht", "ambrose", "bastian", "dorian", "ilsabet", "vessa", "ysolde" };
 
         public const double MinFar = 0.22, MinReach = 0.35, Fade = 0.35, FloorClear = 0.03;
         public const double HandRest = 0.05;   // a lying hero's hand joint rests this high (hero scale 1): the palm on the floor, not through it
