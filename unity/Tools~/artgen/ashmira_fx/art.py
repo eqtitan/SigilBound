@@ -103,3 +103,9 @@ x,y=grid(128); w=.36*np.clip(1-x*x,0,1)**.8; a=sm(1,.86,np.abs(y+.08*np.sin(x*3)
 n=256; x,y=grid(n); r=np.hypot(x,y); an=np.arctan2(y,x); R=np.zeros((n,n)); q=np.random.default_rng(9)
 for i in range(26): a0=q.uniform(-np.pi,np.pi); w=q.uniform(.015,.07); d_=np.angle(np.exp(1j*(an-a0))); R+=np.exp(-(d_/w)**2)*q.uniform(.4,1)*sm(q.uniform(.55,1),.1,r)
 save('rays.png',np.ones(3),np.clip(R,0,1)*sm(.02,.15,r)*.9+np.exp(-(r/.12)**2))
+
+# shaft of light (Pomegranate Grace): soft sides, streaks along its length, fading at the top and brightest low down
+_w,_h=128,256; _x=(np.arange(_w)+.5)/_w*2-1; _y=(np.arange(_h)+.5)/_h   # y: 0 top, 1 foot
+_r=np.random.default_rng(9); _s=gaussian_filter(_r.random(_w),3); _s=(_s-_s.min())/(_s.max()-_s.min())
+_a=(np.exp(-_x**2*5)*(1-_x**2)*(.45+.55*_s))[None,:]*(sm(0,.45,_y)*(1-sm(.86,1,_y)))[:,None]
+_p=np.full((_h,_w,4),255,np.uint8); _p[...,3]=(np.clip(_a,0,1)*255).astype(np.uint8); Image.fromarray(_p,'RGBA').save(O+'shaft.png')

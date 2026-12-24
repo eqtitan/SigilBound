@@ -162,6 +162,14 @@ namespace Sigilbound.Client
             StartCoroutine(AshQuad("scorch", true, 1, life, (u, t) => (g, r, new Vector2(size, size), new Color(1, 1, 1, 0.75f * AshIn(u, 0.06f, 0.5f)), 0)));
             StartCoroutine(AshQuad("cracks", false, 1, life * 0.85f, (u, t) => (g + Vector3.up * 0.01f, r, new Vector2(size, size), AshAdd(ASH_FIRE.Main, 0.75f * AshIn(u, 0.04f, 0.8f) * (0.85f + 0.15f * Mathf.Sin(t * 23))), 0)));
         }
+        void AshShaft(Vector3 feet, float width, float height, float life, float delay)
+        {
+            StartCoroutine(AshQuad("shaft", false, 1, life, (u, t) =>
+            {
+                var f = _cam.transform.forward; f.y = 0; f.Normalize(); float w = width * Mathf.Lerp(0.55f, 1f, Mathf.Clamp01(t / 0.25f));
+                return (feet + f * 0.35f + Vector3.up * height * 0.46f, Quaternion.LookRotation(f), new Vector2(w, height), AshAdd(ASH_GOLD.Main, 0.42f * AshIn(u, 0.12f, 0.6f)), 0);
+            }, delay));
+        }
         void AshRays(Vector3 at, float size, float life, Pal P, float k = 1f)
         {
             float a0 = Random.Range(0, 360f), fl = Mathf.Max(0.3f, Access.FlashScale);
@@ -297,7 +305,11 @@ namespace Sigilbound.Client
                         for (int i = 0; i < N(30); i++) { var d = Random.insideUnitCircle * 0.7f; Spark(_over, o.feet + new Vector3(d.x, Random.Range(0.1f, 1f), d.y), Vector3.up * Random.Range(0.7f, 2f), Hdr(i % 3 == 0 ? HEAL.Core : ASH_GOLD.Core, 0.9f), Random.Range(0.08f, 0.22f), Random.Range(0.7f, 1.3f)); }
                     }
                     if (k == 2) StartCoroutine(AshRain(_ashTreeAt + Vector3.up * 3.2f, mid, 1.0f, false));
-                    else AshPetals(mid + Vector3.up * 2.6f, 26, 1.5f, Vector3.down * 0.2f, 0.8f, 2f);
+                    else
+                    {   // light falls on each ally in turn, and the blossom comes down with it
+                        int s = 0; foreach (var o in on) AshShaft(o.feet, 1.5f, 4.2f, 1.25f, 0.07f * s++);
+                        AshSeal(mid, 2.6f, 1.2f, ASH_ROSE, 0.9f); StartCoroutine(AshRain(mid + Vector3.up * 3f, mid, 0.7f, false));
+                    }
                     break;
                 case 3:
                     foreach (var o in on)
