@@ -65,7 +65,7 @@ namespace Sigilbound.Client
 
         // Reading every vertex costs 15-40 ms on a PC (timed 2026-12-23), a visible hitch if it happens as a hero falls: it is done while
         // the hero loads, and once per model. What was measured is kept by the model's first skinned mesh, with bones by name.
-        sealed class Known { public string Hand, OtherHand, ShieldSide; public Vector3 Axis, Side, OtherAxis, OtherSide, ShieldN; public float Reach, Back, OtherReach, OtherBack; public bool ShieldRoll; public float[] Caps; public int TipMesh, Tip; public int[] Verts; }
+        sealed class Known { public string Hand, OtherHand, ShieldSide; public Vector3 Axis, Side, OtherAxis, OtherSide, ShieldN; public float Reach, Back, OtherReach, OtherBack; public bool ShieldRoll; public Vector3[] ShieldRim; public float[] Caps; public int TipMesh, Tip; public int[] Verts; }
         static readonly Dictionary<int, Known> _known = new Dictionary<int, Known>();
         void Warm()
         {
@@ -85,7 +85,7 @@ namespace Sigilbound.Client
                     if (_alt != null) { k.OtherHand = _alt.HandSide; k.OtherAxis = _alt.Axis; k.OtherSide = _alt.Side; k.OtherReach = _alt.Reach; k.OtherBack = _alt.Back; }
                 }
                 k.Caps = _capR;
-                if (_shieldArm != null) { k.ShieldSide = _shieldSide; k.ShieldN = _shieldN; k.ShieldRoll = _shieldFrame != _shieldArm; }
+                if (_shieldArm != null) { k.ShieldSide = _shieldSide; k.ShieldN = _shieldN; k.ShieldRim = _shieldRim; k.ShieldRoll = _shieldFrame != _shieldArm; }
                 _known[key] = k;
                 return;
             }
@@ -98,7 +98,7 @@ namespace Sigilbound.Client
             }
             if (k.ShieldSide != null)
             {
-                _shieldArm = Bone(root, "lowerarm_" + k.ShieldSide); _shieldHand = Bone(root, "hand_" + k.ShieldSide); _shieldSide = k.ShieldSide; _shieldN = k.ShieldN;
+                _shieldArm = Bone(root, "lowerarm_" + k.ShieldSide); _shieldHand = Bone(root, "hand_" + k.ShieldSide); _shieldSide = k.ShieldSide; _shieldN = k.ShieldN; _shieldRim = k.ShieldRim;
                 _shieldFrame = k.ShieldRoll ? Bone(root, "lowerarm_roll_" + k.ShieldSide) : _shieldArm;
             }
         }
@@ -336,7 +336,7 @@ namespace Sigilbound.Client
 
         // The forearm shield (PropDrop.Shields): measured once from the skinned mesh, then in a lying clip the forearm twists about
         // its own axis until the shield's face is level.
-        Transform _shieldArm, _shieldHand, _shieldFrame; Vector3 _shieldN; string _shieldSide; bool _shieldMeasured;   // _shieldFrame: the bone the shield turns with (lowerarm_roll when the hero has twist bones; must-fix ef7a51c1)
+        Transform _shieldArm, _shieldHand, _shieldFrame; Vector3 _shieldN; Vector3[] _shieldRim; string _shieldSide; bool _shieldMeasured;   // _shieldFrame: the bone the shield turns with (lowerarm_roll when the hero has twist bones; must-fix ef7a51c1)
         void MeasureShield()
         {
             _shieldMeasured = true; int best = 0;
@@ -363,6 +363,8 @@ namespace Sigilbound.Client
                     {
                         best = s.Verts; _shieldArm = bones[la]; _shieldHand = bones[ha]; _shieldFrame = lr >= 0 ? bones[lr] : bones[la]; _shieldSide = side;
                         _shieldN = bind.MultiplyVector(new Vector3((float)s.Normal.X, (float)s.Normal.Y, (float)s.Normal.Z)).normalized;
+                        var toFrame = lr >= 0 ? mesh.bindposes[lr] : bind; _shieldRim = new Vector3[s.Rim.Length];
+                        for (int q = 0; q < s.Rim.Length; q++) _shieldRim[q] = toFrame.MultiplyPoint3x4(elbow + new Vector3((float)s.Rim[q].X, (float)s.Rim[q].Y, (float)s.Rim[q].Z));
                     }
                 }
         }
@@ -388,8 +390,21 @@ namespace Sigilbound.Client
                 if (left > (float)PropDrop.ShieldTip) tip = Quaternion.Slerp(Quaternion.identity, tip, (float)PropDrop.ShieldTip / left);
                 _shieldArm.rotation = Quaternion.Slerp(Quaternion.identity, tip, e) * _shieldArm.rotation;
             }
+            float sunk = ShieldLow(); RaiseShield(e);
             var n2 = _shieldFrame.localToWorldMatrix.MultiplyVector(_shieldN).normalized;
-            ShieldReport = $"shield={Mathf.Acos(Mathf.Clamp01(Mathf.Abs(n2.y))) * Mathf.Rad2Deg:0} armUp={Mathf.Asin(Mathf.Clamp(a.y, -1, 1)) * Mathf.Rad2Deg:0} twist={ang * e:0}";   // shield 0 = its face level
+            ShieldReport = $"shield={Mathf.Acos(Mathf.Clamp01(Mathf.Abs(n2.y))) * Mathf.Rad2Deg:0} armUp={Mathf.Asin(Mathf.Clamp(a.y, -1, 1)) * Mathf.Rad2Deg:0} twist={ang * e:0} shieldLow={sunk:0.00}>{ShieldLow():0.00}";   // shield 0 = its face level; shieldLow = its lowest point over the floor, before and after the raise
+        }
+        float ShieldLow() { float low = float.MaxValue; foreach (var p in _shieldRim) low = Mathf.Min(low, _shieldFrame.TransformPoint(p).y); return low - transform.position.y; }
+        // the levelled shield out of the ground: the elbow rises (PropDrop.ElbowRise), the forearm and shield keep their turn
+        void RaiseShield(float e)
+        {
+            if (!_arms.TryGetValue(_shieldSide, out var arm) || arm.up == null) return;
+            var s = arm.up.position; var d = _shieldArm.position - s; float len = d.magnitude;
+            float y = (float)PropDrop.ElbowRise(d.y, ShieldLow(), len, _m.Root.transform.lossyScale.y);
+            var flat = new Vector3(d.x, 0, d.z); if (y - d.y < 1e-4f || flat.sqrMagnitude < 1e-8f) return;
+            var to = flat.normalized * Mathf.Sqrt(Mathf.Max(0, len * len - y * y)) + Vector3.up * y; var keep = _shieldArm.rotation;
+            arm.up.rotation = Quaternion.Slerp(Quaternion.identity, Quaternion.FromToRotation(d, to), e) * arm.up.rotation;
+            _shieldArm.rotation = keep;
         }
 
         // Swing the prop arm out along the floor (PropDrop.ArmSwings) to where the prop can lie clear of the body; true if it moved.
