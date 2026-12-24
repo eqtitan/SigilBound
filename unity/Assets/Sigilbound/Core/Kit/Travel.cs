@@ -25,7 +25,7 @@ namespace Sigilbound.Core
         public static readonly Dictionary<string, double> GroundSpeed = new Dictionary<string, double>
         {
             ["Jog_Fwd_Loop"] = 6.0, ["Sprint_Loop"] = 8.7, ["Walk_Loop"] = 1.1, ["Walk_Formal_Loop"] = 1.1,
-            ["Sig_Clemence_Run"] = 6.0, ["Sig_Clemence_Walk"] = 1.1, ["Sig_Hobb_Run"] = 6.0, ["Sig_Hobb_Walk"] = 1.1, ["Sig_Gorrum_Run"] = 6.0, ["Sig_Gorrum_Walk"] = 1.1, ["Sig_Silas_Run"] = 6.0, ["Sig_Silas_Walk"] = 1.1,   // the same legs: only her arms are turned
+            ["Sig_Clemence_Run"] = 6.0, ["Sig_Clemence_Walk"] = 1.1, ["Sig_Hobb_Run"] = 6.0, ["Sig_Hobb_Walk"] = 1.1, ["Sig_Gorrum_Run"] = 6.0, ["Sig_Gorrum_Walk"] = 1.1, ["Sig_Silas_Run"] = 6.0, ["Sig_Silas_Walk"] = 1.1, ["Sig_Faelan_Run"] = 6.0, ["Sig_Faelan_Walk"] = 1.1,   // the same legs: only her arms are turned
         };
 
         // The same for one hero's run clip that has no row above (a row there would change the hero the clip was made for).
