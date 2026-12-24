@@ -88,8 +88,8 @@ def plates(s):
     def S(u, v): a, b = 2 * np.pi * u, 2 * np.pi * v; r = R1 + R2 * np.cos(b); return rc + np.stack([r * np.sin(a) * 1.12, -r * np.cos(a) + .0 * a, R2 * np.sin(b)], -1)
     add("ox_ring", S, 13, 5, "pelvis", lambda t: (.0004 * fbm(t["l"] * 80, t["t"] * 80, 12), dict(iron=1, iron_d=lw(t, 13), edge=.5 * bump(t["v"], .25, .10))), inside=lambda P: (lambda q: rc + q / np.linalg.norm(q * [1 / 1.12, 1, 0] + 1e-9, axis=-1, keepdims=True) * R1)((P - rc) * [1, 1, 0]), dens=.9)
     # ================= the kilt, leather strips in front, two iron tassets, fur hanging from the ox
-    def drape(P): y = np.clip((belt_y - .03 - P[:, 1]) / .22, 0, 1); l = sm(-.17, .17, P[:, 0]); q = .93 * y ** .55 * (1 - .25 * (1 - sm(.0, .15, np.abs(P[:, 0])))); return {"pelvis": 1 - q + 1e-6, "thigh_l": q * l, "thigh_r": q * (1 - l)}
-    hem = X["calf_l"][1] + .040; kr = lambda T, v: hipR(T) + .002 + (.054 + .014 * bump(T, 60, 50)) * v ** .8
+    def drape(P): y = np.clip((belt_y - .03 - P[:, 1]) / .22, 0, 1); l = sm(-.17, .17, P[:, 0]); q = .945 * y ** .55 * (1 - .20 * (1 - sm(.0, .15, np.abs(P[:, 0])))); return {"pelvis": 1 - q + 1e-6, "thigh_l": q * l, "thigh_r": q * (1 - l)}
+    hem = X["calf_l"][1] + .040; kr = lambda T, v: hipR(T) + .002 + (.054 + .014 * bump(T, 60, 50) + .030 * bump(T, 180, 75)) * v ** .7
     def cloth(P): x, y, z = np.moveaxis(P, -1, 0); return .0011 * fbm(x * 40 + z * 26, y * 13, 1) + .0006 * fbm(x * 90, y * 70 + z * 60, 2), np.clip(.35 + .35 * fbm(x * 14 + z * 9, y * 12, 3) + .25 * fbm(x * 45, y * 38 + z * 30, 4), 0, 1)
     def S(u, v): T = th(u); y = belt_y - .025 + (hem - .010 * np.cos(np.radians(T * 8)) - belt_y + .025) * v; return tors.at(T, y, kr(T, v) + .009 * np.sin(np.radians(T * 9)) * v ** 1.4)
     def paint(t): H, d = cloth(t["P"]); T = th(t["u"]); e = t["b"]; w = .020; return H + band(e, w, .0022) + .003 * np.sin(np.radians(T * 9)) * sm(.1, .6, t["v"]) + .0012 * np.sin(np.radians(T * 40) + 3 * t["v"]) * sm(.05, .3, t["v"]), dict(cloth=1, cloth_d=np.clip(d * .8 + .5 * sm(.35, 0, t["v"]) - .35 * np.sin(np.radians(T * 9)) * t["v"], 0, .95), leather=.8 * trim(e, w))
@@ -115,7 +115,7 @@ def plates(s):
     def shoulder(R, a0, a1, half, flare, neck):
         def S(u, v): la = np.radians(-half + 2 * half * u) * (1 - .10 * v); lo = np.radians(a0 + (a1 - a0) * v + 9 * (np.abs(2 * u - 1) ** 2) * (1 - v) * (1 if neck else 0)); r = R + flare * v ** 2 + neck * (1 - sm(0, .22, v)) * (1 - .55 * np.abs(2 * u - 1) ** 2); return c0 + r[..., None] * (np.cos(la)[..., None] * (np.cos(lo)[..., None] * ax + np.sin(lo)[..., None] * sd) + np.sin(la)[..., None] * F * 1.02)
         return S
-    def paint(t): d = box(t); w = .015; H, M = burnt(t["P"], dict(edge=trim(d, w)), 2, w, d, melt=sm(.35, .95, t["v"]) * sm(.95, .55, t["u"]), sc=12., cover=-.45, w=.07); rv = studs(t["l"], t["b"] - .0075, .050, .0045, .0025); return H + band(d, w, .004, .003) + groove(d - w - .002, .002, .0018) + rv, M
+    def paint(t): d = box(t); w = .015; H, M = burnt(t["P"], dict(edge=trim(d, w)), 2, w, d, melt=.72 * sm(.35, .95, t["v"]) * sm(.95, .55, t["u"]), sc=12., cover=-.45, w=.06); rv = studs(t["l"], t["b"] - .0075, .050, .0045, .0025); return H + band(d, w, .004, .003) + groove(d - w - .002, .002, .0018) + rv, M
     add("pauldron", shoulder(.204, -66, 40, 74, .016, .036), [0, .05, .12, .21, .31, .41, .5, .59, .69, .79, .88, .95, 1], [0, .07, .16, .28, .42, .56, .70, .82, .92, 1], {"clavicle_l": .62, "upperarm_l": .38}, paint, inside=c0, lips="tblr", th=.012, lip="edge", lining="leather_d")
     add("lame", shoulder(.194, 18, 72, 66, .018, 0), [0, .08, .22, .36, .5, .64, .78, .92, 1], [0, .35, .7, 1], {"clavicle_l": .45, "upperarm_l": .55}, paint, inside=c0, lips="blr", th=.010, lip="edge", lining="leather_d")
     c, S0 = on_strap(sb, .17, .040, .040, .012)
@@ -136,7 +136,7 @@ def plates(s):
     # ================= legs: dark trousers, boots with a fur cuff and an iron shin
     kn, an, t0 = X["calf_l"], X["foot_l"], X["thigh_l"]; Lt = t0[1] - kn[1]; Lc = kn[1] - an[1]; fl = s.V[:, 1].min(); lx = lambda P: np.stack([np.full(P.shape[:-1], kn[0]), P[..., 1], np.full(P.shape[:-1], kn[2])], -1)
     lf = Field(rays, s.V, s.region("thigh", "calf", "foot"), t0, (0, -1, 0), F, (1, 0, 0), .05, t0[1] - an[1], nt=34, na=40, far=.18, st=2., sa=2.2)
-    def S(u, v): T = -180 + 360 * u; y = Lt * .62 + (Lt + Lc * .36 - Lt * .62) * v; return lf.at(T, y, lf.R(T, np.maximum(y, Lt * .30)) + .005 + .016 * v * np.sin(np.pi * v))
+    def S(u, v): T = -180 + 360 * u; y = Lt * .62 + (Lt + Lc * .36 - Lt * .62) * v; return lf.at(T, y, lf.R(T, np.maximum(y, Lt * .30)) + .005 + .016 * v * np.sin(np.pi * v) - (.034 + .034 * sm(70, 130, np.abs(T))) * sm(.85, .10, v))
     def paint(t): H, d = cloth(t["P"]); T = -180 + 360 * t["u"]; return H + sum(.003 * np.exp(-((t["v"] - c - .04 * np.sin(np.radians(T + p))) / .025) ** 2) for c, p in ((.45, 0), (.62, 120), (.80, 240))), dict(cloth_d=1, cloth=d * .8)
     add("trousers", S, 11, [0, .2, .4, .6, .8, 1], ease(-kn[1] - .05, -kn[1] + .05, "thigh_l", "calf_l", 1, -1), paint, inside=lx, mirror=True)
     def S(u, v): T = -180 + 360 * u; y = Lt + Lc * (.24 + .78 * v); return lf.at(T, y, lf.R(T, np.minimum(y, Lt + Lc * .86)) + .014 + .004 * bump(v, .8, .1))
@@ -236,7 +236,7 @@ def paint_skin(s, size=2048):
     mix((152, 98, 72), .45 * sm(.2, .9, ny)); mix((84, 48, 36), .40 * sm(-.2, -.9, ny)); mix((64, 33, 25), np.clip(cav / .0016, 0, .60)); mix((74, 40, 30), np.clip(cav2 / .0030, 0, .55)); mix((162, 106, 78), np.clip(-cav2 / .0050, 0, .45)); mix((142, 74, 54), .30 * np.clip(fbm(P0[:, 0] * 16, P0[:, 1] * 16 + P0[:, 2] * 12, 50) * 1.6, 0, 1)); mix((52, 35, 30), .45 * np.clip(fbm(P0[:, 0] * 22 + 7, P0[:, 1] * 18 + P0[:, 2] * 14, 52) * 2 - .5, 0, 1))
     nip = np.exp(-(((np.abs(P0[:, 0]) - .098) / .011) ** 2 + ((P0[:, 1] - 1.335) / .009) ** 2) ** 2) * (N0[:, 2] > .3); mix((84, 43, 34), .75 * nip)
     e = lambda cx, cy, rx, ry: hd * np.exp(-(((ax - cx) / rx) ** 2 + ((y - cy) / ry) ** 2)) * (z > cz); mix((140, 66, 48), .6 * e(0, nose[1] + .004, .020, .016)); mix((64, 32, 25), .85 * e(ex, ey + .004, .027, .017)); mix((70, 34, 25), .6 * e(ex + .004, ey - .018, .020, .004)); mix((78, 38, 28), .7 * e(0, ey + .016, .005, .012)); mix((50, 24, 18), .8 * e(.012, nose[1] - .012, .006, .004)); mix((158, 102, 76), .5 * e(0, nose[1] + .024, .005, .014)); mix((112, 56, 44), .8 * e(0, nose[1] - .040, .024, .006)); mix((58, 26, 20), .8 * e(0, nose[1] - .040, .024, .0018)); mix((92, 50, 36), .5 * e(.030, nose[1] - .010, .006, .018)); mix((80, 46, 34), .5 * hd * sm(ey + .02, ey + .04, y)); mix((84, 50, 36), .55 * sm(.075, .05, ax) * (z > cz) * bump(y, nose[1] - .075, .025))
-    C[:] = (C * .84 + C.mean(1, keepdims=True) * .16) * .95; C *= (1 + .05 * fbm(x * 220, y * 220 + z * 200, 51))[:, None]; img = np.zeros((size, size, 3)); img[m] = C; return ch.spread(img, m, 8)
+    C[:] = (C * .84 + C.mean(1, keepdims=True) * .16) * (.95 + .22 * sm(nose[1] - .10, nose[1] - .06, y) * sm(cz, cz + .03, z) - .10 * sm(0, -.5, nz) * sm(by, by - .1, y))[:, None]; C *= (1 + .05 * fbm(x * 220, y * 220 + z * 200, 51))[:, None]; img = np.zeros((size, size, 3)); img[m] = C; return ch.spread(img, m, 8)
 def paint_eyes(s, size=256):
     img = hb.paint_eyes(s, size); q = img.sum(-1); w = np.clip((img[..., 0] - img[..., 2] * 1.6) / 40, 0, 1)[..., None]; img = img * np.array([.92, .80, .72]); return img * (1 - w) + np.array([255., 128, 30]) * w      # coal-orange eyes
 def cardpose(s, C):

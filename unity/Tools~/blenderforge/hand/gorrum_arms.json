@@ -4,6 +4,13 @@
  "arms": {
   "r": {
    "bone": "hand_r"
+  },
+  "l": {
+   "bone": "lowerarm_l",
+   "reach": 0.15,
+   "only": [
+    "Death01"
+   ]
   }
  },
  "measure": [
@@ -76,5 +83,10 @@
   "Spell_Simple_Shoot": 10,
   "Punch_Enter": 10,
   "Crouch_Idle_Loop": 10
- }
+ },
+ "even": true,
+ "ground": [
+  "Death01",
+  "Defeat_Slump"
+ ]
 }
