@@ -34,10 +34,10 @@ def apply(parts,b):
     from lib import normals
     jn,B=b['jn'],b['B'];D=np.pi/180;by={p['name']:p for p in parts};bd=by['body'];V=bd['V'];W=np.asarray(bd['W']);fr,bl=by['pomegranate'],by['blade'];nj=len(jn)
     hd=np.array([n.endswith('_r') and n.startswith(('hand','index','middle','ring','pinky','thumb')) for n in jn]);on=W[:,:nj][:,hd].sum(1)>.5;pl=on&(np.abs(V[:,0]+.715)<.02)&(np.abs(V[:,2]+.05)<.02)&(bd['N'][:,1]<-.5);py=np.median(V[pl][:,1]);print('palm y',py.round(4))
-    # ---- the fruit into the palm, a little smaller so that a hand can hold it
+    # ---- the fruit into the palm, toward the thumb so that the open fingers leave its cut side in view
     # crumbs that float beside the blade go
     import base;g=base.g;cc=np.unique(g.components(bl['F'],g.weld(bl['V'])),return_inverse=True)[1];n=np.bincount(cc[bl['F'][:,0]] if len(cc)==len(bl['V']) else cc);big=n>=.02*n.sum();kf=big[(cc[bl['F'][:,0]] if len(cc)==len(bl['V']) else cc)];print('blade pieces',n);bl=dict(bl,F=bl['F'][kf])
-    c=(fr['V'].max(0)+fr['V'].min(0))/2;S=.80;Q=(fr['V']-c)*S;R=np.percentile(np.linalg.norm(Q,axis=1),55);C=np.array([-.722,py-R+.004,-.050]);fr=dict(fr,V=Q+C);sph=lambda x:np.linalg.norm(x-C)-R;print('fruit radius',R.round(4))
+    c=(fr['V'].max(0)+fr['V'].min(0))/2;S=1.;Q=(fr['V']-c)*S;R=np.percentile(np.linalg.norm(Q,axis=1),55);C=np.array([-.735,py-R+.004,-.022]);fr=dict(fr,V=Q+C);sph=lambda x:np.linalg.norm(x-C)-R;print('fruit radius',R.round(4))
     G1={}
     for f in FG:G1.update(solve(jn,B,f,sph,[30*D,30*D,20*D,0],[-5*D,2*D,2*D,-16*D],[95*D,95*D,70*D,16*D],.25))
     G1.update(solve(jn,B,'thumb',sph,[5*D,10*D,15*D,0],[-35*D,0,0,-45*D],[60*D,60*D,70*D,45*D],.15))
