@@ -73,6 +73,7 @@ namespace Sigilbound.Client
             Quality.ReplayCapped = () => Screen == ScreenId.Battle && Battle != null && Battle.Replaying; // auto-replay and Auto Climb run at 30 fps
             Quality.I.Apply();
             Quality.Notice = Toast; // thermal fallback messages
+            Motion.Prepare();       // the summon reveal's shapes, on another thread
             Access.Warm();          // Settings > Accessibility (device preferences)
             Lang.Warm();            // the language: English until translations ship (Core/Loc.cs)
             Vfx.ShakeSetting = () => Access.Shake; // Settings > Accessibility: Screen shake, off with Reduce motion
@@ -194,7 +195,8 @@ namespace Sigilbound.Client
         void OnApplicationFocus(bool focused) => Background.OnFocus(focused);
         void OnApplicationQuit() { Save(); TelemetryHooks.Quit(); }
 
-        public void Toast(string text) => _toasts.Add((text, Time.unscaledTime + 2.4f));
+        const float ToastLife = 2.4f;
+        public void Toast(string text) => _toasts.Add((text, Time.unscaledTime + ToastLife));
 
         // A reward (owner, build 715 review): a small banner just under the currency bar for RewardSecs, never over the
         // buttons (the bottom toast sat on How to play and Continue), coins flying from the tapped button to the gold chip,
@@ -253,7 +255,7 @@ namespace Sigilbound.Client
                 Icons.Currency(new Rect(p.x - s / 2, p.y - s / 2, s, s), Icons.Cur.Gold);
             }
         }
-        public void Modal(string title, float height, Action<Rect> body, float maxWidth = ModalW) { SoftKeyboard.Close(); _modalTitle = title; _modalHeight = height; _modalBody = body; _modalMaxW = maxWidth; _modalClosable = false; ModalSerial++; }
+        public void Modal(string title, float height, Action<Rect> body, float maxWidth = ModalW) { SoftKeyboard.Close(); _reveal = null; if (_modalBody == null && _modalClosedAt < Time.unscaledTime) _modalT0 = Motion.Now; _modalTitle = title; _modalHeight = height; _modalBody = body; _modalMaxW = maxWidth; _modalClosable = false; ModalSerial++; }
         // An information modal (tips, help, the status legend, What's New): a 48 dp close X in its corner and a tap
         // outside closes it too. Confirms and results stay plain Modals (they need an answer). Design rule 6.
         public void InfoModal(string title, float height, Action<Rect> body, float maxWidth = ModalW) { Modal(title, height, body, maxWidth); _modalClosable = true; }
@@ -290,6 +292,7 @@ namespace Sigilbound.Client
 
         void Update()
         {
+            Motion.Tick(); PageCheck(); RevealTick();   // menu motion (Motion.cs)
             Scroller.Tick();
             TelemetryHooks.Tick();
             if (Input.GetKeyDown(KeyCode.Escape)) Back(); // Android back button
@@ -314,12 +317,13 @@ namespace Sigilbound.Client
             var sleep = Screen == ScreenId.Battle ? SleepTimeout.NeverSleep : SleepTimeout.SystemSetting;
             if (UnityEngine.Screen.sleepTimeout != sleep) UnityEngine.Screen.sleepTimeout = sleep;
             bool covered = !_shotNoUi && ((Screen == ScreenId.Intro && Skin.Tex("bg_title") != null) || BackdropOf(Screen) != null);
-            Arena?.SetCovered(covered);
+            Arena?.SetCovered(covered && !PageMoving);   // seen until the new page's painting has faded in
         }
 
         void Back()
         {
             if (Screen == ScreenId.Battle) { Battle.BackPressed(); return; }
+            if (SkipReveal()) return;
             if (ModalOpen) { CloseModal(); return; }
             GoBack();
         }
@@ -328,6 +332,7 @@ namespace Sigilbound.Client
         public void GoBack()
         {
             if (RosterBack()) return; // Release Heroes / Rank Up panels step back inside the Heroes screen
+            _pageBack = true;   // it slides in from the left
             switch (Screen)
             {
                 case ScreenId.Titan: case ScreenId.Dungeon: case ScreenId.ArenaPvp: Go(CameFrom(Screen, ScreenId.Trials)); break;
@@ -553,12 +558,13 @@ namespace Sigilbound.Client
             if (_shotNoUi) return;
             Ui.OnHint ??= Toast;   // press-and-hold hints (Ui.Hint) show as a toast
             try { DrawGui(); }
-            finally { GUI.enabled = true; GUI.matrix = Matrix4x4.identity; SoftKeyboard.EndFrame(); Updater.Overlay(); }
+            finally { GUI.enabled = true; GUI.matrix = Matrix4x4.identity; SoftKeyboard.EndFrame(); Motion.DrawTouch(); Updater.Overlay(); }
         }
 
         void DrawGui()
         {
             // Battle, the modes hub and (in landscape) Home, the map and team setup use the whole width; menus a column.
+            PageCheck();
             bool wide = Screen == ScreenId.Battle || Screen == ScreenId.Modes || ((Screen == ScreenId.Campaign || Screen == ScreenId.Prep || Screen == ScreenId.Home || Screen == ScreenId.Calendar) && Ui.Landscape);
             if (Ui.Landscape && WidePage(Screen)) wide = true;   // full-width menu pages (MenuPages.cs)
             if (Screen == ScreenId.Friends && Ui.Landscape && FriendsSoonShown) wide = true;   // the coming-soon page beside the team
@@ -577,6 +583,7 @@ namespace Sigilbound.Client
             float cx0 = wide ? Mathf.Max(0, safe.x) : 0, cx1 = wide ? Mathf.Min(Ui.W, safe.xMax) : Ui.W;
             var content = new Rect(cx0, top + barH, cx1 - cx0, bottom - top - barH - 64);
             MenuBackdrop(content);
+            PageIn();
             switch (Screen)
             {
                 case ScreenId.Home: DrawHome(content); break;
@@ -606,6 +613,7 @@ namespace Sigilbound.Client
                 case ScreenId.Blocked: DrawBlocked(content); break;
 #endif
             }
+            PageOut();
             DrawNav(new Rect(0, bottom - 64, Ui.W, 64 + (Ui.H - bottom)));
             Tutorial.Draw(this, bottom - 64); // first-time guide (new saves only)
             DrawModalAndToasts();
@@ -748,19 +756,23 @@ namespace Sigilbound.Client
             GUI.DrawTexture(new Rect(Ui.Left, r.y, Ui.FullW, r.height), Ui.GradientTex(Palette.CardAlt, Palette.Well, null, 2));
             Ui.GoldRule(new Rect(Ui.Left, r.y, Ui.FullW, 1));
             var items = NavItems;
+            int lit = NavTab(Screen); var (at, moved) = NavMark(lit);
+            if (at >= 0)
+            {
+                var c0 = NavCell(0, r.y); float mx = c0.x + at * c0.width;
+                Ui.Round(new Rect(mx + 6, r.y + 4, c0.width - 12, 56), new Color(0.95f, 0.77f, 0.36f, 0.12f), null, 12); Ui.GoldRule(new Rect(mx + c0.width * 0.22f, r.y + 1, c0.width * 0.56f, 2));
+            }
             for (int i = 0; i < items.Length; i++)
             {
                 var cell = NavCell(i, r.y); float w = cell.width;
                 var it = items[i];
-                bool on = Screen == it.id || (it.id == ScreenId.Home && (Screen == ScreenId.Market || Screen == ScreenId.Achievements || Screen == ScreenId.Quests || Screen == ScreenId.Calendar)) || (it.id == ScreenId.Modes && (Screen == ScreenId.Hunt || Screen == ScreenId.Events || Screen == ScreenId.Campaign || Screen == ScreenId.Prep || Screen == ScreenId.Orchard)) || (it.id == ScreenId.Heroes && (Screen == ScreenId.Hero || Screen == ScreenId.Equip))
-                    || ((Screen == ScreenId.Titan || Screen == ScreenId.Dungeon || Screen == ScreenId.ArenaPvp) && it.id == CameFrom(Screen, ScreenId.Trials)) // the tab it was opened from
-                    || (it.id == ScreenId.Friends && FriendsScreen(Screen));
+                bool on = i == lit;
                 if (Ui.Button(cell, "", Ui.Kind.Ghost)) NavGo(it.id);
-                if (on) { Ui.Round(new Rect(cell.x + 6, r.y + 4, w - 12, 56), new Color(0.95f, 0.77f, 0.36f, 0.12f), null, 12); Ui.GoldRule(new Rect(cell.x + w * 0.22f, r.y + 1, w * 0.56f, 2)); }
                 var tint = on ? Palette.Gold : Palette.Hex("#c4b89f"); // inactive labels 9:1 on the bar (art review H5: they were under 3:1 at phone size)
                 // Painted nav icons (dimmed when not selected) with the skin on; drawn ones without.
                 string pn = it.id == ScreenId.Home ? "home" : it.id == ScreenId.Modes ? "sword" : it.id == ScreenId.Heroes ? "helm" : it.id == ScreenId.Summon ? "portal" : it.id == ScreenId.Trials ? "tower" : "heart";
-                if (!Icons.Painted(new Rect(cell.x + w / 2 - 15, r.y + 4, 30, 30), pn, on ? 1f : 0.55f)) Icons.Draw(new Rect(cell.x + w / 2 - 12, r.y + 8, 24, 24), it.icon, tint);
+                var sunk = Motion.Sink(cell, 0.06f); float grow = sunk.width / cell.width * (on ? 1 + 0.16f * Mathf.Sin(moved * Mathf.PI) : 1), big = 30 * grow, drawn = 24 * grow;
+                if (!Icons.Painted(new Rect(cell.x + w / 2 - big / 2, r.y + 19 - big / 2, big, big), pn, on ? 1f : 0.55f)) Icons.Draw(new Rect(cell.x + w / 2 - drawn / 2, r.y + 20 - drawn / 2, drawn, drawn), it.icon, tint);
                 Ui.FitText(new Rect(cell.x + 1, r.y + 34, w - 2, 22), it.label, 12, tint); // shrinks to its cell at any text size
                 int badge = NavBadge(it.id);
                 Ui.Badge(new Vector2(cell.x + w / 2 + 22, r.y + 16), badge); // the one red badge: something to claim
@@ -787,11 +799,16 @@ namespace Sigilbound.Client
             if (ModalOpen)
             {
                 var dim = Ui.Screen01; dim.yMax += SoftKeyboard.Lift;   // moved up for the keyboard, it still reaches the bottom
-                GUI.DrawTexture(dim, Ui.Solid(new Color(0, 0, 0, 0.7f)));
+                float dark = Motion.On ? UiMotion.ModalAlpha(Motion.Now - _modalT0) : 1;
+                GUI.color = new Color(1, 1, 1, dark); GUI.DrawTexture(dim, Ui.Solid(new Color(0, 0, 0, 0.7f))); GUI.color = Color.white;
+            }
+            if (ModalOpen && !DrawReveal(safe))
+            {
                 float mw = UiLayout.ModalWidth(safe.width, _modalMaxW); // centred, at most ModalW (or WideModalW) wide
                 var box = new Rect(safe.center.x - mw / 2, Mathf.Max(Ui.Safe.y + 20, (Ui.H - _modalHeight) / 2), mw, _modalHeight);
-                Ui.Card(box, true); // the web's framed .mbox
                 ModalPx = BoxPx(box);   // the shot tours compare a dialog's own area (ShotsMode SBSHOTDIFF window, L510)
+                ModalIn(box);
+                Ui.Card(box, true); // the web's framed .mbox
                 float xw = _modalClosable ? Mathf.Max(44, Ui.Tap) + 8 : 0;
                 if (!string.IsNullOrEmpty(_modalTitle)) Ui.Heading(new Rect(box.x + xw, box.y + 14, box.width - 2 * xw, 34), _modalTitle, 24, TextAnchor.MiddleCenter);
                 if (_modalClosable)
@@ -805,6 +822,7 @@ namespace Sigilbound.Client
                     if (e.type == EventType.MouseDown && !box.Contains(e.mousePosition)) { CloseModal(); e.Use(); return; }
                 }
                 _modalBody?.Invoke(new Rect(box.x + 16, box.y + 56, box.width - 32, box.height - 72));
+                ModalSettled();
             }
             DrawRewards(safe);
             _toasts.RemoveAll(t => t.until < Time.unscaledTime);
@@ -812,11 +830,14 @@ namespace Sigilbound.Client
             for (int i = _toasts.Count - 1; i >= 0; i--)
             {
                 float tw = UiLayout.ToastWidth(safe.width);
-                var r = new Rect(safe.center.x - tw / 2, y, tw, 36);
+                float left = _toasts[i].until - Time.unscaledTime, come = Motion.On ? UiMotion.EaseOut((ToastLife - left) / UiMotion.ToastSecs) : 1;   // up into place, and away at its end
+                var r = new Rect(safe.center.x - tw / 2, y + (Motion.Moves ? 14 * (1 - come) : 0), tw, 36);
+                GUI.color = new Color(1, 1, 1, Motion.On ? come * UiMotion.Clamp01(left / UiMotion.ToastSecs) : 1);
                 Ui.Panel(r, new Color(0, 0, 0, 0.85f), Palette.Line, 10);
                 Ui.Text(r, _toasts[i].text, 13, Palette.Text, FontStyle.Normal, TextAnchor.MiddleCenter, true);
                 y -= 42;
             }
+            GUI.color = Color.white;
             DrawPhoneCheckBar(); // Settings > Run phone check (PhoneCheckRun.cs)
         }
     }

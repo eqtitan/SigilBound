@@ -98,6 +98,7 @@ namespace Sigilbound.Client
 
         void DrawModeCard(Rect r, ModeCard c)
         {
+            var tap = r; r = Motion.Sink(r);   // sinks under the finger; the tap area stays
             // The painted card frame with the mode's picture inside it, dark at the head (title) and the foot (status).
             Ui.Row(r, Color.Lerp(Palette.WellFocus, c.Tint, 0.2f), c.Open ? c.Tint : Palette.Bronze);
             var inner = Ui.CardInner(r); var pic = new Rect(inner.x + 1, inner.y + 1, inner.width - 2, inner.height - 2);
@@ -124,7 +125,7 @@ namespace Sigilbound.Client
             Ui.Text(foot, c.Open ? c.Status : c.Locked, 13, c.Open ? Palette.Text : Ui.DisabledText, FontStyle.Bold, TextAnchor.MiddleCenter, true); // the unlock hint stays readable
             // Runs, fights and tries left are plain text in the status (one badge style, and it is for things to
             // collect: UI/UX review #13).
-            if (Ui.Button(r, "", Ui.Kind.Ghost)) { if (c.Open) c.Go(); else Toast(c.Locked); } // a locked card says why
+            if (Ui.Button(tap, "", Ui.Kind.Ghost)) { if (c.Open) c.Go(); else Toast(c.Locked); } // a locked card says why
         }
     }
 }

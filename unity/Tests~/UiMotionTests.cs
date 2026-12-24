@@ -1,0 +1,70 @@
+// Menu motion (Core/UiMotion.cs; UI_STYLE_GUIDE 6): short, eases out, bounces at most once, ends exactly at rest, and the
+// client never moves what a tap is tested against.
+using System;
+using System.IO;
+using System.Linq;
+using Sigilbound.Core;
+
+static class UiMotionTests
+{
+    public static void Run(Action<bool, string> check)
+    {
+        // ---- times from the style guide ----
+        check(UiMotion.PageSecs <= 0.2f && UiMotion.ModalSecs <= 0.2f && UiMotion.NavSecs <= 0.2f && UiMotion.ToastSecs <= 0.2f && UiMotion.PressSecs <= 0.1f && UiMotion.ReleaseSecs <= 0.2f,
+            "ui motion: a press shows within 100 ms and nothing on the way to a page takes over 200 ms");
+        check(UiMotion.Step(2f) == UiMotion.MaxStep && UiMotion.Step(0.016f) == 0.016f && UiMotion.Step(-1f) == 0, "ui motion: a slow frame never skips a slide");
+
+        // ---- pages ----
+        check(UiMotion.PageX(0, 1, false) == UiMotion.PageTravel && UiMotion.PageX(UiMotion.PageSecs, 1, false) == 0 && UiMotion.PageX(9, -1, false) == 0 && UiMotion.PageAlpha(UiMotion.PageSecs) == 1,
+            "ui motion: a page ends exactly in place and fully drawn");
+        check(UiMotion.PageAlpha(0) >= 0.2f && Math.Abs(UiMotion.PageX(UiMotion.PageSecs / 2, 1, false)) <= UiMotion.PageTravel * 0.15f, "ui motion: a page is never blank and is nearly in place half way");
+        check(UiMotion.PageDir(0, 3, true, true, false) == 1 && UiMotion.PageDir(3, 1, true, true, false) == -1, "ui motion: tabs slide the way they lie in the bar");
+        check(UiMotion.PageDir(2, 2, true, false, false) == 1 && UiMotion.PageDir(2, 2, false, true, false) == -1 && UiMotion.PageDir(0, 3, true, true, true) == -1 && UiMotion.PageDir(-1, 2, false, true, false) == -1,
+            "ui motion: deeper comes from the right, Back and up from the left");
+        check(UiMotion.PageX(0, 1, true) == 0 && UiMotion.ModalScale(0, true) == 1, "ui motion: Reduce motion keeps the fades only");
+
+        // ---- buttons: down, past rest once, rest ----
+        var rel = Enumerable.Range(0, 101).Select(i => UiMotion.Release(i / 100f * UiMotion.ReleaseSecs, 1)).ToList();
+        int turns = 0; for (int i = 2; i < rel.Count; i++) if ((rel[i] - rel[i - 1]) * (rel[i - 1] - rel[i - 2]) < -1e-9f) turns++;
+        check(rel[0] == 1 && rel[100] == 0 && rel.Min() < -0.2f && rel.Min() >= -UiMotion.Overshoot - 1e-4f && turns == 1, $"ui motion: a button springs back past rest once ({turns} turn, lowest {rel.Min():0.00})");
+        check(rel.Zip(rel.Skip(1), (x, y) => Math.Abs(x - y)).Max() < 0.12f, "ui motion: the spring has no jump in it");
+        check(UiMotion.Press(0) == 0 && UiMotion.Press(UiMotion.PressSecs) == 1, "ui motion: a press goes all the way down");
+
+        // ---- the summon reveal ----
+        check(UiMotion.ChargeSecs >= 0.6f && UiMotion.ChargeSecs <= 1f && UiMotion.TellSecs < UiMotion.ChargeSecs, "ui motion: the charge is 0.6 to 1 s (AUDIO_PLAN 5)");
+        for (int best = 0; best < 10; best++)
+        {
+            var at = Enumerable.Range(0, 10).Select(i => UiMotion.FlipAt(i, 10, best)).ToList();
+            var order = Enumerable.Range(0, 10).Where(i => i != best).Select(i => at[i]).ToList();
+            if (at[best] < order.Max() + UiMotion.BestWaitSecs || at[best] != UiMotion.LandAt(10) || order.Zip(order.Skip(1), (x, y) => y - x).Any(d => Math.Abs(d - UiMotion.DealSecs) > 1e-4f) || at.Min() != UiMotion.ChargeSecs)
+                check(false, $"ui motion: cards turn in order and the best one last (best {best})");
+        }
+        check(UiMotion.LandAt(1) == UiMotion.ChargeSecs && UiMotion.RevealSecs(1) <= 1.2f && UiMotion.RevealSecs(10) <= 2.1f, $"ui motion: one pull shows in {UiMotion.RevealSecs(1):0.0} s, ten in {UiMotion.RevealSecs(10):0.0} s, untouched");
+        check(UiMotion.Flip(0) == (1f, false) && UiMotion.Flip(UiMotion.FlipSecs).face && Math.Abs(UiMotion.Flip(UiMotion.FlipSecs).width - 1) < 1e-4f && UiMotion.Flip(UiMotion.FlipSecs / 2).width < 0.01f, "ui motion: a card turns through its edge");
+
+        // Ten cards at every landscape shape: readable, inside the dialog, apart from each other, the dialog on the screen.
+        const float tap = 60;   // 48 dp on a 300 dpi phone
+        var bad = new System.Collections.Generic.List<string>();
+        foreach (var s in DisplayShapes.Matrix.Where(x => x.Landscape))
+        {
+            float w = UiLayout.ModalWidth(s.UnitsW - 60, UiLayout.WideModalW) - 32, h = s.UnitsH - 48 - 72 - 40 - 14 - tap;
+            var c = Enumerable.Range(0, 10).Select(i => UiMotion.RevealCard(i, 10, w, h)).ToList();
+            if (c.Any(b => b.W < UiMotion.RevealMinW || b.X < -0.01f || b.XMax > w + 0.01f || b.YMax > h + 0.01f)) bad.Add($"{s.UnitsW:0}x{s.UnitsH:0}: {c[0].W:0} wide");
+            for (int i = 0; i < 10; i++) for (int k = i + 1; k < 10; k++) if (c[i].Overlaps(c[k])) bad.Add($"{s.UnitsW:0}: {i} on {k}");
+        }
+        check(bad.Count == 0, "ui motion: ten pulls are ten readable cards at every landscape shape" + (bad.Count > 0 ? " - " + string.Join("; ", bad) : ""));
+        check(UiMotion.RevealCard(0, 10, 326, 700).W == 0, "ui motion: portrait keeps the list of names");
+
+        // ---- wiring ----
+        var root = AppContext.BaseDirectory; while (root != null && !Directory.Exists(Path.Combine(root, "unity", "Assets"))) root = Path.GetDirectoryName(root);
+        var client = Path.Combine(root, "unity", "Assets", "Sigilbound", "Client");
+        var m = File.ReadAllText(Path.Combine(client, "Motion.cs"));
+        foreach (var fn in new[] { "void PageIn()", "void ModalIn(Rect box)" })
+        {
+            int i = m.IndexOf(fn, StringComparison.Ordinal); var body = m.Substring(i, m.IndexOf("\n        }\n", i, StringComparison.Ordinal) - i);
+            check(body.Contains("Event.current.type != EventType.Repaint) return;") && body.IndexOf("EventType.Repaint", StringComparison.Ordinal) < body.IndexOf("GUI.matrix = ", StringComparison.Ordinal),
+                $"ui motion: {fn.Split(' ')[1]} moves the picture only, so a tap during a slide lands on the button");
+        }
+        check(m.Contains("public static bool On => !App.InShots || Time.captureFramerate > 0;"), "ui motion: screenshot tours show the end state");
+    }
+}
