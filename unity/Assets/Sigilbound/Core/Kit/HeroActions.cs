@@ -74,6 +74,9 @@ namespace Sigilbound.Core
             // Hobb: only so his club and shield stay clear of him, his chin is up under the low helm and his shield hand is closed (arm_clear.py)
             ["hobb"] = new ActionSet { ModelFix = true, Idle = "Sig_Hobb_Ready", Ready = "Sig_Hobb_Ready", Strike = new[] { "Sig_Hobb_Strike" }, Walk = "Sig_Hobb_Walk", Run = "Sig_Hobb_Run", Hit = new[] { "Sig_Hobb_Hit" },
                 BigHit = new[] { "Sig_Hobb_BigHit", "Sig_Hobb_HitHead" }, Defeat = "Sig_Hobb_Defeat", Death = "Sig_Hobb_Death", Block = "Sig_Hobb_Block", Stun = "Sig_Hobb_Stun" },
+            // Gorrum: the same reason, for his great hammer
+            ["gorrum"] = new ActionSet { ModelFix = true, Idle = "Sig_Gorrum_Ready", Ready = "Sig_Gorrum_Ready", Strike = new[] { "Sig_Gorrum_Strike" }, Walk = "Sig_Gorrum_Walk", Run = "Sig_Gorrum_Run", Hit = new[] { "Sig_Gorrum_Hit" },
+                BigHit = new[] { "Sig_Gorrum_BigHit", "Sig_Gorrum_HitHead" }, Defeat = "Sig_Gorrum_Defeat", Death = "Sig_Gorrum_Death", Block = "Sig_Gorrum_Block", Stun = "Sig_Gorrum_Stun" },
             // Rare. Dorian Lowe (rebuilt from his card): the anchor on its rope hangs beside his right foot, is dragged on the walk, hauled round for strikes and planted for Tidebreak (chain_set.py)
             ["dorian"] = new ActionSet { Idle = "Sig_Dorian_Idle", Ready = "Sig_Dorian_Idle", Strike = new[] { "Sig_Dorian_Strike", "Sig_Dorian_Strike2" }, Cast = "Sig_Dorian_Cast", Win = "Sig_Dorian_Win", Flourish = "Sig_Dorian_Flourish",
                 Walk = "Sig_Dorian_Walk", Run = "Sig_Dorian_Run", Hit = new[] { "Sig_Dorian_Hit" }, BigHit = new[] { "Sig_Dorian_BigHit", "Sig_Dorian_HitHead" }, Defeat = "Sig_Dorian_Defeat", Death = "Sig_Dorian_Death",
