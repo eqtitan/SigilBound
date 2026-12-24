@@ -299,6 +299,7 @@ static class SceneGenTests
         var glowRows = new[] { "glass_wastes", "hollow_deep", "last_pyre", "drowned_shrine", "great_tree" }.Select(n => (n, rows: LandmarkRows(lm.FirstOrDefault(f => Path.GetFileNameWithoutExtension(f) == n)))).ToList();
         check(paint.Contains("GlowRow = 16, FireRow = 17, GlassRow = 18") && lm.All(f => LandmarkRows(f).All(r => r <= 18)) && glowRows.All(g => g.rows.Count(r => r >= 17) > 5000),
             "scenes: every landmark's material rows are ones the game paints, and the five hand-built ones carry fire or glass");
+        check(SceneMeshes.All["great_tree"].Tris + SceneMeshes.All["great_tree_crown"].Tris <= 4000, "scenes: the burning tree and its separate leaves share one 4,000-triangle lair budget");
     }
 
     // `dotnet run -- scenes OUT.json [tier]`: every stage's layout for the previews.

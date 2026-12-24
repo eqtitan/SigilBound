@@ -499,8 +499,8 @@ namespace Sigilbound.Client
                         mat = Keep(new Material(Materials.Glow(Color.white, gc, far ? 0.6f : 1.1f)) { name = "Landmark_" + it.Mesh, mainTexture = tex });
                         if (mat.HasProperty("_BaseColor")) mat.SetColor("_BaseColor", Color.white);
                         if (mat.HasProperty("_EmissionMap")) { mat.EnableKeyword("_EMISSION"); mat.SetTexture("_EmissionMap", mask); }
-                        if (mat.HasProperty("_Smoothness")) mat.SetFloat("_Smoothness", far ? 0.05f : 0.12f);
-                        if (!far && mat.HasProperty("_EmissionColor")) SurfaceKit.GlowingProps(mat, mask, mat.GetColor("_EmissionColor"), Quality.I != null ? Quality.I.Tier : 2);
+                        if (lm.Crafted && mat.HasProperty("_Smoothness")) mat.SetFloat("_Smoothness", far ? 0.05f : 0.12f);
+                        if (lm.Crafted && !far && mat.HasProperty("_EmissionColor")) SurfaceKit.GlowingProps(mat, mask, mat.GetColor("_EmissionColor"), Quality.I != null ? Quality.I.Tier : 2);
                         if (it.Glow == "fire") _burning.Add(mat);
                     }
                     else mat = Keep(new Material(Materials.Lit(Color.white, 0, far ? 0.05f : 0.12f)) { name = "Landmark_" + it.Mesh, mainTexture = tex });

@@ -313,7 +313,8 @@ sunken cathedral, king's barrow, toll house, warehouse, chapel, shipwreck, gateh
 from `Tools~/scenery/sculpt_landmarks.py` (Blender 4.2, `OUT=DIR python sculpt_landmarks.py [name]`): modelled in code, shaded with
 procedural materials and baked in Cycles to the same SBL1 file, no image generation. Two extra material rows carry what glows:
 17 is graded fire (the shade is the heat: deep in the glow colour when cool, pale when hottest), 18 is crystal (lit and polished
-like glass, glowing only at its palest). Glowing landmarks wear the surface shader too, with their glow map on top (`_EMISSION`).
+like glass, glowing only at its palest). These five wear the surface shader with their glow map
+on top (`_EMISSION`); older glowing ones (cathedral, barrow) keep their approved plain look.
 The burning tree's leaves are a kit mesh beside it (`great_tree_crown` in `story_act2.bytes`), so they become leaf cards. Name the
 per-vertex heat attribute anything but `heat`: Cycles reads that name as 0.
 

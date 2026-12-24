@@ -129,6 +129,8 @@ namespace Sigilbound.Client
                 var p = new Vector3(b.center.x, b.max.y - Mathf.Min(0.35f, b.size.y * 0.2f), b.center.z);
                 float size = Mathf.Clamp(Mathf.Max(b.size.x, b.size.z), 0.6f, 6f);
                 if (size > 2.5f) p.y = b.center.y + b.extents.y * 0.4f;   // a big fire (the pyre): light from its body
+                // the burning tree burns in its split trunk, low and to the front: a light in its middle would hang among the limbs
+                if (r.name == "Story_great_tree") { p = r.transform.TransformPoint(0, 2f, -1.1f); size = 2.4f * r.transform.lossyScale.x; }
                 float dist = Vector2.Distance(new Vector2(p.x, p.z), new Vector2(RingCentre.x, RingCentre.z));
                 if (dist > 28f) continue;
                 _src.Add(new Src { T = r.transform, P = p, Foot = b.min.y, Size = size, Dist = dist, C = isFire ? Warm : gc, Fire = isFire, Seed = _src.Count * 1.73f });

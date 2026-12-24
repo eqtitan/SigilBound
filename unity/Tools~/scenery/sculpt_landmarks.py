@@ -181,6 +181,20 @@ def merge_rock(bm, voxel, tris, row, sharpen=True, cut=None):
     return out
 
 
+def drop_crumbs(bm, least=40):
+    """Removes loose bits of fewer than `least` triangles that the remesh leaves behind."""
+    seen = set(); crumbs = []
+    for f in bm.faces:
+        if f in seen: continue
+        seen.add(f); piece = [f]
+        for g in piece:
+            for e in g.edges:
+                for h in e.link_faces:
+                    if h not in seen: seen.add(h); piece.append(h)
+        if len(piece) < least: crumbs += piece
+    bmesh.ops.delete(bm, geom=crumbs, context='FACES')
+
+
 # ------------------------------------------------------------------ the landmarks
 def glass_wastes():
     """The singing spires: a crown of leaning glass spires burst out of the dunes, a fallen one, fused rock at the foot."""
@@ -344,7 +358,7 @@ def drowned_shrine():
         for side in (-1, 1): m, L = aim((side * 1.95, 0.16, z), (0, 1.16, z)); add(rf, log(L, 0.065, BARK, rng, 5, segs=1), m)
     m, L = aim((0.02, 1.24, -1.7), (0, 1.24, 1.6)); add(rf, log(L, 0.1, BARK, rng, 6, segs=1), m)
     g = bmesh.new(); g.faces.new([g.verts.new(p) for p in ((-1.6, 0.22, -1.22), (0, 1.06, -1.22), (0.95, 0.56, -1.22), (0.55, 0.22, -1.22))]).material_index = STONE; add(rf, g)
-    add(sh, rf, T(0.1, 2.76, 0.05) @ Rz(-5) @ Rx(1.5))
+    add(sh, rf, T(0.06, 2.63, 0.05) @ Rz(-3))   # resting on the capitals
     add(bm, sh, T(0, -0.3, 0) @ Rz(-4) @ Rx(-3))
     for (x, y, z, ry, rz, h) in ((2.75, 0.05, -1.75, 28, -84, 1.5), (3.5, 0.0, -0.7, 75, -88, 0.8)):  # the fallen column, in two
         s = bmesh.new(); lathe(s, [(0.2, 0), (0.23, h * 0.5), (0.24, h)], 10, STONE, cap_top=True, cap_bottom=True); add(bm, s, T(x, y, z) @ Ry(ry) @ Rz(rz))
@@ -384,7 +398,7 @@ def great_tree():
     f0 = [cut.verts.new((x * 1.35, y, -2.4)) for x, y in loop]; f1 = [cut.verts.new((x * 0.95 + 0.03, y, 0.42)) for x, y in loop]
     for i in range(len(loop)): j = (i + 1) % len(loop); cut.faces.new((f0[i], f0[j], f1[j], f1[i]))
     cut.faces.new(f0[::-1]); cut.faces.new(f1); bmesh.ops.recalc_face_normals(cut, faces=list(cut.faces))
-    t = merge_rock(tr, 0.085, 3350, BARK, cut=cut); hl = heat_layer(t)
+    t = merge_rock(tr, 0.085, 2950, BARK, cut=cut); drop_crumbs(t); hl = heat_layer(t)
     for v in t.verts:  # ember light: strongest round the split, dying up the bole and out along the roots
         d = math.hypot(v.co.x * 1.1, (v.co.y - 1.6) * 0.42); r = math.hypot(v.co.x, v.co.z)
         inside = abs(v.co.x) < 0.8 * (1 - max(0, v.co.y - 1.3) / 3.4) + 0.06 and 0.05 < v.co.y < 4.3 and -0.62 < v.co.z < 0.6
