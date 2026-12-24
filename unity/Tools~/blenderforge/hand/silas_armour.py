@@ -9,7 +9,7 @@ import sys, os, math, numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import hobb_armour as hb, armour_kit as k; from hobb_armour import *; from scipy.spatial import cKDTree
 BODY = dict(height=1.03, head=1.0, shoulders=1.17, chest_w=1.12, chest_d=1.14, waist_w=1.0, waist_d=1.02, hips_w=1.04, hips_d=1.04, arm=1.0, arm_w=1.16, hand=1.10, leg=1.0, thigh_w=1.08, calf_w=1.10, foot=1.06, neck_w=1.18, neck=.95, jaw=4, cheeks=1, brow=-3, chin=2, nose=2, nose_w=2)
 MATERIAL.clear(); MATERIAL.update(steel=((104, 102, 116), .78, .42), steel_d=((52, 50, 60), .72, .36), edge=((142, 139, 156), .82, .44), tunic=((40, 38, 43), 0, .22), tunic_d=((20, 19, 24), 0, .16), trim=((98, 92, 102), 0, .30), cloak=((27, 25, 33), 0, .16), cloak_d=((18, 17, 22), 0, .12), cowl=((68, 63, 72), 0, .20), cowl_d=((32, 29, 35), 0, .14),
-    leather=((62, 51, 46), 0, .34), leather_d=((37, 30, 28), 0, .28), trouser=((28, 27, 33), 0, .15), hair=((17, 15, 18), 0, .30), hair_d=((13, 11, 14), 0, .28), hair_l=((36, 32, 39), 0, .40), iron=((52, 50, 62), .80, .46), moon=((122, 119, 130), .22, .14), moon_d=((52, 50, 60), .22, .12), glow=((206, 186, 255), 0, .5))
+    leather=((62, 51, 46), 0, .34), leather_d=((37, 30, 28), 0, .28), trouser=((28, 27, 33), 0, .15), hair=((17, 15, 18), 0, .30), hair_d=((13, 11, 14), 0, .28), goatee=((22, 19, 22), 0, .06), hair_l=((36, 32, 39), 0, .40), iron=((52, 50, 62), .80, .46), moon=((122, 119, 130), .22, .14), moon_d=((52, 50, 60), .22, .12), glow=((206, 186, 255), 0, .5))
 k.ORDER[:] = list(MATERIAL)
 SHEET = (1560, 1560); GLOW = .50; DARK = ("hair", "lock", "tail", "belt", "trousers", "boot", "cloak", "skirt", "apron", "shield_back", "arm_loop", "goatee"); CALM = ("hair", "lock", "tail", "goatee"); GLOWS = ("moon", "brooch")
 
@@ -163,16 +163,15 @@ def head(s, add):
 
 def beard(s, add):
     """moustache and goatee as thin hair on the skin, over the painted ones: they hold up in the close menu view"""
-    b = s.skull; lip = s.nose[1] - .040; c = s.skull.c
-    def on(T, y, off):                                           # the skin at an angle and a height
-        el = np.degrees(np.arcsin(np.clip((y - c[1]) / .12, -.95, .95)))
-        for _ in range(8): el = np.degrees(np.arcsin(np.clip((y - c[1]) / b.f.ev(np.clip(el, b.e[0], b.e[-1]), T), -.95, .95)))
-        return b.at(T, el, off)
-    def paint(t): x = t["P"][..., 0]; h = .0010 * np.sin(x * 1500 + 3 * fbm(x * 90, t["P"][..., 1] * 70, 70)) + .0005 * np.sin(x * 3300); return h, dict(hair=1, hair_d=np.clip(.35 - h * 300, 0, .9), hair_l=np.clip(h * 200, 0, .3))
-    def S(u, v): a = u * 2 - 1; w = .0056 * (1 - .40 * np.abs(a) ** 2); return on(a * 23, lip + .0150 - .034 * np.abs(a) ** 2.6 + w * (.5 - v) * 2, .0038 * np.sin(np.pi * v) * (1 - .5 * a * a) - .0008)
+    c = s.skull.c; lip = s.nose[1] - .040; hd = s.F[(s.dom[s.F] == "Head").any(1)]; gx, gy = np.linspace(-.045, .045, 31), np.linspace(lip - .070, lip + .032, 35); X_, Y_ = np.meshgrid(gx, gy); O = np.stack([X_, Y_, np.full_like(X_, c[2])], -1).reshape(-1, 3)
+    d = rays(O, np.tile([0, 0, 1.], (len(O), 1)), s.V, hd, .3).reshape(X_.shape); d = np.fmax(d, d[:, ::-1]); d = np.where(d > np.nanmax(d) - .040, d, np.nan)      # the front of the face, seen straight on
+    for q in range(len(gy) - 1, -1, -1): d[q] = np.where(np.isnan(d[q]), (d[q + 1] if q + 1 < len(gy) else np.nanmin(d)) - .006, d[q])
+    z_ = RectBivariateSpline(gy, gx, gaussian_filter(d, .6)); on = lambda x, y, off: np.stack([x * (1 + off / .05), y, c[2] + z_.ev(y, x) + off], -1)
+    def paint(t): x = t["P"][..., 0]; h = .0010 * np.sin(x * 1500 + 3 * fbm(x * 90, t["P"][..., 1] * 70, 70)) + .0005 * np.sin(x * 3300); return h, dict(goatee=1, hair_d=np.clip(.25 - h * 300, 0, .8))
+    def S(u, v): a = u * 2 - 1; w = .0058 * (1 - .40 * np.abs(a) ** 2); return on(a * .028, lip + .0140 - .033 * np.abs(a) ** 2.6 + w * (.5 - v) * 2, .0042 * np.sin(np.pi * v) * (1 - .5 * a * a) - .0008)
     add("goatee_top", S, 13, 4, "Head", paint, inside=c, dens=1.7)
-    def S(u, v): a = u * 2 - 1; y = lip - .0125 - .040 * v; return on(a * (15 + 7 * np.sin(np.pi * np.clip(v * .8, 0, 1))), y, .0095 * np.sin(np.pi * np.clip(.22 + .70 * v, 0, 1)) * (1 - a ** 4) - .0014)
-    add("goatee", S, 9, 6, "Head", paint, inside=c, dens=1.7)
+    def S(u, v): a = u * 2 - 1; w = np.interp(v, [0, .25, .7, 1], [.005, .013, .019, .011]); return on(a * w, lip - .0130 - .036 * v, .0070 * np.sin(np.pi * np.clip(.12 + .75 * v, 0, 1)) * (1 - a ** 4) - .0010) - np.array([0, 0, 1.]) * (.010 * sm(.85, 1, v))[..., None]
+    add("goatee", S, 9, 8, "Head", paint, inside=c, dens=1.7)
 
 def key(s, add):
     """the great key: a long dark shaft through his right fist, the ring under it, a toothed bit at each end"""

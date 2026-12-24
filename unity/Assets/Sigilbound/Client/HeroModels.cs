@@ -947,6 +947,7 @@ namespace Sigilbound.Client
         // of the paint, so on near-black armour the Flame colour turned every sloping surface flesh pink: Ilsabet's lower back
         // read as bare skin from the battle camera and her lifted hip cloth as pink card (build 48817855661, L391).
         // Vorgrim, the same: a cream wedge under his shin when he kneels and pale collar and arm edges on the hero page (build 51214730517).
+        // Silas: his dark cloth and the lip of his cowl drew a white line round his neck at the full edge light (2026-12-24).
         static readonly Dictionary<string, (float from, float strength)> RimOf = new Dictionary<string, (float, float)> { ["ilsabet"] = (0.72f, 0.3f), ["vorgrim"] = (0.72f, 0.3f), ["silas"] = (0.68f, 0.4f) };
         // Heroes whose glow mask glows a colour of its own instead of their element's (x 2.2 like every glow): Ulfgar's shield bolt is ice
         // blue on his card, but as Gale it glowed mint, and at full strength the sun and the tonemap took it to near-white (build
