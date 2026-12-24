@@ -77,6 +77,9 @@ namespace Sigilbound.Core
             // Gorrum: the same reason, for his great hammer
             ["gorrum"] = new ActionSet { ModelFix = true, Idle = "Sig_Gorrum_Ready", Ready = "Sig_Gorrum_Ready", Strike = new[] { "Sig_Gorrum_Strike" }, Walk = "Sig_Gorrum_Walk", Run = "Sig_Gorrum_Run", Hit = new[] { "Sig_Gorrum_Hit" },
                 BigHit = new[] { "Sig_Gorrum_BigHit", "Sig_Gorrum_HitHead" }, Defeat = "Sig_Gorrum_Defeat", Death = "Sig_Gorrum_Death", Block = "Sig_Gorrum_Block", Stun = "Sig_Gorrum_Stun" },
+            // Silas: the same reason, for his great key and moon shield
+            ["silas"] = new ActionSet { ModelFix = true, Idle = "Sig_Silas_Ready", Ready = "Sig_Silas_Ready", Strike = new[] { "Sig_Silas_Strike" }, Walk = "Sig_Silas_Walk", Run = "Sig_Silas_Run", Hit = new[] { "Sig_Silas_Hit" },
+                BigHit = new[] { "Sig_Silas_BigHit", "Sig_Silas_HitHead" }, Defeat = "Sig_Silas_Defeat", Death = "Sig_Silas_Death", Block = "Sig_Silas_Block", Stun = "Sig_Silas_Stun" },
             // Rare. Dorian Lowe (rebuilt from his card): the anchor on its rope hangs beside his right foot, is dragged on the walk, hauled round for strikes and planted for Tidebreak (chain_set.py)
             ["dorian"] = new ActionSet { Idle = "Sig_Dorian_Idle", Ready = "Sig_Dorian_Idle", Strike = new[] { "Sig_Dorian_Strike", "Sig_Dorian_Strike2" }, Cast = "Sig_Dorian_Cast", Win = "Sig_Dorian_Win", Flourish = "Sig_Dorian_Flourish",
                 Walk = "Sig_Dorian_Walk", Run = "Sig_Dorian_Run", Hit = new[] { "Sig_Dorian_Hit" }, BigHit = new[] { "Sig_Dorian_BigHit", "Sig_Dorian_HitHead" }, Defeat = "Sig_Dorian_Defeat", Death = "Sig_Dorian_Death",

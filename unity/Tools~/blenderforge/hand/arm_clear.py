@@ -151,7 +151,7 @@ def write(src, out, jobs, grip=None, held=lambda clip, nm, q: q, log=print, lift
     first frame holds both hands closed; its fingers go into every new clip, since the shared ones open the hands around the sword
     (or {"l": clip, "r": clip}, a clip for each hand).
     lift: base clip -> (metres up over the clip, from feet(); the floor's up in the hips' own space)
-    even: node name -> rest rotation, to share the forearm's roll between elbow and wrist (evened)"""
+    even: node name -> rest rotation, to share the forearm's roll between elbow and wrist (evened); "even": true in the json is both arms, "r" only the right (a shield would tip with its forearm)"""
     j, b = g.load(src); b = bytearray(b); names = [n.get("name", "") for n in j["nodes"]]; find = lambda n: next((x for x in j["animations"] if x["name"] == n), None); grips = grip if isinstance(grip, dict) else {"l": grip, "r": grip} if grip else {}; FIN = ("thumb", "index", "middle", "ring", "pinky")
     fist = {names[c["target"]["node"]]: g.acc(j, b, an["samplers"][c["sampler"]]["output"])[0].astype("<f4") for sd, clip in grips.items() for an in [find(clip)] for c in an["channels"] if c["target"]["path"] == "rotation" and names[c["target"]["node"]].startswith(FIN) and names[c["target"]["node"]].endswith("_" + sd)}; flat = {}
     def add(O):
@@ -178,7 +178,7 @@ def write(src, out, jobs, grip=None, held=lambda clip, nm, q: q, log=print, lift
             for x, h in zip(Q, th): y = g.qmul(x, rotvec(h[:3] if nm.startswith("upper") else np.array([h[5], 0, h[6]]) if nm.startswith("hand") else np.array([h[4], h[3], 0]))); y /= np.linalg.norm(y); O.append(-y if O and O[-1] @ y < 0 else y)
             O = np.asarray(O, "<f4")
             q["output"] = add(O)
-        for sd in "lr" if even else "":
+        for sd in [q for q in "lr" if "hand_" + q in even]:
             ch = {names[c["target"]["node"]]: an["samplers"][c["sampler"]] for c in an["channels"] if c["target"]["path"] == "rotation"}; two = [ch.get("lowerarm_" + sd), ch.get("hand_" + sd)]
             if None in two: continue
             (t0, q0), (t1, q1) = [(g.acc(j, b, q["input"]).astype(float).ravel(), g.acc(j, b, q["output"]).astype(float)) for q in two]
@@ -196,4 +196,4 @@ if __name__ == "__main__":
         from concurrent.futures import ProcessPoolExecutor
         H = cfg["hero"].capitalize(); todo = list(cfg["clips"].items())
         with ProcessPoolExecutor(int(os.environ.get("JOBS", 3))) as ex: R = list(ex.map(cached, [r] * len(todo), [c for c, _ in todo], [A[0]] * len(todo)))
-        write(src, A[3] if len(A) > 3 else src, {f"Sig_{H}_{n}": (c, t) for (c, n), t in zip(todo, R)}, cfg.get("grip"), r.held, lift={c: (feet(r, c) if c in cfg.get("feet", []) else r.ground(c), r.up()) for c in {*cfg.get("feet", []), *cfg.get("ground", [])}}, look=r.look, even={n: r.C.rest[n][1] for n in ("lowerarm_l", "lowerarm_r", "hand_l", "hand_r")} if cfg.get("even") else ())
+        write(src, A[3] if len(A) > 3 else src, {f"Sig_{H}_{n}": (c, t) for (c, n), t in zip(todo, R)}, cfg.get("grip"), r.held, lift={c: (feet(r, c) if c in cfg.get("feet", []) else r.ground(c), r.up()) for c in {*cfg.get("feet", []), *cfg.get("ground", [])}}, look=r.look, even={n: r.C.rest[n][1] for sd in ("lr" if cfg.get("even") is True else cfg.get("even") or "") for n in ("lowerarm_" + sd, "hand_" + sd)})

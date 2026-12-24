@@ -25,8 +25,8 @@ namespace Sigilbound.Core
         public static readonly string[] HdClips = "Crouch_Fwd_Loop Crouch_Idle_Loop Dance_Loop Death01 Driving_Loop Fixing_Kneeling Hit_Chest Hit_Head Idle_Loop Idle_Talking_Loop Idle_Torch_Loop Interact Jog_Fwd_Loop Jump_Land Jump_Loop Jump_Start PickUp_Table Pistol_Aim_Down Pistol_Aim_Neutral Pistol_Aim_Up Pistol_Idle_Loop Pistol_Reload Pistol_Shoot Punch_Cross Punch_Enter Punch_Jab Push_Loop Roll Roll_RM Sitting_Enter Sitting_Exit Sitting_Idle_Loop Sitting_Talking_Loop Spell_Simple_Enter Spell_Simple_Exit Spell_Simple_Idle_Loop Spell_Simple_Shoot Sprint_Loop Swim_Fwd_Loop Swim_Idle_Loop Sword_Attack Sword_Attack_RM Sword_Idle Walk_Formal_Loop Walk_Loop Defeat_Slump Spear_Thrust Hit_Kneel Ult_LeapSlam Ult_Whirlwind Ult_Overhead Ult_DashStrike Ult_Uppercut Ult_GroundPound Ult_Channel Ult_Volley Ult_Twirl Ult_Blessing Ult_TwinFlurry Walk_Gown_Loop Ult_Channel_Gown Spear_Thrust_Gown Death01_Gown Spell_Simple_Shoot_Gown Hit_Chest_Gown Hit_Head_Gown Interact_Gown Defeat_Slump_Gown".Split(' ')
             // the heroes' own clips (HeroActions: Sig_<hero>_<move>, blenderforge/make_hero_clips.py)
             .Concat(HeroActions.AllClips())
-            // Hobb's and Gorrum's copies of the shared cast, support, win and talk (HdOverrides)
-            .Concat("Sig_Hobb_Cast Sig_Hobb_Support Sig_Hobb_Win Sig_Hobb_Flourish Sig_Gorrum_Cast Sig_Gorrum_Support Sig_Gorrum_Win Sig_Gorrum_Flourish".Split(' ')).ToArray();
+            // Hobb's, Gorrum's and Silas's copies of the shared cast, support, win and talk (HdOverrides)
+            .Concat("Sig_Hobb_Cast Sig_Hobb_Support Sig_Hobb_Win Sig_Hobb_Flourish Sig_Gorrum_Cast Sig_Gorrum_Support Sig_Gorrum_Win Sig_Gorrum_Flourish Sig_Silas_Cast Sig_Silas_Support Sig_Silas_Win Sig_Silas_Flourish".Split(' ')).ToArray();
 
         public static readonly Dictionary<string, string> HdAliases = new Dictionary<string, string>
         {
@@ -52,6 +52,7 @@ namespace Sigilbound.Core
             // the same moves with the fists closed and the shield kept upright (blenderforge/hand/arm_clear.py)
             ["hobb"] = new ClipOverride { Cast = "Sig_Hobb_Cast", Support = "Sig_Hobb_Support", Win = "Sig_Hobb_Win", Fidget = new[] { "Sig_Hobb_Flourish" } },
             ["gorrum"] = new ClipOverride { Cast = "Sig_Gorrum_Cast", Support = "Sig_Gorrum_Support", Win = "Sig_Gorrum_Win", Fidget = new[] { "Sig_Gorrum_Flourish" } },   // his hammer, for the same reason
+            ["silas"] = new ClipOverride { Cast = "Sig_Silas_Cast", Support = "Sig_Silas_Support", Win = "Sig_Silas_Win", Fidget = new[] { "Sig_Silas_Flourish" } },   // his key and shield, for the same reason
             ["aelira"] = new ClipOverride { Run = "Walk_Formal_Loop", BigHit = new[] { "Hit_Head" } },
             ["ember"] = new ClipOverride { Run = "Walk_Formal_Loop", BigHit = new[] { "Hit_Head" } },
             ["azura"] = new ClipOverride { Run = "Walk_Formal_Loop", BigHit = new[] { "Hit_Head" } },
@@ -129,7 +130,7 @@ namespace Sigilbound.Core
         public static readonly float[] FistCurl = { 85f, 100f, 75f };
         // Heroes whose own clips close both hands themselves (blenderforge/hand/arm_clear.py): HandGrip starts from the rest pose and
         // left Clemence's thumb sticking out from the sword.
-        static readonly HashSet<string> OwnFists = new HashSet<string> { "clemence", "hobb", "gorrum" };
+        static readonly HashSet<string> OwnFists = new HashSet<string> { "clemence", "hobb", "gorrum", "silas" };
         public static bool HdGrips(string heroId)
         {
             if (OwnFists.Contains(heroId)) return false;
