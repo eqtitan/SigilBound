@@ -138,7 +138,7 @@ faelan area=498 loose=0 still=43 sunk=13 float=0 holes=11841
 fennick area=31 loose=0 still=0 sunk=99 float=15 holes=16
 gideon area=1019 loose=0 still=0 sunk=13 float=0 holes=9265
 gloam area=7870 loose=0 still=1300 sunk=70 float=1300 holes=1632
-gorrum area=634 loose=0 still=0 sunk=10 float=0 holes=7696
+gorrum area=458 loose=0 still=8 sunk=12 float=0 holes=5223
 greta area=96 loose=0 still=62 sunk=15 float=0 holes=3305
 grimsby area=560 loose=0 still=61 sunk=20 float=100 holes=3127
 hale area=548 loose=0 still=44 sunk=23 float=0 holes=2965
