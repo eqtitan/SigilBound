@@ -948,7 +948,7 @@ namespace Sigilbound.Client
             yield return view.FinishLeap(Round(A0), aim, tall + 0.5f, SkillFx.FinLeap);
             if (view == null || fv == null) { FinDone(cam); yield break; }
             fv.Hero?.SetFrozen(true); Sound.I?.Play("ash_fin_1", 0.7f, 1, 0, 0); StartCoroutine(fx.AshCharm(view.transform, aim, reach)); StartCoroutine(Lines());
-            IEnumerator Lines() { yield return new WaitForSeconds(0.55f); FinSay(1, "“Look at me…”"); yield return new WaitForSeconds(1.9f); FinSay(2, "“Only me.”"); yield return new WaitForSeconds(1.75f); FinSay(3, "“One kiss… goodbye.”"); }
+            IEnumerator Lines() { yield return new WaitForSeconds(0.55f); FinSay(1, "“Look at me.”"); yield return new WaitForSeconds(1.9f); FinSay(2, "“Only me.”"); yield return new WaitForSeconds(1.75f); FinSay(3, "“One kiss. Goodbye.”"); }
             yield return view.FinishWalk(Round, aim, eyes, A0, A1, SkillFx.FinWalk);
             if (view == null || fv == null) { FinDone(cam); yield break; }
             var lips = aim + front * 0.27f * big + Vector3.up * mouth; var stand = aim + front * 0.58f * big; stand.y = aim.y + Mathf.Clamp(mouth - hers * 0.84f, -0.05f, 1.6f);

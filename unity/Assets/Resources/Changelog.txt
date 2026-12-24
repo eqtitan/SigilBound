@@ -8,6 +8,7 @@
 ## 2026-12-24 | Ashmira's last kiss
 new: Ashmira has a finishing move. One attack in ten, she leaps over her target, circles it, and turns it to petals with a kiss.
 new: The kiss defeats its target for good, even through a shield or Revive. Bosses and Titans are immune.
+new: Ashmira has a voice. During her finishing move she whispers to her target.
 
 ## 2026-12-24 | Ashmira burns brighter
 new: Ashmira's six spells have new effects: real fire, falling petals, golden seals and a tree of light.
