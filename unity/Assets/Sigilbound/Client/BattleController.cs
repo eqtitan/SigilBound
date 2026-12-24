@@ -741,6 +741,13 @@ namespace Sigilbound.Client
             Finish();
         }
 
+        int _ash = -1;   // Ashmira's spell on screen now (SkillFx.AshWind's k), else -1
+        List<(Vector3 chest, Vector3 feet)> AshReached(IEnumerable<Unit> units)
+        {
+            var l = new List<(Vector3 chest, Vector3 feet)>();
+            foreach (var x in units) if (_views.TryGetValue(x, out var xv) && xv != null) l.Add((xv.Center, xv.transform.position));
+            return l;
+        }
         Unit _chosen;
         readonly List<BattleEvent> _endEv = new List<BattleEvent>();
 
@@ -777,9 +784,13 @@ namespace Sigilbound.Client
             CamAction(u, view, support ? events.Where(e => e.Unit != null && e.Unit != u && e.Type != EvType.Damage).Select(e => e.Unit).Distinct().ToList() : hit, ult, melee, support);
             _lastEl = u.El;
             var fx = SkillFx.I;
+            // Ashmira's six spells have effects and sounds of their own (SkillFx.Ashmira.cs): the form she casts from, then the skill.
+            int ash = fx != null && u.Hero?.Id == SkillFx.AshId ? (formBefore == 2 ? 3 : 0) + skillIdx : -1; _ash = ash;
             // Each hero sounds like its weapon (melee and bows) or its element (casters); the Titan swings heavy.
             float upan = view != null ? Sound.PanOf(view.Center) : 0;   // heard from where the attacker stands
-            if (u.Titan) Sound.I?.Play("titanSwing", 0.9f, 1, 0.04f, upan);
+            float ashIn = ash < 0 || view == null ? 0f : ult ? view.UltContactIn(melee, support) : melee ? view.StrikeContactIn(skillIdx) : 0f;
+            if (ash >= 0) Sound.I?.AshSpell(ash, ashIn, upan);
+            else if (u.Titan) Sound.I?.Play("titanSwing", 0.9f, 1, 0.04f, upan);
             else if (melee || Impact.FamilyOf(u.Template.Id) == WeaponFamily.Bow)
             {
                 // the whoosh lands with the swing, not the run-in: the signature ultimate's blow, else the strike clip's contact
@@ -789,7 +800,7 @@ namespace Sigilbound.Client
             }
             else Sound.I?.Cast(u.El, 0.6f, upan);
             // A hero's ultimate (the third skill) carries its element's signature from the wind-up, and the mix ducks under it.
-            if (!u.Titan && skillIdx == 2) Sound.I?.Ult(u.El, upan, u.Template?.Id, u.Template != null && u.Template.IsForm2, view != null ? view.UltContactIn(melee, support) : 0f);
+            if (!u.Titan && ash < 0 && skillIdx == 2) Sound.I?.Ult(u.El, upan, u.Template?.Id, u.Template != null && u.Template.IsForm2, view != null ? view.UltContactIn(melee, support) : 0f);
             if (view != null)
             {
                 var tgtView = hit.Count > 0 && _views.ContainsKey(hit[0]) ? _views[hit[0]] : null;
@@ -797,8 +808,9 @@ namespace Sigilbound.Client
                 // The colossal Titan: melee heroes stop well short of its legs instead of running into them.
                 if (melee && hit.Count > 0 && hit[0].Titan) { var away = view.transform.position - aim; away.y = 0; aim += away.normalized * 1.6f; }
                 else if (melee && hit.Count > 0 && Creatures.Is(hit[0].Template.Id)) { var away = view.transform.position - aim; away.y = 0; aim += away.normalized * (float)Creatures.MeleeReach(hit[0].Template.Id); }
+                if (ash >= 0) fx.AshWind(ash, view.transform, view.Hero != null ? BodyShaper.Find(view.Hero.Root.transform, "hand_r") : null, AshReached(support ? _b.Side(u, true).Where(x => x.Alive) : hit).ConvertAll(x => x.feet), ashIn);
                 view.Face(aim); // turn toward the target only while acting (0.17.1)
-                if (!melee && !u.Titan && fx != null)
+                if (!melee && !u.Titan && fx != null && ash < 0)
                 {
                     // Casters: a spell circle and gathering energy; ultimates on foes also flood the area and shock out.
                     // No rune disc under the caster (owner-approved battle layout: the soft turn ring is the only ground cue).
@@ -839,12 +851,13 @@ namespace Sigilbound.Client
                 else yield return view.Attack(aim, melee, support, ult, () => { Vfx.I.Shake(0.35f); fx?.TitanSlam(view.transform.position, u.El); ArenaEvents.RaiseShock(view.transform.position, 1.2f, true); }, skillIdx);
                 if (support && fx == null) Vfx.I.Cast(view.transform.position + Vector3.up * 0.1f, color);
                 // Ultimates show the hero's signature big, on the caster and on every target or ally reached.
-                if (ult && fx != null && !u.Titan)
+                if (ult && fx != null && !u.Titan && ash < 0)
                 {
                     var motif = HeroSignatures.Of(u.Template.Id, u.El);
                     fx.Signature(view.Center, u.El, motif, 1.4f);   // each target's lands with the blow (UltHit)
                 }
-                if (!melee && hit.Count > 0 && !finale && !leap && !fists && !torrent)
+                if (ash >= 0) { if (!melee && hit.Count > 0) yield return fx.AshFlight(ash, view.Center + view.transform.forward * 0.4f, AshReached(hit).ConvertAll(x => ash == 0 ? x.chest : x.feet)); }
+                else if (!melee && hit.Count > 0 && !finale && !leap && !fists && !torrent)
                 {
                     var from = view.Center + view.transform.forward * 0.4f;
                     string prop = u.Titan ? "" : Looks.Of(u.Template.Id).Prop;
@@ -856,7 +869,8 @@ namespace Sigilbound.Client
                     foreach (var f in flights) yield return f;
                 }
                 if (!support && hit.Count > 0 && !shown && reachedUnits.Count == 0) Beat?.Invoke($"contact {u.Template.Id} clip={view.Hero?.Current ?? "-"} melee={(melee ? 1 : 0)} ult={(ult ? 1 : 0)} targets={hit.Count}");
-                if (melee) foreach (var h in hit) if (_views.ContainsKey(h)) { if (fx != null) fx.Slash(_views[h].Center, u.El, _views[h].transform.position - view.transform.position); else Vfx.I.Slash(_views[h].Center, color); }
+                if (ash >= 0) { fx.AshLand(ash, view.transform.position, AshReached(support ? _b.Side(u, true).Where(x => x.Alive) : hit)); Sound.I?.AshLand(ash, upan); }
+                else if (melee) foreach (var h in hit) if (_views.ContainsKey(h)) { if (fx != null) fx.Slash(_views[h].Center, u.El, _views[h].transform.position - view.transform.position); else Vfx.I.Slash(_views[h].Center, color); }
                 // The contact (ANIMATION_STANDARD.md 1): the hit cues (sound, sparks, number, flash, shake) and the target's
                 // reaction fire on this frame, and the hit-stop holds attacker (melee) and targets over them; ShowEvents waits
                 // the stop out before the next beat. Before 2026-12-01 every cue waited for the stop to end (3-13 frames late).
@@ -877,7 +891,7 @@ namespace Sigilbound.Client
             if (shown) yield return shownCo;
             else if (reachedUnits.Count > 0) { foreach (var c in early) yield return c; yield return ShowEvents(events.Where(e => e.Unit == null || !reachedUnits.Contains(e.Unit)).ToList(), color, sk.Hits > 1); }
             else yield return ShowEvents(events, color, sk.Hits > 1);
-            _ultBy = null; _ultActor = null; _ultFx = null;
+            _ultBy = null; _ultActor = null; _ultFx = null; _ash = -1;
             CamHome();
             if (leap && view != null) yield return TitanHopHome(u, view);
             if (fists && view != null) yield return TitanWalkHome(u, view);
@@ -915,7 +929,7 @@ namespace Sigilbound.Client
                 if (e.Type == EvType.Heal && e.Source != null && e.Amount > 0) _healed[e.Source] = (_healed.TryGetValue(e.Source, out var hl) ? hl : 0) + e.Amount;
                 if (e.Unit == null || !_views.TryGetValue(e.Unit, out var v) || v == null) continue;
                 var c = v.Center;
-                if (_ultFx != null && SkillFx.I != null && UltReaches(e) && _ultShown.Add(e.Unit))
+                if (_ultFx != null && _ash < 0 && SkillFx.I != null && UltReaches(e) && _ultShown.Add(e.Unit))
                 {
                     SkillFx.I.UltHit(c, v.transform.position, _ultFx.El, HeroSignatures.Of(_ultFx.Template.Id, _ultFx.El), e.Unit.Ally != _ultFx.Ally, _ultCrowd);
                     Beat?.Invoke($"ultfx {e.Unit.Template.Id} from={_ultFx.Template.Id} el={_ultFx.El}");
@@ -944,12 +958,14 @@ namespace Sigilbound.Client
                         }
                         Beat?.Invoke($"cue {e.Unit.Template.Id} from={e.Source?.Template.Id ?? "-"} crit={(e.Crit ? 1 : 0)}");
                         float hpan = Sound.PanOf(c);
-                        if (e.Source != null && !e.Source.Titan) Sound.I?.Hit(Impact.FamilyOf(e.Source.Template.Id), e.Crit, Sound.ArmourOf(e.Unit), hpan, e.Unit.Titan ? 0.8f : 1f);
+                        if (e.Source != null && !e.Source.Titan) Sound.I?.Hit(Impact.FamilyOf(e.Source.Template.Id), e.Crit, Sound.ArmourOf(e.Unit), hpan, e.Unit.Titan ? 0.8f : 1f, _ash >= 0 && e.Source == by);
                         else if (e.Source != null) Sound.I?.Hit(WeaponFamily.Heavy, e.Crit, Sound.ArmourOf(e.Unit), hpan, 0.75f);
                         else Sound.I?.Play(e.Crit ? "crit" : "hit", e.Crit ? 1 : 0.8f, 1, 0.06f, hpan);
-                        if (SkillFx.I != null) SkillFx.I.Impact(c, e.Source != null ? e.Source.El : _lastEl, e.Crit); else Vfx.I.Burst(c, color, e.Crit);
+                        bool ashHit = _ash >= 0 && e.Source == by && by != null;   // her spells bring their own blow; the plain hit would double it
+                        if (ashHit) SkillFx.I.AshHit(c, e.Crit);
+                        else if (SkillFx.I != null) SkillFx.I.Impact(c, e.Source != null ? e.Source.El : _lastEl, e.Crit); else Vfx.I.Burst(c, color, e.Crit);
                         // The attacker's signature motif on each hit (phase E 53-55).
-                        if (SkillFx.I != null && e.Source != null && !e.Source.Titan) SkillFx.I.Signature(c, e.Source.El, HeroSignatures.Of(e.Source.Template.Id, e.Source.El), e.Crit ? 0.9f : 0.6f);
+                        if (!ashHit && SkillFx.I != null && e.Source != null && !e.Source.Titan) SkillFx.I.Signature(c, e.Source.El, HeroSignatures.Of(e.Source.Template.Id, e.Source.El), e.Crit ? 0.9f : 0.6f);
                         // Heavier reaction on crits and hits over 14% of max HP. HP was lost, so no dodge (PLAN step 99).
                         // The Titan: measured against its top tier, not its placeholder MaxHp (L053); a crit, an ultimate or a
                         // big hit, at most one heavy stagger per Titan turn, and only when it is free to play it (Impact.TitanStagger).
@@ -990,7 +1006,7 @@ namespace Sigilbound.Client
                         }
                         struck.Add(e.Unit);
                         break;
-                    case EvType.Heal: Sound.I?.PlayAt("heal", c, 0.5f); if (SkillFx.I != null) SkillFx.I.Heal(v.transform.position); else Vfx.I.Heal(v.transform.position); Vfx.I.Number(NumberAnchor(e.Unit, v), "+" + Ui.Fmt(e.Amount), new Color(0.45f, 1f, 0.5f), (float)NumberLayout.HealSize); break;   // heals at 65% of a damage number
+                    case EvType.Heal: if (_ash < 0) Sound.I?.PlayAt("heal", c, 0.5f); if (_ash >= 0) { } else if (SkillFx.I != null) SkillFx.I.Heal(v.transform.position); else Vfx.I.Heal(v.transform.position); Vfx.I.Number(NumberAnchor(e.Unit, v), "+" + Ui.Fmt(e.Amount), new Color(0.45f, 1f, 0.5f), (float)NumberLayout.HealSize); break;   // heals at 65% of a damage number
                     case EvType.Absorb: break;   // a shield shows as a chip and value on the unit's bar (BattleController.Bars.cs), not as floating text
                     case EvType.Status:
                         Sound.I?.Status(e.Fx, Sound.PanOf(c));

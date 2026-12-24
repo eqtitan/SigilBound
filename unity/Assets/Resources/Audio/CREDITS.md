@@ -113,6 +113,12 @@ The per-hero ultimate signatures (`sfx_ult_<hero>`: the Legendaries and Ashmira'
 or third-party material: project work. Ashmira's transformation (`sfx_transform_ashmira`, `make_hero_ults.py transforms`)
 is made the same way.
 
+## Ashmira's spells (2026-12-24, `unity/Tools~/audio/make_ashmira.py`)
+
+The `sfx_ash_*` files (a wind-up and a blow for each of her six spells, and one foe catching fire) are made with the voices of
+`make_summon.py` and `make_hero_ults.py`, layered with CC0 recordings from the packs `fetch_sources.sh` pins: sfx-kit (booms, slams,
+whooshes), Kenney RPG Audio and Impact Sounds, and the CC0 campfire of the ambient pack. All CC0 1.0.
+
 ## Coverage (checked by `Tests~/CreditsTests.cs`)
 
 Every shipped sound falls under a row (the rules are in `public/game/models/CREDITS.md`, "Coverage"): Files are paths
@@ -159,4 +165,5 @@ under `unity/Assets/`, Section a heading of this file, Credit the line on the in
 | `Resources/Audio/sfx_hells_puzzle.ogg` | Procedural sounds and music (made for Sigilbound) | Sigilbound (project music and sound) |
 | `Resources/Audio/sfx_titan_bolt*.ogg` | Procedural sounds and music (made for Sigilbound) | Sigilbound (project music and sound) |
 | `Resources/Audio/sfx_transform_*.ogg` | Per-hero ultimate signatures (2026-12-05, `unity/Tools~/audio/make_hero_ults.py`) | Sigilbound (project music and sound) |
+| `Resources/Audio/sfx_ash_*.ogg` | Ashmira's spells (2026-12-24, `unity/Tools~/audio/make_ashmira.py`) | Battle sounds designed from CC0 recordings by Kenney, sfx-kit contributors and OpenGameArt authors (CC0 1.0) |
 | `Resources/Audio/sfx_ult_*.ogg` | Combat and effects pass (2026-12-04, `unity/Tools~/audio/sfx_fix.py`, `sfx_ult.py`) | Sigilbound (project music and sound) |
