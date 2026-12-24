@@ -197,7 +197,7 @@ namespace Sigilbound.Client
             SettingRow(ref y, b, "Text size", "Bigger text everywhere. Text that can't grow in place shrinks to fit, never below Default.");
             Chips(ref y, b, Accessibility.TextSizeNames, Access.TextLevel, i => { Access.TextLevel = i; Toast("Text size: " + Accessibility.TextSizeNames[i]); });
 
-            SettingRow(ref y, b, "Reduce motion", Access.ReduceMotion ? "No screen shake; Titan and lair cinematics hold still shots with gentle cuts." : "Cinematic camera moves, zooms and screen shake as designed.");
+            SettingRow(ref y, b, "Reduce motion", Access.ReduceMotion ? "No screen shake, and menus fade instead of sliding; Titan and lair cinematics hold still shots with gentle cuts." : "Cinematic camera moves, zooms and screen shake as designed.");
             Chips(ref y, b, new[] { "Off", "On" }, Access.ReduceMotion ? 1 : 0, i => { Access.ReduceMotion = i == 1; Toast(i == 1 ? "Reduce motion: on" : "Reduce motion: off"); });
 
             // Screen shake lives here now (UX review #16: it was 7th in the list); Reduce motion turns it off.

@@ -38,9 +38,17 @@ namespace Sigilbound.Client
         }
         void MenuBackdrop(Rect area)
         {
-            var name = BackdropOf(Screen); if (name == null) return;
+            var name = BackdropOf(Screen);
+            // On a new page the last page's painting stays under the new one while it fades in (or fades out over the 3D heroes).
+            bool moving = PageMoving && _pageFrom != name; float k = moving ? UiMotion.EaseOut((Motion.Now - _pageT0) / UiMotion.PageSecs) : 1;
+            if (moving && _pageFrom != null) { GUI.color = new Color(1, 1, 1, name == null ? 1 - k : 1); Backdrop(area, _pageFrom, false); }
+            if (name != null) { GUI.color = new Color(1, 1, 1, k); Backdrop(area, name, Screen == ScreenId.Summon); }
+            GUI.color = Color.white;
+        }
+        static void Backdrop(Rect area, string name, bool summon)
+        {
             var full = new Rect(Ui.Left, area.y, Ui.FullW, area.height);
-            Ui.Backdrop(full, name, Screen == ScreenId.Summon ? 0.32f : name == "bg_titan" ? 0.3f : name == "bg_campaign2" ? 0.7f : 0.5f);
+            Ui.Backdrop(full, name, summon ? 0.32f : name == "bg_titan" ? 0.3f : name == "bg_campaign2" ? 0.7f : 0.5f);
             Ui.Shade(new Rect(full.x, full.yMax - full.height * 0.5f, full.width, full.height * 0.5f), 0.55f);
         }
 
@@ -49,6 +57,7 @@ namespace Sigilbound.Client
         // dark foot. An undiscovered hero (Codex) is the same picture as a black silhouette.
         void HeroCard(Rect r, HeroDef t, bool known, int stars, string line, string right, int slot)
         {
+            r = Motion.Sink(r);
             Ui.Row(r, Palette.Panel2, known ? Palette.Rarity(t.Rarity) : Palette.Line);
             var c = Ui.CardInner(r);
             var art = Portraits.Get(t.Id);

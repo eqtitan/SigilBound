@@ -80,7 +80,7 @@ static class UxRulesTests
         var arrowLabels = code.SelectMany(kv => Literals(kv.Value).Where(l => l.Contains('‹')).Select(l => kv.Key + ": " + l)).ToList();
         check(arrowLabels.Count == 0, $"ux rule 2: no \"‹ Back\" style labels left (one Back button){(arrowLabels.Count > 0 ? "; " + arrowLabels[0] : "")}");
         var goBack = Method(app, "public void GoBack()");
-        check(app.Contains("_cameFrom[s] = Screen") && goBack.Contains("CameFrom(Screen, ScreenId.Trials)") && app.Contains("it.id == CameFrom(Screen, ScreenId.Trials)"),
+        check(app.Contains("_cameFrom[s] = Screen") && goBack.Contains("CameFrom(Screen, ScreenId.Trials)") && Src("Motion.cs").Contains("tab == CameFrom(s, ScreenId.Trials)") && app.Contains("NavTab(Screen)"),
             "ux rule 2: Back from the Titan, dungeons and arena returns to the tab they were opened from, and the nav highlights it");
         foreach (var root2 in new[] { ("Screens.cs", "void DrawSummon(Rect area)"), ("TrialsScreens.cs", "void DrawTrials(Rect area)"), ("MenuPages.cs", "void DrawSummonWide(Rect area)"), ("MenuPages.cs", "void DrawTrialsWide(Rect area)") })
             check(Method(files[root2.Item1], root2.Item2).Contains("Ui.Banner("), $"ux rule 2: tab root {root2.Item2.Split(' ')[1].Split('(')[0]} keeps its ribbon banner");

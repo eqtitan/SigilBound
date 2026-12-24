@@ -838,9 +838,13 @@ namespace Sigilbound.Client
             TelemetryHooks.Summon(s.ToString(), res.Select(h => Hero(h.id).Rarity));
             var best = res.Max(h => Hero(h.id).Rarity);
             // The best rarity's reveal fanfare (Core/RevealAudio): one cue, so a 10-pull never stacks into noise (L273).
-            Sound.I?.Reveal(best);
-            Vfx.I.Burst(new Vector3(0, 1.2f, 0.6f), Palette.Rarity(best), true);
-            if (best >= Rarity.Epic) Vfx.I.Shake(0.15f);
+            // It lands as the best card turns over (Motion.cs), and the dialog's title names it once its face shows.
+            void Land()
+            {
+                Sound.I?.Reveal(best);
+                Vfx.I.Burst(new Vector3(0, 1.2f, 0.6f), Palette.Rarity(best), true);
+                if (best >= Rarity.Epic) Vfx.I.Shake(0.15f);
+            }
             // A single pull with a painted portrait gets the card reveal above its line.
             bool card = res.Count == 1 && Portraits.Get(res[0].id) != null;
             // The portrait card shrinks to what the screen has room for (on a landscape phone the 240-unit card pushed OK and
@@ -852,22 +856,39 @@ namespace Sigilbound.Client
             float tpS = Mathf.Max(44, Ui.Tap);
             float rest = 72 + res.Count * 26 + joinedH + 14 + tpS;
             float ch = card ? Mathf.Clamp(Ui.H - 48 - rest - 10, 110, 240) : 0, cw = ch * 0.75f;
-            Modal(best == Rarity.Legendary ? "LEGENDARY!" : "Summoned!", rest + (card ? ch + 10 : 0), b =>
+            // Ten pulls are ten cards, five to a row (a list of names in portrait, where cards would be too small to read).
+            int bestAt = res.FindIndex(h => Hero(h.id).Rarity == best);
+            float gridW = UiLayout.ModalWidth(Ui.SafeContent().width, WideModalW) - 32, gridH = Ui.H - 48 - 72 - joinedH - 14 - tpS;
+            bool grid = res.Count > 1 && UiMotion.RevealCard(0, res.Count, gridW, gridH).W > 0;
+            if (grid) { var last = UiMotion.RevealCard(res.Count - 1, res.Count, gridW, gridH); gridH = last.YMax; gridW = 5 * last.W + 4 * UiMotion.RevealGap + 32; rest = 72 + gridH + 6 + joinedH + 14 + tpS; }
+            Modal("Summoned!", rest + (card ? ch + 10 : 0), b =>
             {
                 float top = 0;
-                if (card) { Portraits.Card(new Rect(b.center.x - cw / 2, b.y, cw, ch), res[0].id, Palette.Rarity(Hero(res[0].id).Rarity)); top = ch + 10; }
-                for (int i = 0; i < res.Count; i++)
+                if (card) { var c = new Rect(b.center.x - cw / 2, b.y, cw, ch); BestHalo(c, best); TurnCard(c, 0, best, r => Portraits.Card(r, res[0].id, Palette.Rarity(best))); top = ch + 10; }
+                // The best card last, so its light falls over its neighbours.
+                for (int k = 0; grid && k < res.Count; k++)
+                {
+                    int i = k == res.Count - 1 ? bestAt : k < bestAt ? k : k + 1;
+                    var c = UiMotion.RevealCard(i, res.Count, b.width, gridH); var h = res[i]; var t = Hero(h.id); var at = new Rect(b.x + c.X, b.y + c.Y, c.W, c.H);
+                    if (i == bestAt) BestHalo(at, best);
+                    TurnCard(at, i, t.Rarity, r => HeroCard(r, t, true, h.stars, null, null, -1));
+                }
+                if (grid) top = gridH + 6 - res.Count * 26;
+                var keep = GUI.color; GUI.color = new Color(keep.r, keep.g, keep.b, keep.a * RevealWords);
+                for (int i = 0; !grid && i < res.Count; i++)
                 {
                     var t = Hero(res[i].id);
                     Ui.Text(new Rect(b.x, b.y + top + i * 26, b.width, 24), $"{Ui.ColorTag(Ui.Stars(res[i].stars), Palette.Gold)}  {Ui.ColorTag(t.Name, Palette.RarityName(t.Rarity))}  {Ui.ColorTag(t.Element.ToString(), Palette.Element(t.Element))}", 14, Palette.Text, FontStyle.Bold, TextAnchor.MiddleCenter);
                 }
                 // A summon that filled an empty team slot says so (FTUE change A): one line, names shortened to fit.
                 if (joinedText != null) Ui.Text(new Rect(b.x, b.y + top + res.Count * 26 + 2, b.width, joinedH), joinedText, 13, Palette.Gold, FontStyle.Normal, TextAnchor.MiddleCenter, true);   // two lines: long names, other languages
+                GUI.color = keep;
                 bool again = G.ShardCount(s) >= n; float tp = Mathf.Max(44, Ui.Tap);
                 var row = again ? new[] { ("OK", UiRole.Secondary, true), ($"Again ×{n}", UiRole.Primary, true) } : new[] { ("OK", UiRole.Primary, true) };
                 int hit = Ui.ButtonRow(new Rect(b.x, b.yMax - tp, b.width, tp), row);
                 if (hit == 0) CloseModal(); else if (hit == 1) DoSummon(s, n);
-            });
+            }, grid ? Mathf.Max(ModalW, gridW + 32) : ModalW);
+            StartReveal(res.Count, bestAt, Icons.ShardCur(s), ShardColor(s), Palette.Rarity(best), best == Rarity.Legendary ? "LEGENDARY!" : "Summoned!", Land);
         }
 
         // ---------- titan ----------
