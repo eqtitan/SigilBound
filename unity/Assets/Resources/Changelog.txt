@@ -7,6 +7,11 @@
 
 ## 2026-12-24 | Five boss landmarks rebuilt
 new: Five boss arenas have new landmarks: the Singing Spires, the Cavern Mouth, the Last Pyre, the Drowned Shrine and the Burning Great Tree.
+## 2026-12-24 | Fallen heroes stay above ground
+fix: Heroes who sank into the ground when they fell now lie on top of it: Caspian, Fennick, Lune, Wenna, Nell, Nettle, Hartwin and many more.
+fix: Poppy and Perpetua no longer float in the air when they are defeated.
+change: Wenna, Nettle, Tansy, Odo, Holt and Crusk now fall forward when they die, so they lie flat on the ground.
+
 ## 2026-12-23 | Hobb Lanternjaw, rebuilt
 new: Hobb is rebuilt from his portrait: riveted helm, big red beard, and his lantern glowing on his jaw.
 change: He swings a real wooden club and holds his six-sided shield clear of his body.
