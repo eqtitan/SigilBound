@@ -1,6 +1,6 @@
 // Menu motion: the clock, the pressed button, the page slide, the dialog's way in and the summon reveal. The timings and curves
 // are Core/UiMotion.cs. Offsets and fades are applied on Repaint only: every other event (a tap, a text box, layout) sees the
-// page where it ends up, so a tap during a slide works. No per-frame allocations: two extra matrices and a colour.
+// page where it ends up, so a tap during a slide works. A page slide costs two extra matrices and a colour, no allocations.
 // Settings > Accessibility > Reduce motion leaves the fades only. Screenshot tours show the end state at once; filmed clips
 // (Time.captureFramerate) move.
 using System;
@@ -14,7 +14,12 @@ namespace Sigilbound.Client
         public static float Now { get; private set; }
         public static bool On => !App.InShots || Time.captureFramerate > 0;
         public static bool Moves => On && !Access.ReduceMotion;
-        public static void Tick() => Now += UiMotion.Step(Time.captureFramerate > 0 ? 1f / Time.captureFramerate : Time.unscaledDeltaTime);
+        public static void Tick()
+        {
+            Now += UiMotion.Step(Time.captureFramerate > 0 ? 1f / Time.captureFramerate : Time.unscaledDeltaTime);
+            // The finger is up. Said here, not by the button: its page may be gone, and it would still look pressed on the way back.
+            if (_any && _up < 0 && !PretendTouch.HasValue && !Input.GetMouseButton(0)) { _from = Amount; _up = Now; }
+        }
 
         // ---------- the pressed button ----------
         // One finger, one button: it is known by where its middle is on the screen.
@@ -26,7 +31,12 @@ namespace Sigilbound.Client
             Vector2 a = GUIUtility.GUIToScreenPoint(r.min), b = GUIUtility.GUIToScreenPoint(r.max), p = PretendTouch.Value;
             return p.x >= a.x && p.x <= b.x && p.y >= a.y && p.y <= b.y;
         }
-        static bool Mine(Rect r) => _any && (GUIUtility.GUIToScreenPoint(r.center) - _key).sqrMagnitude < 4;
+        // What is moving right now (a page by Shift, a dialog by Grow about About, screen pixels) is taken back out, so a button
+        // held during a slide stays the same button.
+        public static Vector2 Shift, About; public static float Grow = 1;
+        public static void Settled() { Shift = About = Vector2.zero; Grow = 1; }
+        static Vector2 Middle(Rect r) => (GUIUtility.GUIToScreenPoint(r.center) - Shift - About) / Grow + About;
+        static bool Mine(Rect r) => _any && (Middle(r) - _key).sqrMagnitude < 4;
         static float Amount => _up < 0 ? UiMotion.Press(Now - _down + UiMotion.PressSecs / 3) : UiMotion.Release(Now - _up, _from);
 
         // How far the button at r is pressed in (1 down, a little under 0 as it springs back), and its light. Ui.Button calls it on
@@ -39,7 +49,7 @@ namespace Sigilbound.Client
             bool mine = Mine(r);
             if (held)
             {
-                if (!mine || _up >= 0) { _any = true; _tapped = PretendTouch.HasValue; _key = GUIUtility.GUIToScreenPoint(r.center); _down = Now; _up = -1; }
+                if (!mine || _up >= 0) { _any = true; _tapped = PretendTouch.HasValue; _key = Middle(r); _down = Now; _up = -1; }
                 glow = Amount;
                 return Moves ? glow : 0;
             }
@@ -54,7 +64,7 @@ namespace Sigilbound.Client
         public static void Tapped(Rect r)
         {
             if (!On) return;
-            if (!Mine(r)) { _any = true; _key = GUIUtility.GUIToScreenPoint(r.center); _up = Now; _from = 1; }
+            if (!Mine(r)) { _any = true; _key = Middle(r); _up = Now; _from = 1; }
             _tapped = true;
         }
         // The pretend finger, so a film shows where the taps are.
@@ -230,10 +240,11 @@ namespace Sigilbound.Client
             if (!PageMoving || Event.current.type != EventType.Repaint) return;
             float t = Motion.Now - _pageT0;
             _pagePushed = true; _pageMatrix = GUI.matrix;
-            GUI.matrix = Matrix4x4.Translate(new Vector3(UiMotion.PageX(t, _pageDir, Access.ReduceMotion) * Ui.Scale, 0, 0)) * _pageMatrix;
+            Motion.Shift = new Vector2(UiMotion.PageX(t, _pageDir, Access.ReduceMotion) * Ui.Scale, 0);
+            GUI.matrix = Matrix4x4.Translate(Motion.Shift) * _pageMatrix;
             GUI.color = new Color(1, 1, 1, UiMotion.PageAlpha(t));
         }
-        void PageOut() { if (_pagePushed) { _pagePushed = false; GUI.matrix = _pageMatrix; GUI.color = Color.white; } }
+        void PageOut() { if (_pagePushed) { _pagePushed = false; Motion.Settled(); GUI.matrix = _pageMatrix; GUI.color = Color.white; } }
 
         // The gold mark in the bottom bar glides to the tab just opened, whose picture swells once. Returns its place in tabs
         // (-1: none lit) and how far the move is.
@@ -258,23 +269,24 @@ namespace Sigilbound.Client
             if (!Motion.On || t >= UiMotion.ModalSecs || Event.current.type != EventType.Repaint) return;
             _modalPushed = true; _modalMatrix = GUI.matrix;
             float s = UiMotion.ModalScale(t, Access.ReduceMotion);
+            Motion.About = _modalMatrix.MultiplyPoint3x4(box.center); Motion.Grow = s;
             GUI.matrix = Motion.Scaled(box.center, s, s);
             GUI.color = new Color(1, 1, 1, UiMotion.ModalAlpha(t));
         }
-        void ModalSettled() { if (_modalPushed) { _modalPushed = false; GUI.matrix = _modalMatrix; GUI.color = Color.white; } }
+        void ModalSettled() { if (_modalPushed) { _modalPushed = false; Motion.Settled(); GUI.matrix = _modalMatrix; GUI.color = Color.white; } }
 
         // ---------- the summon reveal ----------
         sealed class SummonShow
         {
-            public float T0; public int N, Best; public bool Landed; public Action Land; public Icons.Cur Shard; public Color Own, Colour;
+            public float T0; public int N, Best; public bool Landed; public Action Land; public string Title; public Icons.Cur Shard; public Color Own, Colour;
             public float T => Motion.Now - T0;
             public bool Charging => T < UiMotion.ChargeSecs;
         }
         SummonShow _reveal;
-        // Starts when DoSummon has opened its dialog. land: the fanfare, the burst and the title, as the best card turns.
-        void StartReveal(int n, int best, Icons.Cur shard, Color own, Color colour, Action land)
+        // Starts when DoSummon has opened its dialog. land: the fanfare and the burst, as the best card turns. title: once its face shows.
+        void StartReveal(int n, int best, Icons.Cur shard, Color own, Color colour, string title, Action land)
         {
-            _reveal = new SummonShow { N = n, Best = best, Shard = shard, Own = own, Colour = colour, Land = land, T0 = Motion.Now - (Motion.Moves ? 0 : 1000) };
+            _reveal = new SummonShow { N = n, Best = best, Shard = shard, Own = own, Colour = colour, Title = title, Land = land, T0 = Motion.Now - (Motion.Moves ? 0 : 1000) };
             RevealTick();
         }
         void RevealTick()
@@ -282,15 +294,14 @@ namespace Sigilbound.Client
             if (_reveal == null) return;
             if (!ModalOpen) { _reveal = null; return; }
             if (!_reveal.Landed && _reveal.T >= UiMotion.LandAt(_reveal.N)) { _reveal.Landed = true; _reveal.Land(); }
+            if (_reveal.T >= UiMotion.NameAt(_reveal.N)) _modalTitle = _reveal.Title;
         }
-        // A tap (or Back) while the shard charges goes straight to the result; true when it did.
+        // A tap (or Back) before every card is up goes straight there. True when it was the reveal's, so nothing else may take it.
         bool SkipReveal()
         {
-            if (_reveal == null || _reveal.T >= UiMotion.RevealSecs(_reveal.N)) return false;
-            bool charging = _reveal.Charging;
-            _reveal.T0 = Motion.Now - UiMotion.RevealSecs(_reveal.N);
-            RevealTick();
-            return charging;
+            if (_reveal == null || !UiMotion.TapIsForReveal(_reveal.T, _reveal.N)) return false;
+            if (UiMotion.TapSkips(_reveal.T, _reveal.N)) { _reveal.T0 = Motion.Now - UiMotion.RevealSecs(_reveal.N); RevealTick(); }
+            return true;
         }
         // The charge, instead of the dialog. False once the dialog should be drawn.
         bool DrawReveal(Rect safe)

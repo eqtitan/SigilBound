@@ -55,6 +55,13 @@ namespace Sigilbound.Core
         // The fanfare and the burst: as the best card starts to turn.
         public static float LandAt(int n) => FlipAt(0, n, 0);
         public static float RevealSecs(int n) => LandAt(n) + FlipSecs;
+        // When the title names the result: not before the best card shows its face.
+        public static float NameAt(int n) => LandAt(n) + FlipSecs / 2;
+        // Until every card is up a tap (or Back) only skips there, and for a moment longer it does nothing, so a double tap or a late
+        // "Tap to skip" never lands on OK or on Again, which spends shards.
+        public const float GuardSecs = 0.3f;
+        public static bool TapSkips(float t, int n) => t < RevealSecs(n);
+        public static bool TapIsForReveal(float t, int n) => t < RevealSecs(n) + GuardSecs;
         // A turning card: its width (1 flat, 0 edge on) and whether the face shows yet.
         public static (float width, bool face) Flip(float t)
         {

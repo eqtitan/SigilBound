@@ -39,6 +39,13 @@ static class UiMotionTests
             if (at[best] < order.Max() + UiMotion.BestWaitSecs || at[best] != UiMotion.LandAt(10) || order.Zip(order.Skip(1), (x, y) => y - x).Any(d => Math.Abs(d - UiMotion.DealSecs) > 1e-4f) || at.Min() != UiMotion.ChargeSecs)
                 check(false, $"ui motion: cards turn in order and the best one last (best {best})");
         }
+        foreach (int n in new[] { 1, 10 })
+        {
+            float end = UiMotion.RevealSecs(n);
+            check(UiMotion.TapSkips(0, n) && UiMotion.TapSkips(UiMotion.ChargeSecs + 0.01f, n) && UiMotion.TapIsForReveal(end - 0.01f, n), $"ui motion: until {n} card(s) are up a tap skips and never reaches OK or Again");
+            check(!UiMotion.TapSkips(end, n) && UiMotion.TapIsForReveal(end + 0.15f, n) && !UiMotion.TapIsForReveal(end + 0.35f, n), $"ui motion: the second tap of a double tap is swallowed, then the buttons work ({n})");
+            check(UiMotion.Flip(UiMotion.NameAt(n) - UiMotion.LandAt(n) - 0.01f).face == false && UiMotion.NameAt(n) < end, $"ui motion: the title does not name the result before the best card shows ({n})");
+        }
         check(UiMotion.LandAt(1) == UiMotion.ChargeSecs && UiMotion.RevealSecs(1) <= 1.2f && UiMotion.RevealSecs(10) <= 2.1f, $"ui motion: one pull shows in {UiMotion.RevealSecs(1):0.0} s, ten in {UiMotion.RevealSecs(10):0.0} s, untouched");
         check(UiMotion.Flip(0) == (1f, false) && UiMotion.Flip(UiMotion.FlipSecs).face && Math.Abs(UiMotion.Flip(UiMotion.FlipSecs).width - 1) < 1e-4f && UiMotion.Flip(UiMotion.FlipSecs / 2).width < 0.01f, "ui motion: a card turns through its edge");
 

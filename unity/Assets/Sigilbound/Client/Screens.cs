@@ -838,13 +838,12 @@ namespace Sigilbound.Client
             TelemetryHooks.Summon(s.ToString(), res.Select(h => Hero(h.id).Rarity));
             var best = res.Max(h => Hero(h.id).Rarity);
             // The best rarity's reveal fanfare (Core/RevealAudio): one cue, so a 10-pull never stacks into noise (L273).
-            // It lands as the best card turns over (Motion.cs), so the dialog's title waits for it too.
+            // It lands as the best card turns over (Motion.cs), and the dialog's title names it once its face shows.
             void Land()
             {
                 Sound.I?.Reveal(best);
                 Vfx.I.Burst(new Vector3(0, 1.2f, 0.6f), Palette.Rarity(best), true);
                 if (best >= Rarity.Epic) Vfx.I.Shake(0.15f);
-                _modalTitle = best == Rarity.Legendary ? "LEGENDARY!" : "Summoned!";
             }
             // A single pull with a painted portrait gets the card reveal above its line.
             bool card = res.Count == 1 && Portraits.Get(res[0].id) != null;
@@ -889,7 +888,7 @@ namespace Sigilbound.Client
                 int hit = Ui.ButtonRow(new Rect(b.x, b.yMax - tp, b.width, tp), row);
                 if (hit == 0) CloseModal(); else if (hit == 1) DoSummon(s, n);
             }, grid ? Mathf.Max(ModalW, gridW + 32) : ModalW);
-            StartReveal(res.Count, bestAt, Icons.ShardCur(s), ShardColor(s), Palette.Rarity(best), Land);
+            StartReveal(res.Count, bestAt, Icons.ShardCur(s), ShardColor(s), Palette.Rarity(best), best == Rarity.Legendary ? "LEGENDARY!" : "Summoned!", Land);
         }
 
         // ---------- titan ----------

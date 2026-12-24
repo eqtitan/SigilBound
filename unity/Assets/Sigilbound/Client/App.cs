@@ -317,7 +317,7 @@ namespace Sigilbound.Client
             var sleep = Screen == ScreenId.Battle ? SleepTimeout.NeverSleep : SleepTimeout.SystemSetting;
             if (UnityEngine.Screen.sleepTimeout != sleep) UnityEngine.Screen.sleepTimeout = sleep;
             bool covered = !_shotNoUi && ((Screen == ScreenId.Intro && Skin.Tex("bg_title") != null) || BackdropOf(Screen) != null);
-            Arena?.SetCovered(covered && !PageMoving);   // seen until the new page's painting has faded in
+            Arena?.SetCovered(covered && !(PageMoving && _pageFrom == null));   // coming from a 3D page it is seen until the painting has faded in
         }
 
         void Back()
