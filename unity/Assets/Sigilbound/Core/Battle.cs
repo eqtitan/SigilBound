@@ -42,7 +42,7 @@ namespace Sigilbound.Core
     {
         public EvType Type; public Unit Unit; public Unit Source; public int Amount; public bool Crit; public double Elem = 1;
         public bool Dot; public FxType Fx; public string Text; public SkillDef Skill;
-        public PuzzleBeat Puzzle;
+        public PuzzleBeat Puzzle; public bool Finisher;
     }
 
     public enum BattleResult { None, Victory, Defeat, Timeout }
@@ -573,6 +573,18 @@ namespace Sigilbound.Core
             targets = targets.Where(t => t != null).ToList();
             // Spread: remember the target's damage-over-time before it can die (death clears effects).
             var dots = sk.Spread ? targets.ToDictionary(t => t, t => t.Effects.Where(e => e.Type == FxType.Poison || e.Type == FxType.Burn).Select(e => new Effect { Type = e.Type, Turns = Math.Max(1, e.Turns), Stacks = e.Stacks }).ToList()) : null;
+            // Finishing move (HeroDef.Finisher): on her own turn, any attack kills its first target outright, for good (Revive is burnt away first). Bosses and the
+            // Titan are immune (the attack lands as usual); only a holder rolls, so nobody else's fights change.
+            if (sk.Mult > 0 && u.Template.Finisher > 0 && u == _current && _rng.NextDouble() < u.Template.Finisher)
+            {
+                var t = targets.FirstOrDefault(x => x.Alive && x.Ally != u.Ally && !x.Boss && !x.Titan);
+                if (t != null)
+                {
+                    ev.Add(new BattleEvent { Type = EvType.Text, Unit = t, Source = u, Text = "Finished!", Finisher = true });
+                    t.Effects.RemoveAll(e => e.Type == FxType.Revive);
+                    ApplyDamage(t, t.Hp, u, ev, false, 1, true);
+                }
+            }
             if (sk.Mult > 0)
                 foreach (var t in targets)
                     for (int h = 0; h < sk.Hits && t.Alive; h++)

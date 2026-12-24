@@ -115,7 +115,7 @@ is made the same way.
 
 ## Ashmira's spells (2026-12-24, `unity/Tools~/audio/make_ashmira.py`)
 
-The `sfx_ash_*` files (a wind-up and a blow for each of her six spells, and one foe catching fire) are made with the voices of
+The `sfx_ash_*` files (a wind-up and a blow for each of her six spells, one foe catching fire, and the three parts of her finishing move) are made with the voices of
 `make_summon.py` and `make_hero_ults.py`, layered with CC0 recordings from the packs `fetch_sources.sh` pins: sfx-kit (booms, slams,
 whooshes), Kenney RPG Audio and Impact Sounds, and the CC0 campfire of the ambient pack. All CC0 1.0.
 

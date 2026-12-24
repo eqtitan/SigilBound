@@ -23,7 +23,7 @@ namespace Sigilbound.Client
         public static Sound I;
         // Sound name the code plays -> file in Resources/Audio. Tests~ checks every name exists.
         // Legendary and Mythical ultimates: a signature of their own each (Core/UltAudio, Tools~/audio/make_hero_ults.py).
-        static Sound() { foreach (var id in UltAudio.Heroes) Files["ult_" + id] = "sfx_ult_" + id; for (int k = 0; k < 6; k++) { Files["ash_wind_" + k] = "sfx_ash_wind_" + k; Files["ash_land_" + k] = "sfx_ash_land_" + k; } Files["hit_ash"] = "sfx_ash_hit"; foreach (var id in UltAudio.Transforms) Files["transform_" + id] = "sfx_transform_" + id; }
+        static Sound() { foreach (var id in UltAudio.Heroes) Files["ult_" + id] = "sfx_ult_" + id; for (int k = 0; k < 6; k++) { Files["ash_wind_" + k] = "sfx_ash_wind_" + k; Files["ash_land_" + k] = "sfx_ash_land_" + k; } Files["ash_fin_0"] = "sfx_ash_fin_0"; Files["ash_fin_1"] = "sfx_ash_fin_1"; Files["ash_fin_2"] = "sfx_ash_fin_2"; for (int k = 0; k < 4; k++) Files["ash_say_" + k] = "sfx_ash_say_" + k; Files["hit_ash"] = "sfx_ash_hit"; foreach (var id in UltAudio.Transforms) Files["transform_" + id] = "sfx_transform_" + id; }
         public static readonly Dictionary<string, string> Files = new Dictionary<string, string>
         {
             ["hit"] = "sfx_hit_unarmed", ["crit"] = "sfx_crit", ["kill"] = "sfx_kill", ["swing"] = "sfx_swing_blade", ["cast"] = "sfx_hit_magic",
@@ -356,6 +356,8 @@ namespace Sigilbound.Client
             Play(name, UltVolume, 1, 0, pan * 0.5f);
         }
         // Ashmira's six spells (SkillFx.AshWind's k): a wind-up timed to swell into the blow, and the blow itself on the contact frame.
+        // Her finishing move's words (Tools~/audio): 0 "Not again!", then three whispers.
+        public void AshSay(int line) => Play("ash_say_" + line, 1, 1, 0, 0);
         public void AshSpell(int k, float contactIn, float pan = 0)
         {
             float wait = Mathf.Max(0, contactIn - AshSwell[k]);

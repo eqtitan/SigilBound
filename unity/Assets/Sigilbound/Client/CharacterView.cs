@@ -614,6 +614,53 @@ namespace Sigilbound.Client
             _busy = false;
         }
 
+        // Ashmira's finishing move (BattleController.AshFinish): the rage in place, then the leap, down on the blow.
+        public IEnumerator FinishRage(float seconds)
+        {
+            _busy = true; var m = _model;
+            if (m != null) { if (m.Has("Sig_Ashmira_Ignite")) m.Play("Sig_Ashmira_Ignite", false, 0.15f, Mathf.Max(0.3f, m.Length("Sig_Ashmira_Ignite") / seconds)); else m.Cast(false, true); }
+            yield return new WaitForSeconds(seconds);
+        }
+        // Over the foe's head to the far side of it, turning to it as she lands.
+        public IEnumerator FinishLeap(Vector3 to, Vector3 foe, float high, float seconds)
+        {
+            var m = _model; Vector3 from = transform.position; const string clip = "Sig_Ashmira_Pyre";
+            if (m != null && m.Has(clip)) m.Play(clip, false, 0.08f, Mathf.Max(0.4f, m.Length(clip) * (float)HeroUlts.Impact[clip] / seconds));
+            for (float t = 0; t < seconds; t += Time.deltaTime) { float u = t / seconds; transform.position = Vector3.Lerp(from, to, u) + Vector3.up * high * 4 * u * (1 - u); if (u > 0.55f && u - Time.deltaTime / seconds <= 0.55f) Face(foe); yield return null; }
+            transform.position = to;
+        }
+        // A slow walk round the foe, from angle a0 to a1 (radians; at: the place for an angle), her eyes on it all the way.
+        public IEnumerator FinishWalk(System.Func<float, Vector3> at, Vector3 foe, Vector3 eyes, float a0, float a1, float seconds)
+        {
+            var m = _model; var g = Gaze(eyes, 1, 0); if (_turnCo != null) { StopCoroutine(_turnCo); _turnCo = null; }
+            if (m != null) { float len = 0; for (int i = 0; i < 20; i++) len += Vector3.Distance(at(Mathf.Lerp(a0, a1, i / 20f)), at(Mathf.Lerp(a0, a1, (i + 1) / 20f))); m.Play("Walk_Loop", true, 0.3f, (float)Travel.ClipSpeed("Walk_Loop", len, seconds, Model != null ? Model.localScale.x : 1f, Unit.Template.Id)); }
+            for (float t = 0; t < seconds; t += Time.deltaTime)
+            {
+                float u = t / seconds, a = Mathf.Lerp(a0, a1, u); var p = at(a); var ahead = at(a + (a1 - a0) * 0.02f) - p; var inward = foe - p; ahead.y = inward.y = 0; transform.position = p;
+                var look = Quaternion.LookRotation(Vector3.Slerp(ahead.normalized, inward.normalized, 0.16f + 0.84f * Mathf.SmoothStep(0, 1, (u - 0.86f) / 0.14f)));
+                transform.rotation = Quaternion.Slerp(transform.rotation, look, 1 - Mathf.Exp(-9f * Time.deltaTime)); yield return null;
+            }
+            if (m != null) m.Idle(0.35f);
+        }
+        // Face to face: she closes the last step, rising (or bending) to the foe's height, and leans in.
+        public IEnumerator FinishLean(Vector3 to, Vector3 eyes, float seconds)
+        {
+            Gaze(eyes, 1, 13); var from = transform.position; Face(eyes);
+            for (float t = 0; t < seconds; t += Time.deltaTime) { transform.position = Vector3.Lerp(from, to, EaseIO(t / seconds)); yield return null; }
+            transform.position = to;
+        }
+        public IEnumerator FinishEnd(float seconds)
+        {
+            var g = GetComponent<AshGaze>(); if (g != null) { g.Want = 0; g.Lean = 0; } var from = transform.position; var to = new Vector3(from.x, _home.y, from.z);
+            for (float t = 0; t < seconds; t += Time.deltaTime) { transform.position = Vector3.Lerp(from, to, EaseIO(t / seconds)); yield return null; }
+            transform.position = to; _busy = false;
+        }
+        AshGaze Gaze(Vector3 at, float want, float lean)
+        {
+            var g = GetComponent<AshGaze>(); if (g == null) { g = gameObject.AddComponent<AshGaze>(); if (_model != null) { g.Head = BodyShaper.Find(_model.Root.transform, "Head"); g.Chest = BodyShaper.Find(_model.Root.transform, "spine_03"); } }
+            g.enabled = true; g.At = at; g.Want = want; g.Lean = lean; return g;
+        }
+
         // The hero screen's tap: the hero's own strike (melee) or cast, in place.
         public void Showcase()
         {

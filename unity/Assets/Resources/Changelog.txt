@@ -5,6 +5,10 @@
 # A merged branch's entry goes ON TOP with the merge date, never at the date it was written: the game only shows
 # entries above the last one a player saw (ChangelogTests checks this against Tests~/fixtures/changelog-released.txt).
 
+## 2026-12-24 | Ashmira's last kiss
+new: Ashmira has a finishing move. One attack in ten, she leaps over her target, circles it, and turns it to petals with a kiss.
+new: The kiss defeats its target for good, even through a shield or Revive. Bosses and Titans are immune.
+
 ## 2026-12-24 | Ashmira burns brighter
 new: Ashmira's six spells have new effects: real fire, falling petals, golden seals and a tree of light.
 new: Each of her spells has its own sounds, from the wind-up to the blow.
