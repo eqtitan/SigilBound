@@ -104,10 +104,6 @@
       "tris": 25000,
       "why": "owner 2026-12-05 (card trim-decision): no trims below Legendary until remodels; offline checks could not predict the in-game trim damage (L286)"
     },
-    "silas": {
-      "tris": 25000,
-      "why": "owner 2026-12-05 (card trim-decision): no trims below Legendary until remodels; offline checks could not predict the in-game trim damage (L286)"
-    },
     "sorrel": {
       "tris": 25000,
       "why": "owner 2026-12-05 (trim sheets; lead: fix the root cause): left whole until remodel; an inner shell pokes through in the offline piece-change check with the current trim and with the layer lock (L284)"
