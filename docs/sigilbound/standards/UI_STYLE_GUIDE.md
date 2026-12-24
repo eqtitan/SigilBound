@@ -116,6 +116,8 @@ The SBFRAME line in the matrix tour fails the smoke gate when a frame drifts mor
 - UI moves ease out, 120 ms (small: chips, toggles), 200 ms (panels, toasts), 300 ms (screen-size reveals). Nothing
   bounces more than once.
 - Celebrations (summon, awakening, milestone) may run longer but are skippable by a tap.
+- The timings and curves are `Core/UiMotion.cs`, the drawing `Client/Motion.cs`. Slides and pops are applied on Repaint only,
+  so a tap during one lands where the button ends up. Film them with `-sbShotsVideo -sbCapture="menus:show=pages;menus:show=summon"`.
 - Reduce Motion: no slides, scale pops or shakes; fades only. No full-screen flash faster than 3 per second (L110).
 
 ## 7. Rarity treatment

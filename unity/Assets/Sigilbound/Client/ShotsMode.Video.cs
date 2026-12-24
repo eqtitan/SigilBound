@@ -73,6 +73,8 @@ namespace Sigilbound.Client
             ["puzzle"] = (app, name, a, team) => app.VideoPuzzle(name, a, team),
             // page[:hero=ysabeau][,visits=8][,lift=old]: the hero page and its close-up, opened afresh `visits` times (VideoPage)
             ["page"] = (app, name, a, team) => app.VideoPage(name, a, team),
+            // menus[:show=pages|summon]: menu motion with a pretend finger: pages, buttons and cards, then the summon reveals (VideoMenus)
+            ["menus"] = (app, name, a, team) => app.VideoMenus(name, a, team),
         };
         // The capture's file name (Core/VideoCaptures.Name): scene_<name>, else scene_<id> plus its skill, beat or stage.
         public static string CaptureName(string id, Dictionary<string, string> args) => VideoCaptures.Name(id, args);
@@ -628,6 +630,66 @@ namespace Sigilbound.Client
                 ShotLog($"SBWING-DONE {name} {id} lift={(old ? "old" : "new")}: a rib hung in {down} of {visits} visits");
             }
             finally { SpringSolver.LowRibOneSide = false; _heroClose = false; _lineupKey = ""; VideoCleanup(); }
+        }
+
+        // Menu motion (Motion.cs) at true speed: a pretend finger presses what a player would press, and the page is opened as its
+        // button opens it. Seeded, so two builds show the same pulls; nothing is saved.
+        IEnumerator VideoMenus(string name, Dictionary<string, string> a, List<string> team)
+        {
+            if (Battle.InProgress) Battle.End(ScreenId.Home);   // L037
+            G = VideoGame(VideoSeed, team);
+            foreach (var tip in Tips.All) Tips.MarkShown(G, tip.Id);
+            foreach (var h in GameData.Heroes.Where(h => h.Rarity < Rarity.Mythical && Portraits.Get(h.Id) != null).Take(24)) G.AddHero(h.Id);
+            G.S.shardMystic = 10; G.S.pityMystic = GameData.ShardPity(GameData.Shard.Mystic) - 7; G.S.shardRadiant = 1; G.S.pityRadiant = GameData.ShardPity(GameData.Shard.Radiant) - 1;   // the single pull is a Legendary
+            _shotLineup = null; _shotNoUi = false; _codex = false; _lineupKey = ""; CloseModal();
+            bool summon = Arg(a, "show", "pages") == "summon";
+            const float hold = 0.17f;   // seconds the finger stays down
+            Vector2 Px(Rect r) => r.center * Ui.Scale;
+            Rect Page() { var s = Ui.Safe; return new Rect(0, s.y + 44, Ui.FullW, s.height - 44 - 64); }
+            Vector2 Nav(int i) => Px(NavCell(i, Ui.Safe.yMax - 64));
+            Vector2 Back() { var p = Page(); return new Vector2(p.x + MenuLayout.Pad + 40, p.y + 30) * Ui.Scale; }
+            Vector2 Card(int i) { var p = Page(); float top = MenuLayout.Tools(p.width, Ui.Tap).Height; var c = Ui.ToRect(MenuLayout.Cards(p.width).Cell(i, 4)); c.position += new Vector2(p.x, p.y + top); return Px(c); }
+            Vector2 Shard(int i, bool ten)
+            {
+                var p = Page(); var c = Ui.ToRect(MenuLayout.Summon(p.width, p.height).Cards[i]); c.position += p.position;
+                var L = MenuLayout.ShardCard(Ui.ToBox(Ui.CardInner(c))); return Px(Ui.ToRect(ten ? L.Ten : L.One));
+            }
+            Vector2 Ok() => new Vector2(ModalPx.center.x, UnityEngine.Screen.height - ModalPx.y - (16 + Mathf.Max(44, Ui.Tap) / 2) * Ui.Scale);
+            var taps = summon ? new List<(float at, Func<Vector2> where, Action act)>
+            {
+                (0.6f, () => Shard(2, false), () => DoSummon(GameData.Shard.Radiant, 1)), (4.6f, Ok, CloseModal),
+                (5.6f, () => Shard(1, true), () => DoSummon(GameData.Shard.Mystic, 10)), (11f, Ok, CloseModal),
+            } : new List<(float at, Func<Vector2> where, Action act)>
+            {
+                (0.6f, () => Nav(1), () => Go(ScreenId.Modes)), (2f, () => Nav(2), () => Go(ScreenId.Heroes)),
+                (3.4f, () => Card(2), () => { _heroUid = SortedHeroes()[2].uid; Go(ScreenId.Hero); }), (5.4f, Back, GoBack),
+                (6.8f, () => Nav(4), () => Go(ScreenId.Trials)), (8.2f, () => Nav(3), () => Go(ScreenId.Summon)), (9.6f, () => Nav(0), () => Go(ScreenId.Home)),
+            };
+            float seconds = ArgF(a, "seconds", summon ? 12f : 11f);
+            Go(ScreenId.Hero); yield return new WaitForSecondsRealtime(1f);
+            if (summon) Go(ScreenId.Summon);
+            else { foreach (var s in new[] { ScreenId.Modes, ScreenId.Heroes, ScreenId.Trials, ScreenId.Summon }) { Go(s); yield return new WaitForSecondsRealtime(0.3f); } Go(ScreenId.Home); }   // every painting loaded once
+            float wait = Time.realtimeSinceStartup + 25f;
+            yield return new WaitForSecondsRealtime(1f);
+            while (!summon && Time.realtimeSinceStartup < wait && !(_lineup.Count > 0 && _lineup.All(v => v == null || v.Hero != null))) yield return null;
+            StartCues();
+            try
+            {
+                yield return Clip(name, seconds, null, VideoRoot, i =>
+                {
+                    float t = i / (float)TrailerFps;
+                    foreach (var (at, where, act) in taps)
+                    {
+                        if (i == Mathf.RoundToInt(at * TrailerFps)) Motion.PretendTouch = where();
+                        if (i != Mathf.RoundToInt((at + hold) * TrailerFps)) continue;
+                        Motion.PretendTouch = null; Sound.I?.Play(UiAudio.Tap, 1, 1, 0); act();
+                        ShotLog($"SBVIDEO {name} tap at {t:0.00}s: {Screen}{(ModalOpen ? " dialog" : "")}");
+                    }
+                });
+                WriteCues(name, seconds);
+                EncodeHints(name, a);
+            }
+            finally { Motion.PretendTouch = null; Sound.CueLog = null; _cues = null; CloseModal(); _lineupKey = ""; VideoCleanup(); }
         }
 
         IEnumerator VideoTurntable(string id)
