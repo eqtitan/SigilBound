@@ -15,7 +15,7 @@ static class DevToolsTests
     {
         var real = DevTools.Lock;
         DevTools.ResetForTests();
-        try { LockRules(check, real); CheatsAndReports(check); }
+        try { LockRules(check, real); CheatsAndReports(check); AdminFights(check); AdminSave(check); }
         finally { DevTools.ResetForTests(); DevTools.Lock = real; }
         Holds(check);
         Wiring(check);
@@ -76,6 +76,55 @@ static class DevToolsTests
         check(Same(plain, Fight()), "dev tools: locked again, a battle plays out as before");
     }
 
+    // The Admin menu's battle buttons: refused while locked, and what they do once unlocked.
+    static void AdminFights(Action<bool, string> check)
+    {
+        DevTools.ResetForTests(); DevTools.Lock = TestLock("four example words only");
+        Battle Start() { var g = new Game(seed: 7); g.StartWith("ysolde"); return Battle.ForStage(g, 5); }
+        var b = Start(); var hurt = b.Allies[0]; hurt.Hp = 1; hurt.Cds[1] = 3;
+        DevTools.SetReady(true);
+        check(!b.WinNow() && !b.RefillTeam() && !b.Over && hurt.Hp == 1 && hurt.Cds[1] == 3 && !DevTools.Ready, "admin menu: locked, it can't win a fight, heal the team or ready its skills");
+        DevTools.Open(DevTools.Lock.Unlock("four example words only", "d"), "d");
+        b.Allies[1].Hp = 0; b.Allies[1].Alive = false;
+        check(b.RefillTeam(false) && hurt.Hp == 1 && hurt.Cds[1] == 0, "admin menu: skills can be readied without healing");
+        check(b.RefillTeam() && hurt.Hp == hurt.MaxHp && b.Allies[1].Hp == 0 && !b.Allies[1].Alive, "admin menu: healing fills the living and leaves the fallen down");
+        check(b.WinNow() && b.Over && b.Result == BattleResult.Victory && b.Waves.All(w => w.All(u => !u.Alive)) && !b.WinNow(), "admin menu: win this fight ends it as a victory, once");
+        DevTools.SetReady(true);
+        var c = Start(); var u = c.Allies[0]; int skill = Array.FindIndex(u.Template.Skills, s => s.Cooldown > 0);
+        c.Act(u, skill, c.ValidTargets(u, skill).FirstOrDefault());
+        bool ally = u.Cds[skill] == 0;
+        var foe = c.Enemies.First(e => e.Template.Skills.Any(s => s.Cooldown > 1)); int fs = Array.FindIndex(foe.Template.Skills, s => s.Cooldown > 1);
+        c.Act(foe, fs, c.ValidTargets(foe, fs).FirstOrDefault());
+        check(ally && foe.Cds[fs] > 0, "admin menu: skills always ready is for the player's team only");
+        DevTools.Close();
+        check(!DevTools.Ready, "admin menu: locking switches skills always ready off");
+    }
+
+    sealed class Mem : ISaveStorage
+    {
+        public readonly System.Collections.Generic.Dictionary<string, string> D = new System.Collections.Generic.Dictionary<string, string>();
+        public string Get(string k) => D.TryGetValue(k, out var v) ? v : ""; public void Set(string k, string v) => D[k] = v; public void Flush() { }
+    }
+    // The honest save: copied before the first cheat takes effect, never replaced by a later one, and put back whole.
+    static void AdminSave(Action<bool, string> check)
+    {
+        DevTools.ResetForTests(); DevTools.Lock = TestLock("four example words only");
+        var st = new Mem(); var g = new Game(seed: 7);
+        check(!AdminBackup.Keep(st, g.S) && !AdminBackup.Has(st), "admin save: a game that hasn't started isn't kept");
+        g.StartWith("ysolde"); g.S.gold = 1234; g.S.cleared = 3;
+        DevTools.BeforeCheat = () => AdminBackup.Keep(st, g.S);
+        DevTools.Use("gold"); check(!AdminBackup.Has(st), "admin save: nothing is copied while locked");
+        DevTools.Open(DevTools.Lock.Unlock("four example words only", "d"), "d");
+        if (DevTools.Use("gold")) g.S.gold += 100000;
+        if (DevTools.Use("stages")) g.S.cleared = GameData.TotalStages;
+        var old = AdminBackup.Read(st);
+        check(old != null && old.gold == 1234 && old.cleared == 3 && old.heroes.Count == g.S.heroes.Count && old.started, "admin save: the copy is from before the first cheat, whatever came after");
+        new SaveStore(st).Load(new DateTime(2026, 12, 24)); var store = new SaveStore(st); store.Load(new DateTime(2026, 12, 24)); store.Write(g.S); store.Write(old);
+        check(AdminBackup.Has(st) && new SaveStore(st).Load(new DateTime(2026, 12, 24)).gold == 1234, "admin save: normal saving leaves the copy alone, and the copy loads as a normal save");
+        st.Set(AdminBackup.Key, "{broken"); check(AdminBackup.Read(st) == null && AdminBackup.Has(st), "admin save: a copy that can't be read is refused and kept");
+        AdminBackup.Drop(st); check(!AdminBackup.Has(st) && AdminBackup.Read(st) == null, "admin save: gone once it is put back");
+    }
+
     static bool Same((BattleResult r, long allyLost) a, (BattleResult r, long allyLost) b) => a.r == b.r && a.allyLost == b.allyLost;
     static (BattleResult r, long allyLost) Fight()
     {
@@ -117,7 +166,7 @@ static class DevToolsTests
 
         check(Body(menu, "void UpdateDebugMenu()").Contains("if (!DevTools.Unlocked) return;\n            bool go") && Body(menu, "void OpenDebugMenu()").Contains("if (!DevTools.Unlocked) return;") && Body(menu, "string DebugApply(string key)").Contains("!DevTools.Use(key)) return null;"),
             "dev tools: F2, four fingers, the menu itself and every cheat ask the lock");
-        check(Regex.IsMatch(set, @"if \(DevTools\.Unlocked\)[^\n]*\n\s*\{\n\s*SettingRow\(ref y, b, ""Developer tools""") && set.Contains("VersionHold(new Rect("), "dev tools: the Settings row shows only when unlocked; the version line is the way in");
+        check(Regex.IsMatch(set, @"if \(DevTools\.Unlocked\)[^\n]*\n\s*\{\n\s*SettingRow\(ref y, b, ""Admin menu""") && set.Contains("VersionHold(new Rect("), "dev tools: the Settings row shows only when unlocked; the version line is the way in");
         check(launch.Contains("static bool LaunchAny() => DevTools.Unlocked && LaunchAsked();") && Regex.Matches(launch, @"if \(!LaunchAny\(\)\)").Count == 2 && Regex.IsMatch(Body(launch, "void ApplyLaunchEarly()"), @"RestoreDevTools\(\);[^\n]*\n\s*if \(!LaunchAny\(\)\)"),
             "dev tools: every -sbDev launch flag is ignored while locked");
         check(new[] { "loaded save", "fixed seed", "new game", "started battle" }.All(w => launch.Contains($"DevTools.Use(\"{w}\")")), "dev tools: launch flags that change play are on the record for reports");
@@ -129,8 +178,10 @@ static class DevToolsTests
         check(Regex.Matches(battle, @"PlaySpeed\b").Count == 4 && !Regex.IsMatch(battle, @"timeScale = [^;]*settings\.speed") && Body(menu, "void LockDevTools()").Contains("Battle.HoldForWindow();"),
             "dev tools: the speed boost holds through pause and the speed button, and ends when the tools are locked");
         check(Body(fb, "public static string Report(").Contains("\"State: \" + DevTools.State(Where())") && phone.Contains("\\nState: \" + DevTools.Note"), "dev tools: feedback and phone-check reports carry the State line");
+        check(Body(menu, "void RestoreDevTools()").Contains("DevTools.BeforeCheat = KeepHonestSave;") && menu.Contains("if (!NoSave &&") && Body(menu, "void DrawAdminButton()").Contains("if (!DevTools.Unlocked ||") && Body(menu, "void AdminFight(BattleSpec spec)").Contains("if (!DevTools.Use("),
+            "admin menu: the save is kept before the first cheat; the ADMIN button and the jumps ask the lock");
         // Nothing typed or stored is logged or shown.
-        var talk = (menu + launch).Split('\n').Where(l => Regex.IsMatch(l, @"Debug\.Log|Toast\(|Ui\.Text\("))
+        var talk = (menu + launch).Split('\n').Where(l => Regex.IsMatch(l, @"Debug\.Log|Toast\(|Ui\.Text\(|_adminNote = "))
             .Select(l => Regex.Replace(l, @"(?<!\$)""[^""]*""", "\"\"")).ToList();   // plain words in a message don't count; what is put into it does
         check(talk.Count > 5 && !talk.Any(l => Regex.IsMatch(l, @"\b(typed|token|_devCode|device|DevDevice|check\.Result)\b")), "dev lock: the code, the token and the device id are never logged or shown");
         check(menu.Contains("_devCode = Ui.Field(") && menu.Contains("120, false, true);") && Src("Client/Ui.cs").Contains("GUI.PasswordField("), "dev lock: the code box hides what is typed");

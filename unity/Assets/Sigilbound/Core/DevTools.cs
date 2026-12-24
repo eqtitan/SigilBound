@@ -1,5 +1,5 @@
 #if !SB_STORE
-// The lock on Developer tools (tester builds only; the Play Store build, SB_STORE, doesn't compile this file:
+// The lock on the Admin menu (once called Developer tools; tester builds only; the Play Store build, SB_STORE, doesn't compile this file:
 // StoreBuildTests). Owner decision tester-tools-262: every tester gets quick feedback; the cheats and the -sbDev launch
 // flags work only after the owner's code has been entered on that device.
 //   - The repo holds a salt and a one-way hash (DevToolsCode.cs), never the code. tools/dev-code/make-code.mjs makes both.
@@ -91,7 +91,11 @@ namespace Sigilbound.Core
         // Battle options, this session only. All off while locked, so no real or simulated battle changes.
         public static bool God { get; private set; }
         public static bool OneHit { get; private set; }
+        public static bool Ready { get; private set; }   // the team's skills never cool down
         public static float Speed { get; private set; } = 1f;
+
+        // Called before every cheat, so the client can keep a copy of the honest save first (AdminBackup). Null in tests and sims.
+        public static Action BeforeCheat;
 
         static readonly List<string> _used = new List<string>();
 
@@ -99,17 +103,19 @@ namespace Sigilbound.Core
         public static bool Open(string token, string device) { if (!Lock.Opens(token, device)) return false; Unlocked = true; return true; }
 
         // Locks again. Running battle options stop; what was used this session stays on record for the reports.
-        public static void Close() { Unlocked = false; God = OneHit = false; Speed = 1f; }
+        public static void Close() { Unlocked = false; God = OneHit = Ready = false; Speed = 1f; }
 
         // Every cheat asks here first: false while locked.
         public static bool Use(string what)
         {
             if (!Unlocked) return false;
+            BeforeCheat?.Invoke();
             if (!_used.Contains(what)) _used.Add(what);
             return true;
         }
         public static void SetGod(bool on) { if (!on) God = false; else if (Use("god mode")) God = true; }
         public static void SetOneHit(bool on) { if (!on) OneHit = false; else if (Use("one-hit kills")) OneHit = true; }
+        public static void SetReady(bool on) { if (!on) Ready = false; else if (Use("skills always ready")) Ready = true; }
         public static void SetSpeed(float x) { if (!(x > 1f)) Speed = 1f; else if (Use("battle speed")) Speed = Math.Min(5f, x); }
 
         // "" until a cheat was used in this session.
@@ -117,7 +123,25 @@ namespace Sigilbound.Core
         // The feedback report's State line: the cheats come first, whatever the rest says.
         public static string State(string where) => string.IsNullOrEmpty(where) ? (Note.Length == 0 ? "unknown" : Note) : Note.Length == 0 ? where : Note + " · " + where;
 
-        public static void ResetForTests() { Close(); _used.Clear(); }
+        public static void ResetForTests() { Close(); _used.Clear(); BeforeCheat = null; }
+    }
+
+    // The save from before the first cheat, kept beside the real one so it can be put back (as in Hexbound's admin menu).
+    // One copy: later cheats never replace it, only putting it back removes it.
+    public static class AdminBackup
+    {
+        public const string Key = SaveStore.MainKey + ".before-admin";
+        public static bool Has(ISaveStorage st) => !string.IsNullOrEmpty(st.Get(Key));
+        // True when this call made the copy. A game that hasn't started yet has nothing worth keeping.
+        public static bool Keep(ISaveStorage st, SaveData s)
+        {
+            if (s == null || !s.started || Has(st)) return false;
+            st.Set(Key, SaveCodec.ToJson(s)); st.Flush();
+            return true;
+        }
+        // The kept save, or null when there is none or it can't be read (it then stays where it is).
+        public static SaveData Read(ISaveStorage st) => SaveStore.TryParse(st.Get(Key), out var s, out _) ? s : null;
+        public static void Drop(ISaveStorage st) { st.Set(Key, ""); st.Flush(); }
     }
 
     // "Hold N fingers": fires once when exactly N fingers land together, stay down and stay still. Fingers that arrive one after

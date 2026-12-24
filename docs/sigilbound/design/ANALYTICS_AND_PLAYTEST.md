@@ -196,9 +196,11 @@ comes last under `Note:`, so the summary tool reads reports back reliably.
 window opens on a picture taken at that moment. A fight waits while it is open. The report's `State:` line says the screen
 and the battle. No picture is taken of the Friends screens or while a message from Friends is showing (names, codes, chat).
 
-**Developer tools (the owner only, decision tester-tools-262):** the cheats and the `-sbDev` launch flags are in tester builds but
+**Admin menu, once called Developer tools (the owner only, decision tester-tools-262):** the cheats and the `-sbDev` launch flags are in tester builds but
 locked. Hold a finger on the version line at the bottom of Settings for two seconds and enter the code; it unlocks that
-device until "Lock developer tools" is pressed there. Once a cheat was used, every report from that session starts its
+device until "Lock the admin menu" is pressed there. Unlocked, an ADMIN button shows on every screen. It follows the admin menu
+of the owner's game Hexbound: switches (can't be hurt, one-hit kills, skills always ready, battle speed), gifts, "go to" any
+stage, "win this fight", and "put back my save": one copy of the save is kept just before the first cheat. Once a cheat was used, every report from that session starts its
 `State:` line with `CHEATS USED this session (...)`: leave those out of balance summaries. The code is only in
 `%USERPROFILE%\.sigilbound\dev-tools-code.txt` on the owner's computer; the repo has a salted slow hash
 (`Core/DevToolsCode.cs`). A new code: `node tools/dev-code/make-code.mjs --replace`, then a new build. The Play Store build has none of this.

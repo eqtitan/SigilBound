@@ -384,6 +384,28 @@ namespace Sigilbound.Core
         BattleResult Finish(BattleResult r) { Over = true; Result = r; return r; }
         public void Retreat() { Finish(IsTitan ? BattleResult.Timeout : BattleResult.Defeat); }
 
+#if !SB_STORE
+        // Admin menu (Core/DevTools.cs; both ask its lock): win the fight as it stands, and a team back at full health with
+        // every skill ready. The fallen stay down.
+        public bool WinNow()
+        {
+            if (Over || !DevTools.Use("won a fight")) return false;
+            foreach (var u in Waves.SelectMany(w => w).Where(u => u.Alive))
+            {
+                if (IsTitan && u.Titan) TitanDamage += u.Hp;
+                u.Hp = 0; u.Alive = false;
+            }
+            Finish(BattleResult.Victory);
+            return true;
+        }
+        public bool RefillTeam(bool heal = true)
+        {
+            if (Over || !DevTools.Use(heal ? "healed the team" : "skills always ready")) return false;
+            foreach (var u in Living(Allies)) { if (heal) u.Hp = u.MaxHp; Array.Clear(u.Cds, 0, u.Cds.Length); if (u.AwayCds != null) Array.Clear(u.AwayCds, 0, u.AwayCds.Length); }
+            return true;
+        }
+#endif
+
         // AI: strongest ready skill that would actually do something, and a sensible target. Also used for
         // auto battle. (PLAN step 97: it used to fire its longest-cooldown skill blindly: cleanses with
         // nothing to cleanse, shields on shielded teams, re-applied buffs and debuffs.)
@@ -530,6 +552,9 @@ namespace Sigilbound.Core
             var sk = u.Template.Skills[skillIdx];
             int slv = u.SkillLevel(skillIdx);
             u.Cds[skillIdx] = SkillCooldown(sk, slv);
+#if !SB_STORE
+            if (DevTools.Ready && u.Ally) u.Cds[skillIdx] = 0;   // Admin menu, only once unlocked
+#endif
             _boost = SkillBoost(slv);
             ev.Add(new BattleEvent { Type = EvType.Skill, Unit = u, Skill = sk });
             var own = Living(Side(u, true)); var foes = Living(Side(u, false));
