@@ -71,6 +71,11 @@ namespace Sigilbound.Core
             ["clemence"] = new ActionSet { Idle = "Sig_Clemence_Ready", Ready = "Sig_Clemence_Ready", Strike = new[] { "Sig_Clemence_Strike" }, Cast = "Sig_Clemence_Cast", Win = "Sig_Clemence_Win", Flourish = "Sig_Clemence_Flourish",
                 Walk = "Sig_Clemence_Walk", Run = "Sig_Clemence_Run", Hit = new[] { "Sig_Clemence_Hit" }, BigHit = new[] { "Sig_Clemence_BigHit", "Sig_Clemence_HitHead" }, Defeat = "Sig_Clemence_Defeat", Death = "Sig_Clemence_Death",
                 Support = "Sig_Clemence_Support", Ult = "Sig_Clemence_Cast", Block = "Sig_Clemence_Block" },
+            // Epic. Faelan Galeheart (built by hand from his card, 2026-12-24): the spear moves with his arms turned so the long haft and the hooked blade
+            // stay clear of him, both hands closed, his chin up (blenderforge/hand/arm_clear.py); his ultimate is Ult_Blessing the same way (HeroUlts)
+            ["faelan"] = new ActionSet { Idle = "Sig_Faelan_Ready", Ready = "Sig_Faelan_Ready", Strike = new[] { "Sig_Faelan_Strike" }, Cast = "Sig_Faelan_Cast", Win = "Sig_Faelan_Win", Flourish = "Sig_Faelan_Flourish",
+                Walk = "Sig_Faelan_Walk", Run = "Sig_Faelan_Run", Hit = new[] { "Sig_Faelan_Hit" }, BigHit = new[] { "Sig_Faelan_BigHit", "Sig_Faelan_HitHead" }, Defeat = "Sig_Faelan_Death", Death = "Sig_Faelan_Death",   // face down (Defeat_Slump) he hung over the ground and the haft went through him
+                Support = "Sig_Faelan_Support", Ult = "Sig_Faelan_Cast", Block = "Sig_Faelan_Block", Stun = "Sig_Faelan_Stun" },
             // Hobb: only so his club and shield stay clear of him, his chin is up under the low helm and his shield hand is closed (arm_clear.py)
             ["hobb"] = new ActionSet { ModelFix = true, Idle = "Sig_Hobb_Ready", Ready = "Sig_Hobb_Ready", Strike = new[] { "Sig_Hobb_Strike" }, Walk = "Sig_Hobb_Walk", Run = "Sig_Hobb_Run", Hit = new[] { "Sig_Hobb_Hit" },
                 BigHit = new[] { "Sig_Hobb_BigHit", "Sig_Hobb_HitHead" }, Defeat = "Sig_Hobb_Defeat", Death = "Sig_Hobb_Death", Block = "Sig_Hobb_Block", Stun = "Sig_Hobb_Stun" },

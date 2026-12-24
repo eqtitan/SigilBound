@@ -74,6 +74,8 @@
 # stormbearer (rebuilt from his portrait card, hero-solids 2026-12-11; owner GO 2026-12-13, stormbearer-ship): a rebuilt model gets a
 # new line the day it is installed, never the old model's.
 # dorian: first real-build measure 2026-12-18 (claude/chain-heroes-clips run 50405387318): his own clips with the coat springs; worst Sig_Dorian_Death-2 (343) and Run-4 (296), frames looked at front and back: the coat reads whole, nothing torn. Offline it was 141.
+# faelan (rebuilt by hand 2026-12-24, claude/project-thread-hh37x5): a rebuilt model's own line, the larger of the game's and the offline numbers. holes is
+# higher than the old model's because each of his feathers is a thin two-sided leaf with open edges; 180 frames looked at front and back, nothing torn.
 abel area=844 loose=0 still=56 sunk=26 float=62 holes=2405
 aelira area=646 loose=0 still=0 sunk=25 float=0 holes=7097
 agathe area=153 loose=0 still=0 sunk=12 float=32 holes=3477
@@ -134,7 +136,7 @@ elowen area=89 loose=0 still=232 sunk=19 float=0 holes=11477
 ember area=81 loose=0 still=20 sunk=17 float=220 holes=5731
 emeric area=332 loose=0 still=147 sunk=14 float=46 holes=7237
 fabian area=520 loose=0 still=0 sunk=20 float=0 holes=4897
-faelan area=498 loose=0 still=43 sunk=13 float=0 holes=11841
+faelan area=451 loose=0 still=0 sunk=1 float=0 holes=13918
 fennick area=31 loose=0 still=0 sunk=99 float=15 holes=16
 gideon area=1019 loose=0 still=0 sunk=13 float=0 holes=9265
 gloam area=7870 loose=0 still=1300 sunk=70 float=1300 holes=1632

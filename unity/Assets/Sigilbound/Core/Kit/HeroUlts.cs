@@ -44,7 +44,7 @@ namespace Sigilbound.Core
             ["liora"] = "Ult_Twirl",
             ["bastian"] = "Sig_Bastian_Ult",
             ["elowen"] = "Ult_Volley",
-            ["faelan"] = "Ult_Blessing",
+            ["faelan"] = "Sig_Faelan_Ult",
             ["wick"] = "Ult_Blessing",
             ["azura"] = "Ult_DashStrike",
             ["pyrrhus"] = "Ult_Overhead",
@@ -97,7 +97,7 @@ namespace Sigilbound.Core
             ["Ult_Channel_Gown"] = 0.56,   // Ult_Channel with capped legs (blenderforge/gown_clips.py): the same arms and timing
             ["Ult_Volley"] = 0.5,
             ["Ult_Twirl"] = 0.7,
-            ["Ult_Blessing"] = 0.62,
+            ["Ult_Blessing"] = 0.62, ["Sig_Faelan_Ult"] = 0.62,
             ["Ult_TwinFlurry"] = 0.6,
             // heroes' own ultimates (HeroActions, blenderforge/make_hero_clips.py; melee ones measured like the shared set)
             // (support ones at their release key: Ripen 20/42)
@@ -111,7 +111,7 @@ namespace Sigilbound.Core
         public static readonly HashSet<string> Travels = new HashSet<string> { "Ult_DashStrike", "Ult_LeapSlam", "Ult_Overhead", "Ult_TwinFlurry", "Ult_Uppercut", "Ult_Whirlwind",
             "Sig_Ashmira_Pyre", "Sig_Ilsabet_Starfall", "Sig_Clemence_Ult" };
         // Ultimates a support (ally-targeted) ultimate may play: the shared blessing and the heroes' own support ultimates.
-        public static readonly HashSet<string> SupportUlts = new HashSet<string> { "Ult_Blessing", "Sig_Ashmira_Ripen", "Sig_Ambrose_Ult" };
+        public static readonly HashSet<string> SupportUlts = new HashSet<string> { "Ult_Blessing", "Sig_Ashmira_Ripen", "Sig_Ambrose_Ult", "Sig_Faelan_Ult" };
         public static string ClipFor(string heroId) => heroId != null && Table.TryGetValue(heroId, out var c) ? c : null;
     }
 }

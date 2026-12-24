@@ -28,8 +28,8 @@ def muscle(P, N):
     return broad, broad * 0 + fine
 
 class Gorrum(hb.Model):
-    def __init__(s):
-        super().__init__(BODY); import clemence_head as ch; p = s.b.parts[2]; s.N0 = ch.normals(s.V0, s.F); br, fi = muscle(s.V0, s.N0); n = ch.normals(p["V"], s.F); p["V"] = s.V = p["V"] + n * (br + .8 * fi)[:, None]; s.tree = cKDTree(s.V); s.pJ, s.pW = p["J"], p["W"]
+    def __init__(s, body=None):
+        super().__init__(body or BODY); import clemence_head as ch; p = s.b.parts[2]; s.N0 = ch.normals(s.V0, s.F); br, fi = muscle(s.V0, s.N0); n = ch.normals(p["V"], s.F); p["V"] = s.V = p["V"] + n * (br + .8 * fi)[:, None]; s.tree = cKDTree(s.V); s.pJ, s.pW = p["J"], p["W"]
     def skinw(s, P):
         """a strap moves as the skin under it: the blend of the four nearest skin points"""
         d, i = s.tree.query(P, k=4); a = 1 / (d + 1e-4); a /= a.sum(1, keepdims=True); full = np.zeros((len(P), len(s.jn))); r = np.arange(len(P))

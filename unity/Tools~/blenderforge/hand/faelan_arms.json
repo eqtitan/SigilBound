@@ -1,0 +1,87 @@
+{
+ "hero": "faelan",
+ "margin": 1.5,
+ "arms": {
+  "r": {
+   "bone": "hand_r"
+  }
+ },
+ "measure": [
+  "Sword_Idle",
+  "Idle_Loop",
+  "Idle_Talking_Loop",
+  "Walk_Loop",
+  "Jog_Fwd_Loop",
+  "Spear_Thrust",
+  "Punch_Cross",
+  "Punch_Enter",
+  "Spell_Simple_Shoot",
+  "Spell_Simple_Enter",
+  "Hit_Chest",
+  "Hit_Head",
+  "Hit_Kneel",
+  "Death01",
+  "Defeat_Slump",
+  "Interact",
+  "Dance_Loop",
+  "Crouch_Idle_Loop",
+  "Ult_Blessing"
+ ],
+ "clips": {
+  "Sword_Idle": "Ready",
+  "Walk_Loop": "Walk",
+  "Jog_Fwd_Loop": "Run",
+  "Spear_Thrust": "Strike",
+  "Spell_Simple_Shoot": "Cast",
+  "Spell_Simple_Enter": "Support",
+  "Hit_Chest": "Hit",
+  "Hit_Kneel": "BigHit",
+  "Hit_Head": "HitHead",
+  "Death01": "Death",
+  "Interact": "Win",
+  "Idle_Talking_Loop": "Flourish",
+  "Punch_Enter": "Block",
+  "Crouch_Idle_Loop": "Stun",
+  "Ult_Blessing": "Ult"
+ },
+ "floor": [
+  "Death01",
+  "Defeat_Slump"
+ ],
+ "feet": [
+  "Hit_Kneel",
+  "Defeat_Slump"
+ ],
+ "grip": {
+  "l": "Punch_Cross",
+  "r": "Walk_Loop"
+ },
+ "smooth": {
+  "Death01": 2.2,
+  "Defeat_Slump": 1.6,
+  "Punch_Enter": 1.3,
+  "Hit_Kneel": 1.3,
+  "Spear_Thrust": 2.0,
+  "Jog_Fwd_Loop": 3.0,
+  "Ult_Blessing": 1.6
+ },
+ "hold": {
+  "Punch_Enter": {
+   "r": "Idle_Loop"
+  }
+ },
+ "look": {
+  "Sword_Idle": 16,
+  "Jog_Fwd_Loop": 14,
+  "Spear_Thrust": 8,
+  "Walk_Loop": 6,
+  "Spell_Simple_Shoot": 8,
+  "Punch_Enter": 8,
+  "Crouch_Idle_Loop": 8
+ },
+ "even": true,
+ "ground": [
+  "Death01",
+  "Defeat_Slump"
+ ]
+}
