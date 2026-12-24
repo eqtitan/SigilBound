@@ -44,12 +44,19 @@ class Rig:
         lo = p.min(0) - pad; n = np.ceil((p.max(0) + pad - lo) / step).astype(int) + 1; G = np.zeros(n, bool); G[tuple(np.round((p - lo) / step).astype(int).T)] = True; G = binary_closing(G, iterations=4)
         lab, _ = label(~G); solid = lab != lab[0, 0, 0]; d = (distance_transform_edt(~solid) - distance_transform_edt(solid)) * step; return bone, lo, step, d
     def local(s, clip, u):
-        L = []; ch, dur = s.C.clips[clip]; x = u * dur
+        L = []; ch, dur = s.C.clips[clip]; x = u * dur; rise = s.ground(clip)
         for i, nm in enumerate(s.h.names):
             t1, r1, s1 = s.h.rest[i]
             if nm not in ch or nm not in s.C.rest or nm in ("root", "Armature"): L.append([t1, r1, s1]); continue
-            t0, r0, _ = s.C.rest[nm]; c = ch[nm]; q = s.C.sample(*c["rotation"], x, True) if "rotation" in c else r0; q = s.held(clip, nm, q); k = s.look(clip, nm); q = q if k is None else g.qmul(q, k); p = s.C.sample(*c["translation"], x, False) if "translation" in c else t0; D = g.qmul(r1, g.qinv(r0)); r = g.qmul(D, q); L.append([t1 + g.qmat(D) @ (p - t0), r / np.linalg.norm(r), s1])
+            t0, r0, _ = s.C.rest[nm]; c = ch[nm]; q = s.C.sample(*c["rotation"], x, True) if "rotation" in c else r0; q = s.held(clip, nm, q); k = s.look(clip, nm); q = q if k is None else g.qmul(q, k); p = s.C.sample(*c["translation"], x, False) if "translation" in c else t0; p = p + np.interp(u, np.linspace(0, 1, len(rise)), rise) * s.up() if rise is not None and nm == "pelvis" else p; D = g.qmul(r1, g.qinv(r0)); r = g.qmul(D, q); L.append([t1 + g.qmat(D) @ (p - t0), r / np.linalg.norm(r), s1])
         return L
+    def ground(s, clip):
+        """"ground": [clips]: his hips rise until neither trunk, head nor legs go under the floor, and the arms are cleared from there. A short body
+        in a fall made for a tall one lay 30 cm deep; the game lifts the trunk, but its leg rule then put the shins back where the clip had them.
+        In "feet" too: only the legs are written onto the floor (lying on his belly, where the trunk needs more), the game lifts the rest"""
+        if clip not in s.cfg.get("ground", []): return None
+        if clip not in s.memo: s.memo[clip] = None; s.memo[clip] = feet(s, clip, -.012, 61, None)
+        return s.memo[clip]
     def held(s, clip, nm, q):
         """"hold": {clip: {arm: other clip}}: that arm keeps the other clip's first pose, where the shared move takes a held blade behind the head"""
         o = s.cfg.get("hold", {}).get(clip, {}).get(nm[-1]) if nm[:-2] in ("clavicle", "upperarm", "lowerarm", "hand") else None
@@ -113,12 +120,14 @@ def solve(r, clip, fps=30, log=print):
         after = worst(T); res[a] = T; SH = shield(T); step = np.degrees(np.linalg.norm(np.diff(T, axis=0), axis=1)).max()
         log(f"[arm] {clip} {a}: deepest {100 * max(base):.1f} -> {100 * max(after):.1f} cm (frame {int(np.argmax(after))} of {n}); largest turn {np.degrees(np.linalg.norm(T, axis=1)).max():.0f} deg, largest step {step:.1f} deg a frame")
     return res
-def feet(r, clip, sole=-.018, n=121):
+def feet(r, clip, sole=-.018, n=121, bones=("foot", "ball", "calf")):
     """how far (m) her hips must rise through a shared clip so that no foot or shin goes under the floor: the shared moves were made
     for longer or shorter legs, and Ult_DashStrike put her in the ground to the shins. n even steps over the clip"""
-    h = r.h; dom = np.array(h.jnames)[h.J[np.arange(len(h.V)), h.W.argmax(1)]]; m = np.isin(dom, [f"{b}_{a}" for b in ("foot", "ball", "calf") for a in "lr"]); V = np.c_[h.V[m], np.ones(m.sum())]; need = []
+    was = r.memo.get(clip, 0); r.memo[clip] = None               # the shared move itself, without the rise of "ground"
+    h = r.h; dom = np.array(h.jnames)[h.J[np.arange(len(h.V)), h.W.argmax(1)]]; m = np.isin(dom, [f"{b}_{a}" for b in bones for a in "lr"]) if bones else np.array([d.startswith(("pelvis", "spine", "neck", "Head", "thigh", "calf", "foot", "ball")) for d in dom]); V = np.c_[h.V[m], np.ones(m.sum())]; need = []
     for u in np.linspace(0, 1, n):
         G = r.chain(r.local(clip, u)); M = np.stack([G[r.i[k]] @ I for k, I in zip(h.jnames, h.IBM)]); need.append(max(0., sole - np.einsum("nk,nkj,nj->n", h.W[m], M[h.J[m]][:, :, 1], V).min()))
+    r.memo.pop(clip) if isinstance(was, int) else r.memo.update({clip: was})
     return gaussian_filter1d(maximum_filter1d(np.array(need), 5, mode="nearest"), 1.5, mode="nearest")
 def cached(r, clip, hero):
     """solve() kept beside the hero file; the key covers her shape, the solver and her settings, so a change solves again"""
@@ -170,4 +179,4 @@ if __name__ == "__main__":
         from concurrent.futures import ProcessPoolExecutor
         H = cfg["hero"].capitalize(); todo = list(cfg["clips"].items())
         with ProcessPoolExecutor(int(os.environ.get("JOBS", 3))) as ex: R = list(ex.map(cached, [r] * len(todo), [c for c, _ in todo], [A[0]] * len(todo)))
-        write(src, A[3] if len(A) > 3 else src, {f"Sig_{H}_{n}": (c, t) for (c, n), t in zip(todo, R)}, cfg.get("grip"), r.held, lift={c: (feet(r, c), r.up()) for c in cfg.get("feet", [])}, look=r.look)
+        write(src, A[3] if len(A) > 3 else src, {f"Sig_{H}_{n}": (c, t) for (c, n), t in zip(todo, R)}, cfg.get("grip"), r.held, lift={c: (feet(r, c) if c in cfg.get("feet", []) else r.ground(c), r.up()) for c in {*cfg.get("feet", []), *cfg.get("ground", [])}}, look=r.look)

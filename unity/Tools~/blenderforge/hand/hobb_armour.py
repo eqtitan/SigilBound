@@ -82,7 +82,7 @@ def plates(s):
     def paint(t): d = np.minimum(np.minimum(t["l"], t["r"]), np.minimum(t["t"], t["b"])); x, y = (t["u"] - .5) * .064, (t["v"] - .5) * .076; ton = (np.abs(y) < .0045) * (x > -.022); return band(d, .0095, .0034, .002) + .0026 * ton, dict(leather=1, leather_d=.6, edge=np.maximum(trim(d, .0095), ton))
     add("strap_buckle", S, 3, 3, spine, paint, inside=bc - bn * .1, lips="tblr", th=.007, lip="steel", dens=1.8)
     # ================= the coat under the belt: two flaps in front, a skirt round the back, dark cloth between
-    def drape(P): y = np.clip((belt_y - .02 - P[:, 1]) / .20, 0, 1); l = sm(-.055, .055, P[:, 0]); q = .97 * y ** .55; return {"pelvis": 1 - q + 1e-6, "thigh_l": q * l, "thigh_r": q * (1 - l)}
+    def drape(P): y = np.clip((belt_y - .02 - P[:, 1]) / .20, 0, 1); l = sm(-.13, .13, P[:, 0]); q = .97 * y ** .55 * (1 - .30 * (1 - sm(.0, .13, np.abs(P[:, 0])))); return {"pelvis": 1 - q + 1e-6, "thigh_l": q * l, "thigh_r": q * (1 - l)}
     hem = X["calf_l"][1] + .045
     def S(u, v): T = th(u, 11, 180) - 3 * v * (1 - u); y = belt_y + .006 + (hem + .015 * np.cos(np.radians(T * 4)) - belt_y - .006) * v; return tors.at(T, y, hipR(T) + .003 + .003 * sm(0, .15, v) + (.060 + .022 * bump(T, 45, 45)) * v ** .9 + .007 * np.sin(np.radians(T * 8)) * v ** 1.5)
     def paint(t): H, d = cloth(t["P"]); e = np.minimum(t["b"], t["l"]); w = .016; T = th(t["u"], 11, 180); return H + band(e, w, .0024) + groove(e - w - .001, .0014, .0012) + .0014 * np.sin(np.radians(T * 8)) * sm(.1, .6, t["v"]), dict(tunic=1, tunic_d=np.clip(d * .8 + .35 + .35 * sm(.5, 0, t["v"]) - .3 * trim(e, w), 0, .95))

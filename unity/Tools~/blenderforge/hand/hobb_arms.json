@@ -94,5 +94,9 @@
   "Hit_Kneel": 10,
   "Interact": 8,
   "Punch_Enter": 14
- }
+ },
+ "ground": [
+  "Death01",
+  "Defeat_Slump"
+ ]
 }
