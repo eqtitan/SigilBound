@@ -34,6 +34,9 @@ brief says otherwise: do the work yourself, and use the three helpers in `.claud
   BLOCKED" as a block. Don't work around one; fix the cause or ask (L224).
 
 ## When you finish
+If a pull request needs the owner, add a `## Waiting on owner` heading to its description, with one line per decision and
+your pick first. Remove a line once it is answered. The owner's daily check reads that heading.
+
 Add a lesson only if something fooled a check, cost real time or will happen again (format: `docs/sigilbound/brain/README.md`).
 First search for one to update. If it is a rule everybody in that area needs, put one line in the area's rule file and
 drop a weaker line: a rule file stays under 30 lines. Report what you saw, what you guessed and what nobody checked.
