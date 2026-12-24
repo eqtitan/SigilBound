@@ -9,7 +9,7 @@ import sys, os, math, numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import hobb_armour as hb, armour_kit as k; from hobb_armour import *; from scipy.spatial import cKDTree
 BODY = dict(height=1.0, head=.93, shoulders=1.30, chest_w=1.28, chest_d=1.30, waist_w=1.22, waist_d=1.22, hips_w=1.14, hips_d=1.16, arm=1.0, arm_w=1.50, hand=1.22, leg=.97, thigh_w=1.25, calf_w=1.28, foot=1.15, neck_w=1.50, neck=.80, jaw=5, cheeks=3, brow=-5, chin=3, nose=3, nose_w=3)
 MATERIAL.clear(); MATERIAL.update(iron=((104, 97, 93), .82, .40), iron_d=((56, 50, 48), .72, .36), edge=((158, 148, 138), .88, .52), leather=((84, 54, 36), 0, .34), leather_d=((44, 29, 21), 0, .28), leather_l=((128, 88, 58), 0, .34), cloth=((58, 38, 29), 0, .16), cloth_d=((32, 22, 19), 0, .14), fur=((112, 84, 62), 0, .14), fur_d=((46, 32, 25), 0, .10), fur_l=((150, 118, 88), 0, .18),
-    horn=((142, 112, 80), 0, .36), horn_d=((70, 50, 36), 0, .28), horn_l=((178, 148, 110), 0, .40), hair=((104, 62, 40), 0, .24), hair_d=((52, 30, 21), 0, .20), hair_l=((156, 98, 62), 0, .28), lava=((255, 84, 14), 0, .4), lava_c=((255, 148, 48), 0, .4))
+    horn=((120, 101, 80), 0, .34), horn_d=((60, 47, 38), 0, .26), horn_l=((156, 134, 106), 0, .40), hair=((76, 48, 34), 0, .24), hair_d=((38, 24, 18), 0, .20), hair_l=((114, 74, 50), 0, .28), lava=((214, 52, 8), 0, .2), lava_c=((240, 98, 20), 0, .2))
 k.ORDER[:] = list(MATERIAL)
 SHEET = (1560, 1560); GLOW = .36; DARK = ("beard", "braid", "moustache", "brow", "kilt", "strip", "trousers", "boot", "belt", "fur", "pouch", "strap", "wrap", "haft"); CALM = ("beard", "braid", "moustache", "fur"); GLOWS = ("pauldron", "lame", "gaunt0", "gaunt1", "gaunt2", "ox", "hammer")
 
@@ -40,9 +40,10 @@ class Gorrum(hb.Model):
 def cracks(P, sd=0, sc=11., w=.055, cover=.10):
     """where the slag still burns: thin branching lines inside patches. 0..1"""
     x, y, z = np.moveaxis(P, -1, 0); a = fbm(x * sc + z * 5, y * sc - z * 7, 100 + sd) + .35 * fbm(x * sc * 2.7, y * sc * 2.7 + z * sc * 2, 101 + sd); m = fbm(x * sc * .45 + 3, y * sc * .45 + z * 5, 102 + sd); return np.clip(1 - np.abs(a) / w, 0, 1) * sm(cover, cover + .18, m)
-def burnt(P, base, sd, rim, d=None, **q):
+def burnt(P, base, sd, rim, d=None, melt=0., **q):
     """iron with burning cracks: height, materials"""
-    c = cracks(P, sd, **q) * (1 if d is None else sm(rim, rim + .008, d)); x, y, z = np.moveaxis(P, -1, 0); dk = np.clip(.35 + .5 * fbm(x * 22, y * 22 + z * 18, 110 + sd) + .3 * fbm(x * 70, y * 60 + z * 40, 111 + sd), 0, .85); halo = sm(0, .4, c); M = dict(iron=1, iron_d=np.maximum(dk, halo)); M.update(base); M.update(lava=sm(.35, .6, c), lava_c=sm(.75, 1, c)); return -.003 * halo + .0004 * fbm(x * 60, y * 60 + z * 50, 112 + sd), M
+    x, y, z = np.moveaxis(P, -1, 0); hole = sm(.30, .62, fbm(x * 17 + 2, y * 17 + z * 13, 113 + sd) + .55 * fbm(x * 55, y * 50 + z * 40, 114 + sd) + .42 * melt - .25) * (np.asarray(melt) > 0)      # melt: where the plate has burnt through in patches
+    c = np.maximum(cracks(P, sd, **q), hole) * (1 if d is None else sm(rim, rim + .008, d)); dk = np.clip(.35 + .5 * fbm(x * 22, y * 22 + z * 18, 110 + sd) + .3 * fbm(x * 70, y * 60 + z * 40, 111 + sd), 0, .85); halo = sm(0, .4, c); M = dict(iron=1, iron_d=np.maximum(dk, halo)); M.update(base); M.update(lava=sm(.35, .6, c), lava_c=sm(.75, 1, c) * np.clip(.45 + .9 * fbm(x * 30, y * 30 + z * 24, 115 + sd), 0, 1)); return -.003 * halo + .0004 * fbm(x * 60, y * 60 + z * 50, 112 + sd), M
 
 def plates(s):
     X = s.X; L = []; F, Up = np.array([0, 0, 1.]), np.array([0, 1., 0]); hp, w1, w2, ch, nk = [X[n][1] for n in ("pelvis", "spine_01", "spine_02", "spine_03", "neck_01")]
@@ -68,7 +69,7 @@ def plates(s):
     # ================= hips: fur roll, wide studded belt, the ox head that burns, and its ring
     G = np.linspace(0, 180, 73); hip = gaussian_filter(np.stack([tors.R(G, y) for y in np.linspace(belt_y - .05, belt_y + .04, 7)]).max(0), 3, mode="reflect"); hipR = lambda T: np.interp(np.abs((np.asarray(T) + 180) % 360 - 180), G, hip); strands = lambda t, sd, n: .0040 * np.sin((t["u"] * n + .55 * fbm(t["u"] * n * .35, t["v"] * 1.6, sd)) * 6.28) + .0016 * fbm(t["u"] * n * 1.7, t["v"] * 4, sd + 1)
     def furp(sd, n):
-        def paint(t): h = strands(t, sd, n); q = np.clip(h / .0050, -1, 1) * .75 + .5 * fbm(t["u"] * n * .5, t["v"] * 3, sd + 7); return h, dict(fur=1, fur_d=np.clip(.42 - .5 * q + .35 * bump(t["v"], 0, .15), 0, .85), fur_l=np.clip(.35 * q + .35 * sm(.5, 1, t["v"]) - .08, 0, .6))
+        def paint(t): h = strands(t, sd, n); q = np.clip(h / .0050, -1, 1) * .45 + .7 * fbm(t["u"] * n * .5, t["v"] * 3, sd + 7); return h, dict(fur=1, fur_d=np.clip(.42 - .5 * q + .35 * bump(t["v"], 0, .15), 0, .85), fur_l=np.clip(.35 * q + .35 * sm(.5, 1, t["v"]) - .08, 0, .6))
         return paint
     zig = lambda u, n, a: a * np.abs(((u * n) % 1) * 2 - 1); nf = 15; uf = np.linspace(0, 1, nf)
     def S(u, v): T = 180 * u; y = belt_y + .078 - .010 * bump(T, 0, 40) + (.020 - .062 * v) + zig(u, (nf - 1) / 2, .036) * v; return tors.at(T, y, np.maximum(tors.R(T, y), hipR(T) - .010) - .004 + .054 * np.sin(np.pi * np.clip(v * .8 + .08, 0, 1)) ** .8)
@@ -114,7 +115,7 @@ def plates(s):
     def shoulder(R, a0, a1, half, flare, neck):
         def S(u, v): la = np.radians(-half + 2 * half * u) * (1 - .10 * v); lo = np.radians(a0 + (a1 - a0) * v + 9 * (np.abs(2 * u - 1) ** 2) * (1 - v) * (1 if neck else 0)); r = R + flare * v ** 2 + neck * (1 - sm(0, .22, v)) * (1 - .55 * np.abs(2 * u - 1) ** 2); return c0 + r[..., None] * (np.cos(la)[..., None] * (np.cos(lo)[..., None] * ax + np.sin(lo)[..., None] * sd) + np.sin(la)[..., None] * F * 1.02)
         return S
-    def paint(t): d = box(t); w = .015; H, M = burnt(t["P"], dict(edge=trim(d, w)), 2, w, d, sc=12., cover=-.45, w=.085); rv = studs(t["l"], t["b"] - .0075, .050, .0045, .0025); return H + band(d, w, .004, .003) + groove(d - w - .002, .002, .0018) + rv, M
+    def paint(t): d = box(t); w = .015; H, M = burnt(t["P"], dict(edge=trim(d, w)), 2, w, d, melt=sm(.35, .95, t["v"]) * sm(.95, .55, t["u"]), sc=12., cover=-.45, w=.07); rv = studs(t["l"], t["b"] - .0075, .050, .0045, .0025); return H + band(d, w, .004, .003) + groove(d - w - .002, .002, .0018) + rv, M
     add("pauldron", shoulder(.204, -66, 40, 74, .016, .036), [0, .05, .12, .21, .31, .41, .5, .59, .69, .79, .88, .95, 1], [0, .07, .16, .28, .42, .56, .70, .82, .92, 1], {"clavicle_l": .62, "upperarm_l": .38}, paint, inside=c0, lips="tblr", th=.012, lip="edge", lining="leather_d")
     add("lame", shoulder(.194, 18, 72, 66, .018, 0), [0, .08, .22, .36, .5, .64, .78, .92, 1], [0, .35, .7, 1], {"clavicle_l": .45, "upperarm_l": .55}, paint, inside=c0, lips="blr", th=.010, lip="edge", lining="leather_d")
     c, S0 = on_strap(sb, .17, .040, .040, .012)
@@ -130,7 +131,7 @@ def plates(s):
     af = limb("l")
     for i, (a, b, o) in enumerate(((.10, .44, .034), (.38, .70, .026), (.65, .97, .019))):
         def S(u, v, a=a, b=b, o=o): T = 20 + (u - .5) * 190; x = E + La * (a + (b - a) * v); return af.at(T, x, np.maximum(af.R(T, x), .042) + o + .012 * (1 - v) + .010 * bump(T, 20, 16) + .012 * bump(v, 0, .25))
-        def paint(t, i=i): d = box(t); H, M = burnt(t["P"], dict(edge=trim(d, .009)), 5 + i, .009, d, sc=16., cover=-.12, w=.085); return H + band(d, .009, .003) + studs(t["l"], t["t"] - .018, .045, .004, .002), M
+        def paint(t, i=i): d = box(t); H, M = burnt(t["P"], dict(edge=trim(d, .009)), 5 + i, .009, d, melt=.30, sc=16., cover=-.12, w=.085); return H + band(d, .009, .003) + studs(t["l"], t["t"] - .018, .045, .004, .002), M
         add(f"gaunt{i}", S, [0, .16, .35, .5, .65, .84, 1], [0, .5, 1], "lowerarm_l", paint, inside=mz(j), lips="tblr", th=.009, lip="edge", lining="leather_d")
     # ================= legs: dark trousers, boots with a fur cuff and an iron shin
     kn, an, t0 = X["calf_l"], X["foot_l"], X["thigh_l"]; Lt = t0[1] - kn[1]; Lc = kn[1] - an[1]; fl = s.V[:, 1].min(); lx = lambda P: np.stack([np.full(P.shape[:-1], kn[0]), P[..., 1], np.full(P.shape[:-1], kn[2])], -1)
@@ -174,15 +175,15 @@ def head(s, add, lw):
     def S(u, v): T = 100 + 80 * u; return ring(T, by + 0 * T, .005 + .026 * v ** 1.4) + np.stack([0 * T, -.010 - .092 * v, 0 * T], -1)
     add("neck_guard", S, 7, [0, .5, 1], "Head", lambda t: (band(t["b"], .0085, .0028) + groove(np.abs(t["t"] - .046), .002, .0018), dict(iron=1, iron_d=wear(t, 32, 33) * (1 - trim(t["b"], .008)), edge=trim(t["b"], .008))), inside=mid, lips="b", th=.008, lip="edge", lining="leather_d", mid=True)
     # ================= ram's horns: a tapering tube on one and a half turns, ringed; the inner turn comes forward
-    q = np.linspace(0, 1, 200); phi = np.radians(158 - 505 * q ** .92); rho = smooth_curve([0, .25, .5, .75, 1], [.104, .108, .088, .062, .072])(q); hc = np.array([ry0 + .080, by + .026, cz + .020]); hC = hc + np.stack([rho * np.cos(phi) * 1.0 + .040 * sm(.82, 1, q), rho * np.sin(phi) - .045 * q, -.030 + .110 * q], -1); hT = np.gradient(hC, axis=0); hT /= np.linalg.norm(hT, axis=1, keepdims=True); hN = F - hT * (hT @ F)[:, None]; hN /= np.linalg.norm(hN, axis=1, keepdims=True); hB = np.cross(hT, hN); hr = np.interp(q, [0, .10, .35, .60, .85, 1], [.046, .049, .043, .031, .015, .002]); at_ = lambda A, v: np.stack([np.interp(v, q, A[:, i]) for i in range(3)], -1); rgs = 34
+    q = np.linspace(0, 1, 200); phi = np.radians(158 - 505 * q ** .92); rho = smooth_curve([0, .25, .5, .75, 1], [.104, .108, .088, .062, .072])(q); hc = np.array([ry0 + .080, by + .026, cz + .020]); hC = hc + np.stack([rho * np.cos(phi) * 1.0 + .040 * sm(.82, 1, q), rho * np.sin(phi) - .045 * q, -.030 + .110 * q], -1); hT = np.gradient(hC, axis=0); hT /= np.linalg.norm(hT, axis=1, keepdims=True); hN = F - hT * (hT @ F)[:, None]; hN /= np.linalg.norm(hN, axis=1, keepdims=True); hB = np.cross(hT, hN); hr = np.interp(q, [0, .10, .35, .60, .85, 1], [.058, .060, .050, .034, .016, .002]); at_ = lambda A, v: np.stack([np.interp(v, q, A[:, i]) for i in range(3)], -1); rgs = 34
     def S(u, v): a = 2 * np.pi * u; r = np.interp(v, q, hr); return at_(hC, v) + (np.cos(a) * r)[..., None] * at_(hN, v) + (np.sin(a) * r)[..., None] * at_(hB, v)
     s.horn = (hC, q)
-    def paint(t): r = np.cos(2 * np.pi * (t["v"] ** .8 * rgs + .12 * fbm(t["u"] * 6, t["v"] * 20, 34))) * sm(.97, .75, t["v"]); st = fbm(t["u"] * 30, t["v"] * 60, 35); return .0014 * r + .0009 * st, dict(horn=1, horn_d=np.clip(.22 + .30 * np.clip(-r - .35, 0, 1) + .25 * st + .28 * fbm(t["u"] * 4, t["v"] * 9, 37) + .55 * sm(.16, 0, t["v"]) + .5 * sm(.78, 1, t["v"]), 0, .92), horn_l=np.clip(.18 * r + .2 * st + .12, 0, .5))
+    def paint(t): r = np.cos(2 * np.pi * (t["v"] ** .8 * rgs + .12 * fbm(t["u"] * 6, t["v"] * 20, 34))) * sm(.97, .75, t["v"]); st = fbm(t["u"] * 30, t["v"] * 60, 35); return .0018 * r + .0012 * st, dict(horn=1, horn_d=np.clip(.24 + .20 * np.clip(-r - .35, 0, 1) + .30 * st + .40 * fbm(t["u"] * 4, t["v"] * 9, 37) + .55 * sm(.16, 0, t["v"]) + .5 * sm(.78, 1, t["v"]), 0, .92), horn_l=np.clip(.18 * r + .2 * st + .12, 0, .5))
     add("horn", S, 10, np.linspace(0, 1, 31), "Head", paint, inside=lambda P: hC[cKDTree(hC).query(P.reshape(-1, 3))[1]].reshape(P.shape), mirror=True)
     # ================= beard: from the chin down, long, with beaded braids
-    bt_ = ny - .066; end = X["neck_01"][1] - .150; strand = lambda t, sd, n: .0022 * np.sin((t["u"] * n * .8 + 1.1 * fbm(t["u"] * 5, t["v"] * 2.5, sd)) * 6.28) + .0011 * np.sin((t["u"] * n * 2.3 + .8 * fbm(t["u"] * 8, t["v"] * 3, sd + 1)) * 6.28) + .0008 * fbm(t["u"] * n * 3, t["v"] * 4, sd + 2)
+    bt_ = ny - .066; end = X["neck_01"][1] - .118; strand = lambda t, sd, n: .0022 * np.sin((t["u"] * n * .8 + 1.1 * fbm(t["u"] * 5, t["v"] * 2.5, sd)) * 6.28) + .0011 * np.sin((t["u"] * n * 2.3 + .8 * fbm(t["u"] * 8, t["v"] * 3, sd + 1)) * 6.28) + .0008 * fbm(t["u"] * n * 3, t["v"] * 4, sd + 2)
     def hairp(sd, n):
-        def paint(t): h = strand(t, sd, n); q_ = np.clip(h / .0030, -1, 1); return h, dict(hair=1, hair_d=np.clip(.25 - .36 * q_ + .30 * sm(.60, 1, t["v"]), 0, .85), hair_l=np.clip(.45 * q_ + .16, 0, .6))
+        def paint(t): h = strand(t, sd, n); q_ = np.clip(h / .0030, -1, 1); return h, dict(hair=1, hair_d=np.clip(.28 - .28 * q_ + .30 * sm(.60, 1, t["v"]), 0, .85), hair_l=np.clip(.30 * q_ + .12, 0, .5))
         return paint
     hold = lambda P: (lambda q_: {"Head": 1 - .5 * q_, "spine_03": .5 * q_})(sm(ny - .10, end, P[:, 1])); tors = s.tors; cy = lambda y: np.minimum(y, X["neck_01"][1] - .02)
     def S(u, v):
@@ -193,7 +194,7 @@ def head(s, add, lw):
         def S(u, v, a0=a0, v0=v0, ln=ln, w=w):
             p0 = core(np.full_like(v, (a0 + 1) / 2), np.full_like(v, v0)); y = p0[..., 1] - ln * v - .0 ; r = w * np.interp(v, [0, .1, .85, 1], [.7, 1, .7, .1]) * (1 + .16 * np.abs(np.sin(v * 5 * np.pi))); a = 2 * np.pi * u; T = np.degrees(np.arctan2(p0[..., 0], p0[..., 2])); lie = tors.R(T, cy(y)) * np.cos(np.radians(T)) - .005 + .020; z = np.maximum(p0[..., 2] + .004, np.where(y < X["neck_01"][1] + .02, lie, -9)); return np.stack([p0[..., 0] * (1 + .25 * v) + np.sin(a) * r, y, z + np.cos(a) * r], -1)
         c0 = lambda P, S=S: (lambda v_: (S(np.zeros_like(v_), v_) + S(np.full_like(v_, .5), v_)) / 2)(np.broadcast_to(np.linspace(0, 1, 97)[:, None], P.shape[:-1]))
-        def paint(t): h = np.sin((t["u"] * 3 + t["v"] * 5) * 6.28) * np.sin((t["u"] * 3 - t["v"] * 5) * 6.28); bd = bump(t["v"], .80, .05); return .0022 * h * (1 - bd) + .003 * bd, dict(hair=1, hair_d=np.clip(.35 - .5 * h, 0, .9), hair_l=np.clip(.35 * h, 0, .5), iron_d=bd > .35, edge=(bd > .35) * .45)
+        def paint(t): h = np.cos((t["v"] * 9 + .8 * np.abs(((t["u"] * 2) % 1) * 2 - 1)) * 6.28); bd = bump(t["v"], .80, .05); return .0026 * h * (1 - bd) + .003 * bd, dict(hair=1, hair_d=np.clip(.30 - .35 * h, 0, .8), hair_l=np.clip(.35 * h, 0, .5), iron_d=bd > .35, edge=(bd > .35) * .45)
         add(f"braid{i}", S, 7, [0, .18, .36, .54, .72, .78, .86, 1], hold, paint, inside=c0, dens=1.3)
     fz = nose[2] + .004
     def S(u, v): x = .002 + .052 * v; w = np.interp(v, [0, .25, .6, .9, 1], [.007, .011, .010, .006, .002]); b = 1 - 2 * u; return np.stack([x, ny - .024 + .004 * np.sin(np.pi * np.clip(v * 1.4, 0, 1)) - .046 * v ** 1.6 + b * w, fz - .004 - .034 * v ** 1.8 + .009 * (1 - b * b) * np.interp(v, [0, .3, 1], [.8, 1, .3])], -1)
@@ -235,7 +236,7 @@ def paint_skin(s, size=2048):
     mix((152, 98, 72), .45 * sm(.2, .9, ny)); mix((84, 48, 36), .40 * sm(-.2, -.9, ny)); mix((64, 33, 25), np.clip(cav / .0016, 0, .60)); mix((74, 40, 30), np.clip(cav2 / .0030, 0, .55)); mix((162, 106, 78), np.clip(-cav2 / .0050, 0, .45)); mix((142, 74, 54), .30 * np.clip(fbm(P0[:, 0] * 16, P0[:, 1] * 16 + P0[:, 2] * 12, 50) * 1.6, 0, 1)); mix((52, 35, 30), .45 * np.clip(fbm(P0[:, 0] * 22 + 7, P0[:, 1] * 18 + P0[:, 2] * 14, 52) * 2 - .5, 0, 1))
     nip = np.exp(-(((np.abs(P0[:, 0]) - .098) / .011) ** 2 + ((P0[:, 1] - 1.335) / .009) ** 2) ** 2) * (N0[:, 2] > .3); mix((84, 43, 34), .75 * nip)
     e = lambda cx, cy, rx, ry: hd * np.exp(-(((ax - cx) / rx) ** 2 + ((y - cy) / ry) ** 2)) * (z > cz); mix((140, 66, 48), .6 * e(0, nose[1] + .004, .020, .016)); mix((64, 32, 25), .85 * e(ex, ey + .004, .027, .017)); mix((70, 34, 25), .6 * e(ex + .004, ey - .018, .020, .004)); mix((78, 38, 28), .7 * e(0, ey + .016, .005, .012)); mix((50, 24, 18), .8 * e(.012, nose[1] - .012, .006, .004)); mix((158, 102, 76), .5 * e(0, nose[1] + .024, .005, .014)); mix((112, 56, 44), .8 * e(0, nose[1] - .040, .024, .006)); mix((58, 26, 20), .8 * e(0, nose[1] - .040, .024, .0018)); mix((92, 50, 36), .5 * e(.030, nose[1] - .010, .006, .018)); mix((80, 46, 34), .5 * hd * sm(ey + .02, ey + .04, y)); mix((84, 50, 36), .55 * sm(.075, .05, ax) * (z > cz) * bump(y, nose[1] - .075, .025))
-    C *= (1 + .05 * fbm(x * 220, y * 220 + z * 200, 51))[:, None]; img = np.zeros((size, size, 3)); img[m] = C; return ch.spread(img, m, 8)
+    C[:] = (C * .84 + C.mean(1, keepdims=True) * .16) * .95; C *= (1 + .05 * fbm(x * 220, y * 220 + z * 200, 51))[:, None]; img = np.zeros((size, size, 3)); img[m] = C; return ch.spread(img, m, 8)
 def paint_eyes(s, size=256):
     img = hb.paint_eyes(s, size); q = img.sum(-1); w = np.clip((img[..., 0] - img[..., 2] * 1.6) / 40, 0, 1)[..., None]; img = img * np.array([.92, .80, .72]); return img * (1 - w) + np.array([255., 128, 30]) * w      # coal-orange eyes
 def cardpose(s, C):
