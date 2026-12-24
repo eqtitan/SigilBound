@@ -52,8 +52,10 @@ namespace Sigilbound.Client
             for (int i = 0; i < keep.Count; i++) keep[i] = trunk[keep[i]];
             void Take(List<int> from, out int[] bone, out Vector3[] at)
             {
-                int n = Mathf.Min(BodyFloor.Samples, from.Count); bone = new int[n]; at = new Vector3[n];
-                for (int i = 0; i < n; i++) { int v = from[(int)((long)i * from.Count / n)]; bone[i] = top[v]; at[i] = bind[top[v]].MultiplyPoint3x4(verts[v]); }
+                int n = Mathf.Min(BodyFloor.Samples, from.Count); bone = new int[n]; at = new Vector3[n]; var pick = new List<int>(n);
+                for (int i = 0; i < n; i++) pick.Add(from[(int)((long)i * from.Count / n)]);
+                pick.Sort((x, y) => top[x] != top[y] ? top[x].CompareTo(top[y]) : x.CompareTo(y));   // bone by bone: Low needs one matrix per bone
+                for (int i = 0; i < n; i++) { int v = pick[i]; bone[i] = top[v]; at[i] = bind[top[v]].MultiplyPoint3x4(verts[v]); }
             }
             var p = new Points(); Take(keep, out p.Trunk, out p.TrunkAt); Take(head, out p.Head, out p.HeadAt);
             return p;
@@ -62,7 +64,12 @@ namespace Sigilbound.Client
         float Low(int[] bone, Vector3[] at, float share)
         {
             if (bone.Length == 0) return 0f;
-            for (int i = 0; i < bone.Length; i++) _y[i] = _space.InverseTransformPoint(_bones[bone[i]].TransformPoint(at[i])).y;
+            var toSpace = _space.worldToLocalMatrix; var m = toSpace; int last = -1;
+            for (int i = 0; i < bone.Length; i++)
+            {
+                if (bone[i] != last) { last = bone[i]; m = toSpace * _bones[last].localToWorldMatrix; }
+                var p = at[i]; _y[i] = m.m10 * p.x + m.m11 * p.y + m.m12 * p.z + m.m13;
+            }
             return BodyFloor.Low(_y, bone.Length, share);
         }
 
@@ -72,8 +79,8 @@ namespace Sigilbound.Client
         {
             float up = (_space.InverseTransformPoint(_neck.position) - _space.InverseTransformPoint(_pelvis.position)).normalized.y, tip = BodyFloor.Tipping(up), lying = BodyFloor.Lying(up);
             if (tip <= 0f) return colliders;
-            float trunk = Low(_p.Trunk, _p.TrunkAt, BodyFloor.TrunkShare), lift = BodyFloor.Lift(trunk, Low(_p.Head, _p.HeadAt, BodyFloor.HeadShare));
-            if (lift <= 0f && settle > 0f) return Mathf.Lerp(colliders, -BodyFloor.Down(trunk, settle), lying);
+            float trunk = Low(_p.Trunk, _p.TrunkAt, BodyFloor.TrunkShare), head = Low(_p.Head, _p.HeadAt, BodyFloor.HeadShare), lift = BodyFloor.Lift(trunk, head);
+            if (lift <= 0f && settle > 0f) return Mathf.Lerp(colliders, -BodyFloor.Down(trunk, head, settle), lying);
             return Mathf.Max(lift * tip, colliders * (1f - lying));
         }
     }

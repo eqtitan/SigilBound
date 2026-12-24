@@ -12,9 +12,9 @@ namespace Sigilbound.Core
     {
         // Left to the collider clamp. titan: no hero, falls in clips of its own. odo, obrecht: their clamp has a pad and their weapons turns
         // that were set against it (FallPose). mabon, merrit: they rest on the big item on their back (RigProfiles.LegacyBackGear).
-        // bastian, clemence, dorian, hobb: their own falls were made and approved with the clamp. benedict, crusk, holt: bulky, much of them far
-        // off the spine; measured by the trunk they lay deeper than with the clamp.
-        public static readonly HashSet<string> Off = new HashSet<string> { "titan", "odo", "obrecht", "mabon", "merrit", "bastian", "benedict", "clemence", "crusk", "dorian", "hobb", "holt" };
+        // bastian, clemence, dorian, hobb: their own falls were made and approved with the clamp. benedict: bulky, much of
+        // him far off the spine; measured by the trunk he lay deeper than with the clamp.
+        public static readonly HashSet<string> Off = new HashSet<string> { "titan", "odo", "obrecht", "mabon", "merrit", "bastian", "benedict", "clemence", "dorian", "hobb" };
         public static bool On(string heroId) => heroId != null && !Off.Contains(heroId);
 
         // What counts as the trunk: vertices of the pelvis and spine between a little below the pelvis and the neck, no farther from that
@@ -36,9 +36,9 @@ namespace Sigilbound.Core
         public const float HeadMore = 0.12f;
         public static float Lift(float trunk, float head) { float t = Math.Max(0f, -trunk - TrunkDepth); return Math.Min(2f, Math.Max(t, Math.Min(t + HeadMore, -head - HeadDepth))); }
 
-        // The other way: heroes the defeat slump leaves this far over the floor (metres) come down until the trunk touches it.
+        // The other way: heroes the defeat slump leaves this far over the floor (metres) come down until the trunk or the head touches it.
         public static readonly Dictionary<string, float> Settle = new Dictionary<string, float> { ["aurex"] = 0.25f, ["perpetua"] = 0.2f, ["saskia"] = 0.2f, ["tansy"] = 0.2f };
-        public static float Down(float trunk, float most) => Math.Max(0f, Math.Min(most, trunk + TrunkDepth));
+        public static float Down(float trunk, float head, float most) => Math.Max(0f, Math.Min(most, Math.Min(trunk + TrunkDepth, head + HeadDepth)));
 
         // Which of the points are the trunk: along = share of the way from pelvis to neck, off = distance from that line.
         public static List<int> Trunk(IReadOnlyList<float> along, IReadOnlyList<float> off)

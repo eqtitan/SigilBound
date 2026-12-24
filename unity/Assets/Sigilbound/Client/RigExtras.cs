@@ -80,16 +80,17 @@ namespace Sigilbound.Client
 
         // How much of the pose comes from the shared clips that lay a hero down. In those the hips travel as the clip has them: turned by the
         // hero's own hip tilt, part of "down" became "sideways" and the hero lay in the air (BodyFloor.LayingClip, L534).
+        // The states are looked up once per set of clips: reading a state's name allocates, and this runs every frame.
+        readonly List<AnimationState> _laying = new List<AnimationState>(); int _clips = -1;
         float Laying()
         {
             if (_anim == null) return 0f;
-            float down = 0, all = 0;
-            foreach (AnimationState s in _anim)
-            {
-                if (!s.enabled || s.weight <= 0) continue;
-                all += s.weight; if (Core.BodyFloor.LayingClip(DigitigradeLegs.BaseName(s.name))) down += s.weight;
-            }
-            return all > 0 ? down / all : 0f;
+            int n = _anim.GetClipCount();
+            if (n != _clips) { _clips = n; _laying.Clear(); foreach (AnimationState s in _anim) if (Core.BodyFloor.LayingClip(DigitigradeLegs.BaseName(s.name))) _laying.Add(s); }
+            float down = 0f; foreach (var s in _laying) if (s != null && s.enabled) down += s.weight;
+            if (down <= 0f) return 0f;
+            float all = 0f; foreach (AnimationState s in _anim) if (s.enabled) all += s.weight;
+            return Mathf.Clamp01(down / all);
         }
 
         // An attack is playing: the strike envelope rises while one is active (from the clip names).

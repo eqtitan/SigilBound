@@ -46,9 +46,9 @@ const fall = (up, none, full) => { const t = Math.max(0, Math.min(1, (none - Mat
 export function bodyLift(h, id, world, colliders) {
   const p = bodyPoints(h), a = at(h, world, "pelvis"), n = at(h, world, "neck_01"); if (!p) return colliders;
   const up = (n[1] - a[1]) / D(a, n), tip = fall(up, .95, .75), lying = fall(up, .75, .4); if (tip <= 0) return colliders;
-  const pos = skinWorld(h, world), low = (l, share) => l.length ? l.map((v) => pos[v * 3 + 1]).sort((x, y) => x - y)[Math.floor(share * (l.length - 1))] : 0, trunk = low(p.trunk, B.TrunkShare);
-  const t = Math.max(0, -trunk - B.TrunkDepth), lift = Math.min(2, Math.max(t, Math.min(t + B.HeadMore, -low(p.head, B.HeadShare) - B.HeadDepth)));
-  if (lift <= 0 && settle[id]) return colliders + (-Math.max(0, Math.min(settle[id], trunk + B.TrunkDepth)) - colliders) * lying;
+  const pos = skinWorld(h, world), low = (l, share) => l.length ? l.map((v) => pos[v * 3 + 1]).sort((x, y) => x - y)[Math.floor(share * (l.length - 1))] : 0, trunk = low(p.trunk, B.TrunkShare), head = low(p.head, B.HeadShare);
+  const t = Math.max(0, -trunk - B.TrunkDepth), lift = Math.min(2, Math.max(t, Math.min(t + B.HeadMore, -head - B.HeadDepth)));
+  if (lift <= 0 && settle[id]) return colliders + (-Math.max(0, Math.min(settle[id], trunk + B.TrunkDepth, head + B.HeadDepth)) - colliders) * lying;
   return Math.max(lift * tip, colliders * (1 - lying));
 }
 // how far the game moves the body in this pose (BodyPhysics.Clamp)
