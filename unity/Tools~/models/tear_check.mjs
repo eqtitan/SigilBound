@@ -205,6 +205,9 @@ function fallTurn(h, bone, clip, u) {
   return q;
 }
 
+// how far a clip moves a bone, in the hero's own rest (Client/RigExtras.cs): turned with the bone's rest, but in the shared clips that lay a
+// hero down the hips travel as the clip has them (Core/Rig/BodyFloor.LayingClip, L534)
+const travel = (f, t, bone, clip) => { const d = [t[0] - f.T0[0], t[1] - f.T0[1], t[2] - f.T0[2]]; return bone === "pelvis" && /^(Death01|Defeat_Slump)/.test(clip) ? d : qrot(f.D, d); };
 export function poseWorld(h, name, u) {
   const R = ref(), clip = name ? R.clips[name] : null, own = name && h.digi ? h.own[name] : null;
   const t = clip ? u * clip.len : 0, world = new Array(h.j.nodes.length);
@@ -225,7 +228,7 @@ export function poseWorld(h, name, u) {
         if (src.translation) tt = sample(src.translation, oc ? u * own.len : t);
         if (src.scale) s = sample(src.scale, oc ? u * own.len : t);
         const f = h.fix[i];
-        if (f && wrote && !oc) { r = qmul(f.D, r); const d = qrot(f.D, [tt[0] - f.T0[0], tt[1] - f.T0[1], tt[2] - f.T0[2]]); tt = [f.T1[0] + d[0], f.T1[1] + d[1], f.T1[2] + d[2]]; }
+        if (f && wrote && !oc) { r = qmul(f.D, r); const d = travel(f, tt, n.name, name); tt = [f.T1[0] + d[0], f.T1[1] + d[1], f.T1[2] + d[2]]; }
       }
       const ft = fallTurn(h, n.name, name, u); if (ft) r = qmul(r, ft);
       for (const sd in h.twist) {   // same order of work as ForearmTwist.LateUpdate
@@ -288,7 +291,7 @@ function poseLocal(h, name, u) {
       if (src.translation) tt = sample(src.translation, oc ? u * own.len : t);
       if (src.scale) s = sample(src.scale, oc ? u * own.len : t);
       const f = h.fix[i];
-      if (f && wrote && !oc) { r = qmul(f.D, r); const d = qrot(f.D, [tt[0] - f.T0[0], tt[1] - f.T0[1], tt[2] - f.T0[2]]); tt = [f.T1[0] + d[0], f.T1[1] + d[1], f.T1[2] + d[2]]; }
+      if (f && wrote && !oc) { r = qmul(f.D, r); const d = travel(f, tt, n.name, name); tt = [f.T1[0] + d[0], f.T1[1] + d[1], f.T1[2] + d[2]]; }
     }
     return { t: tt, r, s: s || [1, 1, 1] };
   });

@@ -76,6 +76,7 @@ namespace Sigilbound.Core
             ["drowned_mill"] = ("drowned_mill_wheel", 2.2f, 0.62f, -0.55f, 90f),
             ["bellspire"] = ("bellspire_bell", -0.3f, 9.4f, -0.1f, 0f),
             ["lighthouse"] = ("lighthouse_lamp", 0.04f, 7.1f, -0.2f, 25f),
+            ["great_tree"] = ("great_tree_crown", 0f, 0f, 0f, 0f),   // the leaves: a kit mesh, so they are leaf cards and move in the wind
         };
         public static bool Generated(string mesh) => mesh != null && All.TryGetValue(mesh, out var b) && b.Pack == "i3d";
         static readonly Dictionary<string, List<string>> _variants = new Dictionary<string, List<string>>();
