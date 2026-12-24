@@ -553,7 +553,7 @@ namespace Sigilbound.Client
                 tr.widthCurve = AnimationCurve.Linear(0, 1, 1, 0); tr.minVertexDistance = 0.05f;
                 _trails.Add(tr);
             }
-            tr.transform.position = at; tr.Clear(); tr.time = time; tr.widthMultiplier = width; tr.colorGradient = g;
+            tr.transform.position = at; tr.Clear(); tr.time = time; tr.widthMultiplier = width; tr.colorGradient = g; tr.sharedMaterial = _add;
             tr.gameObject.SetActive(true); tr.emitting = true; FxBudget.Admit(tr, FxBudget.Kind.Path);
             return tr;
         }
@@ -1118,10 +1118,10 @@ namespace Sigilbound.Client
         }
 
         // A short glowing trail on the weapon hand for one melee strike (element colour).
-        public void WeaponTrail(Transform hand, Element el, float dur = 0.45f) { if (hand != null) StartCoroutine(TrailRoutine(hand, Of(el), dur)); }
-        IEnumerator TrailRoutine(Transform hand, Pal P, float dur)
+        public void WeaponTrail(Transform hand, Element el, float dur = 0.45f, bool ash = false) { if (hand != null) StartCoroutine(TrailRoutine(hand, ash ? ASH_FIRE : Of(el), dur, ash)); }
+        IEnumerator TrailRoutine(Transform hand, Pal P, float dur, bool soft)
         {
-            var tr = TakeTrail(hand.position, 0.18f, 0.14f, Grad(Hdr(P.Core, 1.3f), Hdr(P.Main, 0.6f)));
+            var tr = soft ? AshTrail(hand.position, 0.16f, 0.08f, P) : TakeTrail(hand.position, 0.18f, 0.14f, Grad(Hdr(P.Core, 1.3f), Hdr(P.Main, 0.6f)));
             for (float t = 0; t < dur && hand != null; t += Time.deltaTime) { tr.transform.position = hand.position; yield return null; }
             yield return ReleaseTrail(tr);
         }
