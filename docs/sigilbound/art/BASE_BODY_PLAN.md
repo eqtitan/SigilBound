@@ -262,8 +262,14 @@ Both together, as for Wystan: `i3d_refit.mjs recentre:HERO` -> `compress-hd` -> 
 |---|---|---|---|
 | neve | 6.83 -> 0.34 % | 570 / 0 of 624 | 16160 -> 3074 |
 | aurex | 7.58 -> 0.95 % | 606 / 0 of 672 | 15645 -> 5004 |
-| poppy | 0.10 -> 0.01 % | 6 / 0 of 576 | 1578 -> 341 |
+| poppy | 0.10 -> 0.02 % | 6 / 0 of 576 | 1578 -> 233 |
 
-Poppy hardly tore before, so her change is small to the eye. Her pelvis and hip joints were moved into her body too at first: the real
-build then showed her lying legs in the air and her knees in the ground (Death01, Defeat_Slump), so they stay where they were. Left as they were: chips and holes in Aurex's waist and arms
+Poppy hardly tore, so no tear number showed her real fault; the owner saw it in the film. She was generated mid-step, and the rig
+took that pose as her rest: knees bent 30 degrees, pelvis rest 77 degrees off the clip library's, right hand and forearm on the
+**pelvis** and raised about a wrong elbow. The clips play relative to the rest, so each one added the crouch again: she leaned, a leg stuck out and
+both feet left the ground. `blenderforge/i3d_straight.py SRC DST poppy` (from her old GLB), then `i3d_soft.py`, replaces her recentring:
+it takes the T-pose step back off the arm, puts joints on measured points, turns both legs straight and equally long, gives every
+bone the library's own rest rotation (0 degrees off on all, as on the hand-built heroes) and closes the hole torn in her right thigh.
+
+Left as they were: chips and holes in Aurex's waist and arms
 (source mesh). Body colliders re-measured; tear_baseline lines lowered.

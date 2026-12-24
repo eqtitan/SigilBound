@@ -107,14 +107,10 @@ export const RECENTRE = {
   // shoulder blades until both moved. Run this, compress-hd, then  python3 blenderforge/i3d_soft.py GLB GLB wystan.
   wystan: T({ pelvis: 0.02, spine_01: 0.02, spine_02: 0.02, spine_03: 0.02, neck_01: 0.02, Head: -0.01 }),
   // shipped 2026-12-24 TOGETHER with blenderforge/i3d_soft.py HERO (BASE_BODY_PLAN section 12): alone these gained nothing visible on
-  // 2026-12-04, because the sheets that tore were calves, hair and cape on the wrong bones. Poppy stands 12 cm beside x 0, so her
-  // spine and shoulders move sideways too. Her pelvis and hips stay: moved into her body they left her lying legs in the air and her knees in
-  // the ground (real build, Death01 and Defeat_Slump).
+  // 2026-12-04, because the sheets that tore were calves, hair and cape on the wrong bones. Poppy needed more than depths: her rest pose was a
+  // crouch (blenderforge/i3d_straight.py).
   neve: T({ spine_01: 0.005, spine_02: 0.02, spine_03: 0.02 }),
   aurex: T({ pelvis: -0.035, spine_01: -0.03, spine_02: -0.02, spine_03: -0.03 }),
-  poppy: T({ spine_01: { x: -0.11, z: 0.01 }, spine_02: { x: -0.12, z: 0.03 }, spine_03: { x: -0.12, z: 0.04 },
-    neck_01: { x: -0.11, z: -0.01 }, Head: { x: -0.11, z: -0.03 }, clavicle_l: { x: -0.08, z: 0.0 }, clavicle_r: { x: -0.14, z: 0.0 },
-    upperarm_l: { x: 0.04 }, upperarm_r: { x: -0.25 } }),
   // tried 2026-12-04, not shipped (no visible gain on matched sheets; numbers in BASE_BODY_PLAN section 9):
   // odo { pelvis -0.04, spine_01 0.018,
   // spine_02 0.012, spine_03 -0.096, neck_01 -0.205 }; worse: talvo { neck_01 0.021 }, corran { neck_01 0.003 }; no change: nell { spine_03 0 }.

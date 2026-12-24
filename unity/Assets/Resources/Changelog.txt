@@ -6,7 +6,8 @@
 # entries above the last one a player saw (ChangelogTests checks this against Tests~/fixtures/changelog-released.txt).
 
 ## 2026-12-24 | Neve, Poppy and Aurex move better
-fix: Neve, Poppy and Aurex now bend from the middle of their bodies.
+fix: Neve and Aurex now bend from the middle of their bodies.
+fix: Poppy stands up straight with both feet on the ground, instead of leaning with one leg in the air.
 fix: Neve's legs and hair and Aurex's cape, legs and halo no longer stretch into sheets when they run, swing or fall.
 ## 2026-12-24 | Ashmira burns brighter
 new: Ashmira's six spells have new effects: real fire, falling petals, golden seals and a tree of light.

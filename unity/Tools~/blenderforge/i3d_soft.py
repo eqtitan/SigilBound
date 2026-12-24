@@ -59,8 +59,8 @@ SOFT = {
                        (dict(y=(0.05, 0.2), z=(-0.13, -0.07)), ["spine_03"], ["spine_03"])],   # a chip that floated by his foot
                   keep=["hand", "lowerarm", "index", "middle", "ring", "pinky", "thumb"],
                   chain=["pelvis", "spine_01", "spine_02", "spine_03", "neck_01"]),
-    "poppy": dict(trunk=dict(cx=-0.12, x0=0.09, x1=0.16, y0=(0.88, 0.96), y1=(1.18, 1.25)),
-                  move=[(dict(x=(-0.5, 0.3), y=(0.62, 0.9), z=(0.17, 0.5)), ["thigh"], "pelvis")],
+    # after i3d_straight.py (her body stands on x 0 there)
+    "poppy": dict(trunk=dict(x0=0.09, x1=0.16, y0=(1.06, 1.14), y1=(1.36, 1.43)),
                   keep=["hand", "lowerarm", "index", "middle", "ring", "pinky", "thumb"],
                   chain=["pelvis", "spine_01", "spine_02", "spine_03", "neck_01"]),
 }
