@@ -46,14 +46,14 @@ def plates(s):
     tors = Field(rays, s.V, s.region("spine", "pelvis", "clavicle", "neck", "thigh"), (0, 0, -.005), Up, F, (1, 0, 0), hp - .12, nk + .02, nt=36, na=72, far=.40, sym=True, st=2.2, sa=2.4); s.tors = tors; belt_y = hp + .055
     def body(T, y):
         T = np.abs(T); t = (y - belt_y) / (nk - belt_y); belly = .030 * bump(T, 0, 62) * bump(t, .28, .30); pec = .034 * bump(T, 27, 23) * bump(t, .70, .15) - .014 * bump(T, 0, 7) * bump(t, .70, .20); return tors.R(T, y) + .016 + belly + pec + .006 * bump(T, 90, 40) * bump(t, .2, .3)
-    s.body = body; ty0 = nk + .012; ty1 = belt_y - .01
+    s.body = body; ty0 = nk + .012; ty1 = belt_y - .035
     def S(u, v): T = th(u); q = np.clip((v - .14) / .86, 0, 1); c = sm(0, .14, v); y = ty0 - .030 * bump(T, 0, 40) + (ty1 - ty0 + .030 * bump(T, 0, 40)) * q + .062 * (1 - c); return tors.at(T, y, .072 + (body(T, y) - .072) * np.clip(v / .14, 0, 1) ** .8)
     def cloth(P, a=1.):                                          # weave, soft folds and wear, by position
         x, y, z = np.moveaxis(P, -1, 0); return a * .0011 * fbm(x * 40 + z * 26, y * 13, 1) + a * .0006 * fbm(x * 90, y * 70 + z * 60, 2), np.clip(.30 + .30 * fbm(x * 14 + z * 9, y * 12, 3) + .25 * fbm(x * 45, y * 38 + z * 30, 4), 0, 1)
     def paint(t):
         T = th(t["u"]); P = t["P"]; q = (P[..., 1] - belt_y) / (nk - belt_y); H, d = cloth(P); fold = sum(.0030 * np.exp(-((q - c - .0011 * (T - 60) * sl) / .020) ** 2) * bump(T, m, 26) for c, sl, m in ((.16, .5, 60), (.27, .9, 95), (.40, 1.1, 70), (.09, .2, 30), (.50, 1.3, 110)))
         under = .85 * bump(T, 27, 26) * bump(q, .55 - .0008 * np.abs(T - 30), .040) + .8 * bump(T, 0, 3.) * sm(.45, .62, q) + .35 * bump(T, 0, 4) * bump(q, .3, .16); return H + fold - .002 * under, dict(tunic=1, tunic_d=np.clip(d * .7 + under + .5 * sm(.10, .0, q), 0, .95))
-    spine = lambda P: (lambda y: {"spine_03": sm(w2 + .01, ch + .02, y), "spine_02": sm(w1 + .01, w2 + .01, y) * (1 - sm(w2 + .01, ch + .02, y)), "spine_01": sm(hp, w1, y) * (1 - sm(w1 + .01, w2 + .01, y)), "pelvis": 1 - sm(hp, w1, y) + 1e-6})(P[:, 1])
+    spine = lambda P: (lambda y: {"spine_03": sm(w2 + .01, ch + .02, y), "spine_02": sm(w1 + .01, w2 + .01, y) * (1 - sm(w2 + .01, ch + .02, y)), "spine_01": sm(belt_y + .015, belt_y + .09, y) * (1 - sm(w1 + .01, w2 + .01, y)), "pelvis": 1 - sm(belt_y + .015, belt_y + .09, y) + 1e-6})(P[:, 1])
     add("shirt", S, np.array([0, 5, 11, 20, 30, 41, 54, 70, 88, 108, 128, 146, 164, 180]) / 180, [0, .05, .10, .16, .24, .32, .40, .48, .57, .68, .82, 1], spine, paint, inside=yax, mid=True)
     # ================= belt, buckle, pouch and the strap across his chest
     G = np.linspace(0, 180, 73); hip = gaussian_filter(np.stack([body(G, y) for y in np.linspace(belt_y - .03, belt_y + .03, 5)]).max(0), 3, mode="reflect"); hipR = lambda T: np.interp(np.abs(T), G, hip); leath = lambda P: .0004 * fbm(P[..., 0] * 160, P[..., 1] * 160 + P[..., 2] * 130, 5)
@@ -84,7 +84,7 @@ def plates(s):
     # ================= the coat under the belt: two flaps in front, a skirt round the back, dark cloth between
     def drape(P): y = np.clip((belt_y - .02 - P[:, 1]) / .20, 0, 1); l = sm(-.055, .055, P[:, 0]); q = .97 * y ** .55; return {"pelvis": 1 - q + 1e-6, "thigh_l": q * l, "thigh_r": q * (1 - l)}
     hem = X["calf_l"][1] + .045
-    def S(u, v): T = th(u, 11, 180) - 3 * v * (1 - u); y = belt_y - .012 + (hem + .015 * np.cos(np.radians(T * 4)) - belt_y + .012) * v; return tors.at(T, y, hipR(T) + .006 + (.060 + .022 * bump(T, 45, 45)) * v ** .9 + .007 * np.sin(np.radians(T * 8)) * v ** 1.5)
+    def S(u, v): T = th(u, 11, 180) - 3 * v * (1 - u); y = belt_y + .006 + (hem + .015 * np.cos(np.radians(T * 4)) - belt_y - .006) * v; return tors.at(T, y, hipR(T) + .003 + .003 * sm(0, .15, v) + (.060 + .022 * bump(T, 45, 45)) * v ** .9 + .007 * np.sin(np.radians(T * 8)) * v ** 1.5)
     def paint(t): H, d = cloth(t["P"]); e = np.minimum(t["b"], t["l"]); w = .016; T = th(t["u"], 11, 180); return H + band(e, w, .0024) + groove(e - w - .001, .0014, .0012) + .0014 * np.sin(np.radians(T * 8)) * sm(.1, .6, t["v"]), dict(tunic=1, tunic_d=np.clip(d * .8 + .35 + .35 * sm(.5, 0, t["v"]) - .3 * trim(e, w), 0, .95))
     add("skirt", S, [0, .06, .16, .27, .39, .52, .65, .77, .89, 1], [0, .28, .55, .8, 1], drape, paint, inside=yax, lips="bl", th=.008, lip="tunic_d", lining="cloth", mid=True)
     def S(u, v): T = th(u, 0, 26); y = belt_y - .02 + (hem + .03 - belt_y) * v; return tors.at(T, y, hipR(T) - .014 + .050 * v ** 1.1)
