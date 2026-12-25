@@ -5,6 +5,9 @@
 # A merged branch's entry goes ON TOP with the merge date, never at the date it was written: the game only shows
 # entries above the last one a player saw (ChangelogTests checks this against Tests~/fixtures/changelog-released.txt).
 
+## 2026-12-25 | A new hero: Edda Ashoath
+new: Edda Ashoath, the Ash-Oath Warden, joins the summon pool: a Legendary light healer in battle-worn plate, with a scar, a long braid and a heavy flanged mace.
+new: Her Iron Vow can weaken an enemy's attack, her Ash Oath heals and hardens your whole team, and her Pyre of Vows burns every enemy, can break their armor or stun them, and heals your team at the same time.
 ## 2026-12-25 | Ashmira Emberseed, sculpted anew
 new: Ashmira is sculpted anew: a finer face, a stitched leather suit with real folds, worn ram's horns, flame clasps, and a hand that truly holds her pomegranate and her seed-blade.
 new: Her hair is made of thousands of strands, and it sways when she moves.

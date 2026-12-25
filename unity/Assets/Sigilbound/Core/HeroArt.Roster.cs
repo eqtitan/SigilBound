@@ -245,6 +245,8 @@ namespace Sigilbound.Core
             FaceTable["azura"] = new FaceSpec { Brow = 8d, Mouth = "flat", Iris = "#7ad0ff" };
             BodyTable["pyrrhus"] = new BodySpec { Parts = new Dictionary<string, string>(), Hide = new[] { "crown" }, H = 1.12d };
             FaceTable["pyrrhus"] = new FaceSpec { Brow = 8d, Mouth = "flat", Iris = "#ff8a20" };
+            BodyTable["edda"] = new BodySpec { Parts = new Dictionary<string, string>(), Hide = new[] { "crown" }, H = 1.05d };
+            FaceTable["edda"] = new FaceSpec { Brow = 8d, Mouth = "flat", Iris = "#8fa3a8" };
             BodyTable["kaelith"] = new BodySpec { Parts = new Dictionary<string, string>(), Hide = new[] { "hood" }, H = 1.08d };
             FaceTable["kaelith"] = new FaceSpec { Brow = 8d, Mouth = "flat", Iris = "#c070ff" };
             BodyTable["aurex"] = new BodySpec { Parts = new Dictionary<string, string>(), Hide = new string[0], Shave = true, H = 1.08d };

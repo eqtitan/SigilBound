@@ -74,6 +74,8 @@
 # stormbearer (rebuilt from his portrait card, hero-solids 2026-12-11; owner GO 2026-12-13, stormbearer-ship): a rebuilt model gets a
 # new line the day it is installed, never the old model's.
 # dorian: first real-build measure 2026-12-18 (claude/chain-heroes-clips run 50405387318): his own clips with the coat springs; worst Sig_Dorian_Death-2 (343) and Run-4 (296), frames looked at front and back: the coat reads whole, nothing torn. Offline it was 141.
+# edda 2026-12-25: a new hero (blenderforge/build_edda.sh), offline. area is her coat under the armpit in Sig_Edda_Strike-2, arm swung back: looked at from six sides,
+# nothing tears. holes: separate open plates whose hidden undersides are cut away, as Clemence's. float: strap ends on the boots.
 # faelan (rebuilt by hand 2026-12-24, claude/project-thread-hh37x5): a rebuilt model's own line, the larger of the game's and the offline numbers. holes is
 # higher than the old model's because each of his feathers is a thin two-sided leaf with open edges; 180 frames looked at front and back, nothing torn.
 # neve, poppy, aurex: joints recentred and weights repaired 2026-12-24 (claude/project-thread-qdwtwt, L478); the larger of the game's
@@ -138,6 +140,7 @@ dorian area=343 loose=0 still=0 sunk=81 float=0 holes=2269
 drift area=364 loose=0 still=56 sunk=17 float=0 holes=2123
 dulcie area=1794 loose=0 still=0 sunk=17 float=0 holes=3166
 dunstan area=551 loose=0 still=51 sunk=13 float=16 holes=5606
+edda area=818 loose=0 still=0 sunk=31 float=16 holes=9195
 edric area=834 loose=0 still=51 sunk=11 float=0 holes=6436
 elowen area=89 loose=0 still=232 sunk=19 float=0 holes=11477
 ember area=81 loose=0 still=20 sunk=17 float=220 holes=5731

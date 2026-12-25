@@ -83,6 +83,7 @@ namespace Sigilbound.Core
             ["nyssa"] = "Ult_TwinFlurry",
             ["gloam"] = "Ult_GroundPound",
             ["vessa"] = "Ult_LeapSlam",
+            ["edda"] = "Sig_Edda_Ult",
         };
         // Normalized impact (or release) time in each clip: damage, numbers and effects land there.
         public static readonly Dictionary<string, double> Impact = new Dictionary<string, double>
@@ -104,6 +105,7 @@ namespace Sigilbound.Core
             ["Sig_Ashmira_Ripen"] = 0.476, ["Sig_Ashmira_Pyre"] = 0.5,
             ["Sig_Ilsabet_Starfall"] = 0.478,
             ["Sig_Clemence_Ult"] = 0.304,   // Ult_DashStrike with her shield arm turned clear: the same timing
+            ["Sig_Edda_Ult"] = 0.406,   // Ult_GroundPound with the mace turned clear of her: the same timing
             ["Sig_Bastian_Ult"] = 0.417,   // the ball lands (left fist, clip_contacts 2026-12-18)
             ["Sig_Ambrose_Ult"] = 0.385,   // a support one at its release key (20/52); the Rare chain heroes' own ultimates play as ActionSet.Ult
         };

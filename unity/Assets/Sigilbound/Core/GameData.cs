@@ -324,6 +324,9 @@ namespace Sigilbound.Core
             // --- end phase H ---
             // Creature heroes (Core/Kit/Creatures.cs; design in docs/sigilbound/concepts/creatures.json).
             new HeroDef { Id = "vessa", Name = "Vessa Silkmourne", Rarity = Rarity.Legendary, Element = Element.Shadow, Role = Role.Attack, Skills = new[] { new SkillDef { Name = "Silk Snare", Target = Target.Enemy, Mult = 1.0, Cooldown = 0, Fx = new[] { new FxDef { Type = FxType.Slow, Turns = 2, Chance = 0.4 } } }, new SkillDef { Name = "Widow's Venom", Target = Target.AllEnemies, Mult = 0.7, Cooldown = 3, Fx = new[] { new FxDef { Type = FxType.Poison, Turns = 2, Chance = 0.5 }, new FxDef { Type = FxType.Stun, Turns = 1, Chance = 0.15 } } }, new SkillDef { Name = "Silkfall Pounce", Target = Target.Enemy, Mult = 3.0, Cooldown = 4, Fx = new[] { new FxDef { Type = FxType.Poison, Turns = 2 }, new FxDef { Type = FxType.Stun, Turns = 1, Chance = 0.35 } } } } },
+            // Edda Ashoath, the Ash-Oath Warden (2026-12-25): sculpted from the owner's own 18 pictures; Light and a healer by the owner's
+            // pick (card, 2026-12-25). A battle-cleric: her last move burns the enemies and heals the team, where Seraphine's strengthens it.
+            H("edda", "Edda Ashoath", Rarity.Legendary, Element.Light, Role.Support, S("Iron Vow", E, 1.2, 0, F(FxType.AtkDown, 2, 0.4)), S("Ash Oath", AA, 0, 4, Heal(0.4), F(FxType.DefUp, 2)), S("Pyre of Vows", AE, 1.2, 4, F(FxType.DefDown, 2, 0.7), F(FxType.Stun, 1, 0.3), new FxDef { Type = FxType.Heal, Pct = 0.2, To = FxTo.Allies })),
             // The first Mythical hero (owner decisions 2026-12-02: docs/sigilbound/design/MYTHICAL.md, ASHMIRA_FORMS.md). Earned in the
             // Ember Orchard (Core/Orchard.cs), never summoned. Form 1, Orchard Warden (Support), holds the pomegranate; Ripen heals,
             // lays Revive and makes her the Ember Queen (Attack, the seed-blade) for 3 of her turns: ATK +30%, DEF -15%, +10% turn meter.

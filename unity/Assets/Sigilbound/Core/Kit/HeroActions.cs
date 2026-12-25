@@ -71,6 +71,11 @@ namespace Sigilbound.Core
             ["clemence"] = new ActionSet { Idle = "Sig_Clemence_Ready", Ready = "Sig_Clemence_Ready", Strike = new[] { "Sig_Clemence_Strike" }, Cast = "Sig_Clemence_Cast", Win = "Sig_Clemence_Win", Flourish = "Sig_Clemence_Flourish",
                 Walk = "Sig_Clemence_Walk", Run = "Sig_Clemence_Run", Hit = new[] { "Sig_Clemence_Hit" }, BigHit = new[] { "Sig_Clemence_BigHit", "Sig_Clemence_HitHead" }, Defeat = "Sig_Clemence_Defeat", Death = "Sig_Clemence_Death",
                 Support = "Sig_Clemence_Support", Ult = "Sig_Clemence_Cast", Block = "Sig_Clemence_Block" },
+            // Legendary. Edda Ashoath, the Ash-Oath Warden (sculpted from the owner's pictures, 2026-12-25): the shared moves with her right arm turned so
+            // the flanged mace stays clear of her, both hands closed, her chin up (blenderforge/hand/arm_clear.py); her ultimate is Ult_GroundPound the same way
+            ["edda"] = new ActionSet { Idle = "Sig_Edda_Ready", Ready = "Sig_Edda_Ready", Strike = new[] { "Sig_Edda_Strike" }, Cast = "Sig_Edda_Cast", Win = "Sig_Edda_Win", Flourish = "Sig_Edda_Flourish",
+                Walk = "Sig_Edda_Walk", Run = "Sig_Edda_Run", Hit = new[] { "Sig_Edda_Hit" }, BigHit = new[] { "Sig_Edda_BigHit", "Sig_Edda_HitHead" }, Defeat = "Sig_Edda_Defeat", Death = "Sig_Edda_Death",
+                Support = "Sig_Edda_Support", Ult = "Sig_Edda_Cast", Block = "Sig_Edda_Block", Stun = "Sig_Edda_Stun" },
             // Epic. Faelan Galeheart (built by hand from his card, 2026-12-24): the spear moves with his arms turned so the long haft and the hooked blade
             // stay clear of him, both hands closed, his chin up (blenderforge/hand/arm_clear.py); his ultimate is Ult_Blessing the same way (HeroUlts)
             ["faelan"] = new ActionSet { Idle = "Sig_Faelan_Ready", Ready = "Sig_Faelan_Ready", Strike = new[] { "Sig_Faelan_Strike" }, Cast = "Sig_Faelan_Cast", Win = "Sig_Faelan_Win", Flourish = "Sig_Faelan_Flourish",

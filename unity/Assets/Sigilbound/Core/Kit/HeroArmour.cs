@@ -169,6 +169,7 @@ namespace Sigilbound.Core
             ["nyssa"] = ArmourClass.Leather,
             ["gloam"] = ArmourClass.Plate,
             ["vessa"] = ArmourClass.Leather,
+            ["edda"] = ArmourClass.Plate,
         };
         // Unlisted ids (enemies built from other templates): by role, defenders wear plate.
         public static ArmourClass Of(string id, Role role) => Table.TryGetValue(id ?? "", out var k) ? k : role switch
