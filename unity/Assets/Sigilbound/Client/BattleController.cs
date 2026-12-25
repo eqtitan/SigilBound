@@ -779,6 +779,12 @@ namespace Sigilbound.Client
             bool melee = sk.Mult > 0 && !u.Titan && (formBefore == 2 || !Looks.IsCaster(u.Template.Id)) && sk.Target == Target.Enemy;
             // As ui.js: ult = the third skill or an all-enemies skill; support = no damage; single = one target.
             bool ult = skillIdx == 2 || sk.Target == Target.AllEnemies, support = sk.Mult == 0, single = sk.Target == Target.Enemy;
+            var fin = events.FirstOrDefault(e => e.Finisher);
+            if (fin != null && view != null && SkillFx.I != null && _views.TryGetValue(fin.Unit, out var fv) && fv != null)
+            {
+                yield return AshFinish(u, view, fin.Unit, fv, events);
+                yield break;
+            }
             // An ultimate's burst lands on each unit it reaches, on that unit's contact frame (ShowEvents, SkillFx.UltHit).
             _ultFx = ult && !u.Titan ? u : null; _ultSupport = support; _ultShown.Clear(); _ultCrowd = events.Where(e => e.Unit != null).Select(e => e.Unit).Distinct().Count() >= 3;
             CamAction(u, view, support ? events.Where(e => e.Unit != null && e.Unit != u && e.Type != EvType.Damage).Select(e => e.Unit).Distinct().ToList() : hit, ult, melee, support);
@@ -900,6 +906,78 @@ namespace Sigilbound.Client
             if (_stopBudget.Used > 0) Beat?.Invoke($"action {u.Template.Id} stop={_stopBudget.Used:0.000} cap={_stopBudget.Cap:0.000}");
             yield return new WaitForSeconds(0.25f);
         }
+        // Ashmira's finishing move: rage, leap, the burning husk; the events (the kill, and an area attack's other hits) show on its burst.
+        readonly List<Renderer> _finHid = new List<Renderer>();   // everyone else, out of sight while the two are alone
+        Unit _finFoe; Transform _finRing; void FinShowAll() { if (_finRing != null) _finRing.gameObject.SetActive(true); _finRing = null; _finFoe = null; foreach (var r in _finHid) if (r != null) r.enabled = true; _finHid.Clear(); }
+        void FinSay(int line, string words) { _banner = words; Sound.I?.AshSay(line); }
+        IEnumerator AshFinish(Unit u, CharacterView view, Unit foe, CharacterView fv, List<BattleEvent> events)
+        {
+            var fx = SkillFx.I; var arena = App.Arena; _ultEl = u.El; _lastEl = u.El; _ash = 5; _ultActor = u; _ultFx = null; bool cam = CamPlays;
+            if (cam) FrameAction(u, view, new List<Unit> { u }, false, false, 0.45f);   // on her while the rage builds
+            Vector3 aim = fv.transform.position, front = view.Home - aim; front.y = 0; front = front.normalized; view.Face(aim); _ultBanner = "Not again!"; FinSay(0, _ultBanner);
+            Sound.I?.Duck(SceneAudioRules.DuckUltDb, 2f); Sound.I?.Play("ash_fin_0", 0.7f, 1, 0, 0);
+            StartCoroutine(fx.AshRage(view.transform, view.Hero != null ? BodyShaper.Find(view.Hero.Root.transform, "hand_r") : null));
+            yield return view.FinishRage(SkillFx.FinRage);
+            if (view == null || fv == null) { _ultActor = null; _ash = -1; CamHome(); yield break; }
+
+            // The two of them alone: the others and the bars step aside, and the camera goes low and close on the battle camera's own side (L061).
+            var home = arena.PoseRotation * Vector3.forward; home.y = 0; home = home.normalized;
+            // Upright, the battle camera looks down the line between the teams: turn it to the side, or her back hides the kiss.
+            float along = Vector3.Dot(home, front), off = Mathf.Acos(Mathf.Clamp(Mathf.Abs(along), 0, 1)) * Mathf.Rad2Deg; if (off < 60f) { float t = 60f - off, s = Vector3.Cross(front * Mathf.Sign(along), home).y < 0 ? -1 : 1; home = Quaternion.AngleAxis(s * t, Vector3.up) * home; }
+            var right = Vector3.Cross(Vector3.up, home); var near = -(home - front * Vector3.Dot(home, front)).normalized;
+            float tall = Mathf.Clamp((fv.Center.y - aim.y) / 0.55f / 0.87f, 1.2f, 3.6f), hers = Mathf.Max(1.2f, (view.Center.y - view.transform.position.y) / 0.55f), reach = 0.75f + 0.28f * tall, big = Mathf.Max(1, tall / 2f); 
+            var skull = fv.Hero != null ? BodyShaper.Find(fv.Hero.Root.transform, "Head") : null; float mouth = skull != null ? Mathf.Clamp(skull.position.y - aim.y + 0.04f * tall, 0.6f, 3.6f) : tall * 0.86f; var eyes = aim + Vector3.up * (mouth + 0.06f);   // a hunched beast's head hangs below its height
+            Vector3 Round(float a) => aim + (front * Mathf.Cos(a) + near * Mathf.Sin(a)) * reach;
+            float A0 = tall > 2.3f ? 3.9f : 2.5f, A1 = tall > 2.3f ? 0 : 2 * Mathf.PI; float turn = Vector3.Dot(front, right) < 0 ? -1 : 1;   // in front of the foe's back, then round its far side, so her face and her eyes are to the camera; a big foe would hide her there, so she passes in front of it
+            Vector3 pos0 = arena.Cam.transform.position, look0 = pos0 + arena.Cam.transform.forward * Vector3.Distance(pos0, aim); float fov0 = arena.Cam.fieldOfView, blend = 0, mood = 0, close = 0, strut = 0; if (cam) CamHome(0); int run = _camRun; bool film = cam, pull = false;
+            IEnumerator Film()
+            {
+                while (film && _camRun == run && view != null)
+                {
+                    blend = Access.ReduceMotion ? 1 : Mathf.MoveTowards(blend, 1, Time.deltaTime / 0.7f);   // one still shot there (Arena.ReducedOverride)
+                    mood += Time.deltaTime; float aspect = Mathf.Max(0.5f, arena.Cam.aspect), top = Mathf.Max(tall, hers);
+                    var her = view.transform.position; var mid = Vector3.Lerp(aim, new Vector3(her.x, aim.y, her.z), Access.ReduceMotion ? 0 : 0.3f + 0.2f * close) + Vector3.up * Mathf.Lerp(top * 0.56f, eyes.y - aim.y - 0.12f, close); float w = Mathf.SmoothStep(0, 1, strut); mid = Vector3.Lerp(mid, her + Vector3.up * hers * 0.52f, w);
+                    float need = Mathf.Max(top * Mathf.Lerp(1.45f, 0.62f, close), Mathf.Lerp(2.9f, 1.3f, close) / aspect); need = Mathf.Lerp(need, Mathf.Max(hers * 1.45f, 1.6f / aspect), w); float dist = need / (2 * Mathf.Tan(15f * Mathf.Deg2Rad)), swing = turn * (Mathf.Lerp(-10f, 8f, mood / 6f) + 16f * close);
+                    var from = Vector3.Slerp(Quaternion.AngleAxis(swing, Vector3.up) * home, (home - front * 1.1f).normalized, w);   // walking home, she comes three-quarters on to the camera
+                    var eye = mid - from * dist + Vector3.up * Mathf.Lerp(0.35f, 0.12f, close); float e = Mathf.SmoothStep(0, 1, blend);
+                    arena.Override(Vector3.Lerp(pos0, eye, e), Vector3.Lerp(look0, mid, e), Mathf.Lerp(fov0, 30f, e), 1); yield return null;
+                }
+            }
+            _banner = ""; _ultBanner = null;
+            if (cam) { _cinema = _puzzleCam = true; if (fv.Ring != null) { fv.Ring.gameObject.SetActive(false); } if (view.Ring != null) { view.Ring.gameObject.SetActive(false); _finRing = view.Ring; } foreach (var kv in _views) if (kv.Value != null && kv.Value != view && kv.Value != fv) foreach (var r in kv.Value.GetComponentsInChildren<Renderer>()) if (r.enabled) { r.enabled = false; _finHid.Add(r); } StartCoroutine(Film()); }
+            Sound.I?.Duck(-40f, SkillFx.FinLeap + SkillFx.FinWalk + SkillFx.FinLean + SkillFx.FinKiss);   // only her voice reaches the foe
+            yield return view.FinishLeap(Round(A0), aim, tall + 0.5f, SkillFx.FinLeap);
+            if (view == null || fv == null) { FinDone(cam); yield break; }
+            fv.Hero?.SetFrozen(true); Sound.I?.Play("ash_fin_1", 0.7f, 1, 0, 0); StartCoroutine(fx.AshCharm(view.transform, aim, reach)); StartCoroutine(Lines());
+            IEnumerator Lines() { yield return new WaitForSeconds(0.55f); FinSay(1, "“Look at me.”"); yield return new WaitForSeconds(1.9f); FinSay(2, "“Only me.”"); yield return new WaitForSeconds(1.75f); FinSay(3, "“One kiss. Goodbye.”"); }
+            yield return view.FinishWalk(Round, aim, eyes, A0, A1, SkillFx.FinWalk);
+            if (view == null || fv == null) { FinDone(cam); yield break; }
+            var lips = aim + front * 0.27f * big + Vector3.up * mouth; var stand = aim + front * 0.58f * big; stand.y = aim.y + Mathf.Clamp(mouth - hers * 0.84f, -0.05f, 1.6f);
+            IEnumerator Close() { for (; film; close = pull ? Mathf.MoveTowards(close, 0, Time.deltaTime / 1.1f) : Mathf.MoveTowards(close, 1, Time.deltaTime / (SkillFx.FinLean + 0.2f))) yield return null; }
+            StartCoroutine(Close()); yield return view.FinishLean(stand, eyes, SkillFx.FinLean);
+            Sound.I?.Play("ash_fin_2", 0.7f, 1, 0, 0); Beat?.Invoke($"contact {u.Template.Id} finisher targets=1");
+            Coroutine show = null;
+            yield return fx.AshKiss(lips, aim, tall, () =>
+            {
+                _banner = "Bliss…"; pull = true; _finFoe = foe;   // the foe's last thought (owner, 2026-12-24)
+                if (fv != null) fv.Hero?.SetFrozen(false);
+                show = StartCoroutine(ShowEvents(events, Palette.Element(u.El), false)); if (fv != null) foreach (var r in fv.GetComponentsInChildren<Renderer>()) r.enabled = false;
+            });
+            if (show != null) yield return show;   // held close while the petals go
+            _banner = ""; if (view != null) yield return view.FinishEnd(0.3f);
+            bool follow = cam && !Access.ReduceMotion; if (!follow) { film = false; FinDone(cam); }   // Reduce motion: she walks home in the still battle view
+            IEnumerator Follow() { for (; film; strut = Mathf.MoveTowards(strut, 1, Time.deltaTime / 1.1f)) yield return null; }
+            if (follow) StartCoroutine(Follow());
+            if (view != null) yield return view.FinishStrut();
+            if (follow) { film = false; FinDone(cam); }   // the battle again as she turns back to the foes
+            if (view != null) { yield return view.Recover(); if (view != null) view.FaceHome(); }
+            yield return new WaitForSeconds(0.25f);
+        }
+        // The end of it on every path: the others back, the bars back, the battle camera back.
+        void FinDone(bool cam)
+        {
+            FinShowAll(); _ultActor = null; _ash = -1; _banner = ""; SkillFx.I?.AshFinishStop(); if (cam) { _cinema = _puzzleCam = false; App.Arena.ClearOverride(); } CamHome();
+        }
         // The acting unit's hit-stop budget (Impact.StopBudget) and the frame of its last granted hold (holds on one frame overlap).
         Impact.StopBudget _stopBudget = new Impact.StopBudget(1); int _holdFrame = -1;
         float GrantStop(float want) { if (want <= 0f) return 0f; float g = (float)_stopBudget.Grant(want, Time.frameCount == _holdFrame); if (g > 0f) _holdFrame = Time.frameCount; return g; }
@@ -938,6 +1016,7 @@ namespace Sigilbound.Client
                 {
                     case EvType.Damage:
                         if (e.Puzzle != PuzzleBeat.None) { PuzzleNumber(e, v); break; } // Hell's Puzzle's crush and price
+                        if (e.Unit == _finFoe) { Vfx.I.Number(NumberAnchor(e.Unit, v), Ui.Fmt(e.Amount), Palette.Element(Element.Flame)); break; }   // the kiss: no blow lands
                         if (e.Dot) { SkillFx.I?.DebuffTick(v.transform.position, "poison"); Vfx.I.Number(NumberAnchor(e.Unit, v), Ui.Fmt(e.Amount), new Color(0.5f, 1f, 0.45f)); break; }
                         if (e.Amount <= 0) { v.Hit(false, true); break; } // fully absorbed by a shield: the "Shield" number says it (no "CRIT 0"); only now may it dodge
                         // weapon x armour: the attacker's weapon landing and the defender's armour answering (plate clangs,
@@ -1042,7 +1121,7 @@ namespace Sigilbound.Client
                             }
                         }
                         break;
-                    case EvType.Death: Sound.I?.PlayAt(e.Unit.Ally ? "downed" : "kill", c, 0.9f); ArenaEvents.RaiseKill(v.transform.position); v.Die(); CamFinalBlow(e.Unit, v); if (SkillFx.I != null) SkillFx.I.DeathFade(v.transform.position, e.Unit.El); else Vfx.I.Dissolve(v.transform.position + Vector3.up * 0.8f); break;
+                    case EvType.Death: if (e.Unit != _finFoe) Sound.I?.PlayAt(e.Unit.Ally ? "downed" : "kill", c, 0.9f); if (e.Unit != _finFoe) ArenaEvents.RaiseKill(v.transform.position); v.Die(); CamFinalBlow(e.Unit, v); if (e.Unit == _finFoe) break; if (SkillFx.I != null) SkillFx.I.DeathFade(v.transform.position, e.Unit.El); else Vfx.I.Dissolve(v.transform.position + Vector3.up * 0.8f); break;
                 }
             }
             if (owed > 0f) yield return new WaitForSeconds(owed);
@@ -1393,7 +1472,7 @@ namespace Sigilbound.Client
         void ResetCinema()
         {
             _cinema = _skippable = _puzzleCam = false; PuzzleCamWeight = 0; _puzzleC0 = -1; _revealTitle = null;
-            ResetActionCam();   // a shot, a pending cut or a slow motion of the fight just left
+            FinShowAll(); ResetActionCam();   // a shot, a pending cut or a slow motion of the fight just left
             if (App?.Arena != null) { App.Arena.ClearOverride(); App.Arena.BreathTarget = 0; }
             foreach (var kv in _views) if (kv.Key.Titan && kv.Value != null) kv.Value.ResetToHome();
         }

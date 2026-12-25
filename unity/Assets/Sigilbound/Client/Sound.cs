@@ -23,7 +23,7 @@ namespace Sigilbound.Client
         public static Sound I;
         // Sound name the code plays -> file in Resources/Audio. Tests~ checks every name exists.
         // Legendary and Mythical ultimates: a signature of their own each (Core/UltAudio, Tools~/audio/make_hero_ults.py).
-        static Sound() { foreach (var id in UltAudio.Heroes) Files["ult_" + id] = "sfx_ult_" + id; for (int k = 0; k < 6; k++) { Files["ash_wind_" + k] = "sfx_ash_wind_" + k; Files["ash_land_" + k] = "sfx_ash_land_" + k; } Files["hit_ash"] = "sfx_ash_hit"; foreach (var id in UltAudio.Transforms) Files["transform_" + id] = "sfx_transform_" + id; }
+        static Sound() { foreach (var id in UltAudio.Heroes) Files["ult_" + id] = "sfx_ult_" + id; for (int k = 0; k < 6; k++) { Files["ash_wind_" + k] = "sfx_ash_wind_" + k; Files["ash_land_" + k] = "sfx_ash_land_" + k; } Files["ash_fin_0"] = "sfx_ash_fin_0"; Files["ash_fin_1"] = "sfx_ash_fin_1"; Files["ash_fin_2"] = "sfx_ash_fin_2"; for (int k = 0; k < 4; k++) Files["ash_say_" + k] = "sfx_ash_say_" + k; Files["hit_ash"] = "sfx_ash_hit"; foreach (var id in UltAudio.Transforms) Files["transform_" + id] = "sfx_transform_" + id; }
         public static readonly Dictionary<string, string> Files = new Dictionary<string, string>
         {
             ["hit"] = "sfx_hit_unarmed", ["crit"] = "sfx_crit", ["kill"] = "sfx_kill", ["swing"] = "sfx_swing_blade", ["cast"] = "sfx_hit_magic",
@@ -177,12 +177,13 @@ namespace Sigilbound.Client
             new BusRule(0.9f,  3, 2, 2, 0.06f, 0.12f, 0.56f),  // Status: heal, buff, debuff, stun, poison, shield
             new BusRule(1f,    3, 2, 7, 0.04f, 0.08f, 1f),     // Death: kill, downed
             new BusRule(1f,    2, 1, 9, 0.02f, 0f,    1f),     // Ult: the element signatures
-            new BusRule(1f,    4, 2, 8, 0.04f, 0f,    1f),     // Sting: Titan, lair set-pieces, Hell's Puzzle
+            new BusRule(1f,    4, 2, 8, 0.04f, 0f,    1f),     // Sting: Titan, lair set-pieces, Hell's Puzzle, Ashmira's voice
         };
         public const float BeatSec = 0.04f, DuckAttack = 0.06f, DuckRelease = 0.45f, MusicDuck = 0.4f;   // -8 dB: the listening-clip renderer's music duck (sfx_render.py); in the game the scene mixer's SceneAudioRules.DuckUltDb (-8 dB) does it
         public static Bus BusOf(string name)
         {
             if (string.IsNullOrEmpty(name)) return Bus.Ui;
+            if (name.StartsWith("ash_say_")) return Bus.Sting;   // her voice: Ult takes one cue a beat, so "Not again!" muted the rage under it
             if (name.StartsWith("ult_") || name.StartsWith("ash_")) return Bus.Ult;
             if (name.StartsWith("armour_")) return Bus.Armour;
             if (name == "crit") return Bus.Crit;
@@ -356,6 +357,8 @@ namespace Sigilbound.Client
             Play(name, UltVolume, 1, 0, pan * 0.5f);
         }
         // Ashmira's six spells (SkillFx.AshWind's k): a wind-up timed to swell into the blow, and the blow itself on the contact frame.
+        // Her finishing move's words (Tools~/audio): 0 "Not again!", then three whispers.
+        public void AshSay(int line) => Play("ash_say_" + line, 1, 1, 0, 0);
         public void AshSpell(int k, float contactIn, float pan = 0)
         {
             float wait = Mathf.Max(0, contactIn - AshSwell[k]);
