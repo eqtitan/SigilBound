@@ -11,6 +11,10 @@ new: The kiss defeats its target for good, even through a shield or Revive. Boss
 new: Ashmira has a voice. During her finishing move she whispers to her target.
 new: After her last kiss, Ashmira turns her back on the petals and struts home.
 
+## 2026-12-24 | Neve, Poppy and Aurex move better
+fix: Neve and Aurex now bend from the middle of their bodies.
+fix: Poppy stands up straight with both feet on the ground, instead of leaning with one leg in the air.
+fix: Neve's legs and hair and Aurex's cape, legs and halo no longer stretch into sheets when they run, swing or fall.
 ## 2026-12-24 | Ashmira burns brighter
 new: Ashmira's six spells have new effects: real fire, falling petals, golden seals and a tree of light.
 new: Each of her spells has its own sounds, from the wind-up to the blow.
