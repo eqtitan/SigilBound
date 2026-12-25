@@ -104,7 +104,9 @@ static class RosterTests
             var peers = Peers(h);
             var rates = peers.Select(p => (p.Id, rate: WinRate(h, p))).ToList();
             double avg = rates.Average(r => r.rate);
-            check(avg >= 0.4 && avg <= 0.6, $"balance: {h.Id} wins {avg:P0} against {string.Join(", ", rates.Select(r => $"{r.Id} {r.rate:P0}"))} (aim 40–60%)");
+            // Ashmira: her finishing move at full damage is the owner's choice (2026-12-24, 64% shown on the card).
+            double most = h.Id == Game.MythicalId ? 0.7 : 0.6;
+            check(avg >= 0.4 && avg <= most, $"balance: {h.Id} wins {avg:P0} against {string.Join(", ", rates.Select(r => $"{r.Id} {r.rate:P0}"))} (aim 40–{most * 100:0}%)");
         }
     }
 }

@@ -115,9 +115,15 @@ is made the same way.
 
 ## Ashmira's spells (2026-12-24, `unity/Tools~/audio/make_ashmira.py`)
 
-The `sfx_ash_*` files (a wind-up and a blow for each of her six spells, and one foe catching fire) are made with the voices of
+The `sfx_ash_*` files (a wind-up and a blow for each of her six spells, one foe catching fire, and the three parts of her finishing move) are made with the voices of
 `make_summon.py` and `make_hero_ults.py`, layered with CC0 recordings from the packs `fetch_sources.sh` pins: sfx-kit (booms, slams,
 whooshes), Kenney RPG Audio and Impact Sounds, and the CC0 campfire of the ambient pack. All CC0 1.0.
+
+## Ashmira's voice (2026-12-24, `unity/Tools~/audio/make_ashmira_voice.py`)
+
+`sfx_ash_say_0..3` are her finishing move's lines ("Not again!", "Look at me.", "Only me.", "One kiss. Goodbye."): a synthetic voice, not a
+recording of an actor. Model Kokoro-82M v1.0 by hexgrad, voice `af_heart`, https://huggingface.co/hexgrad/Kokoro-82M (revision
+f3ff3571791e39611d31c381e3a41a3af07b4987), Apache License 2.0. Edited for the game: a harder first line, the other three turned into a whisper.
 
 ## Coverage (checked by `Tests~/CreditsTests.cs`)
 
@@ -165,5 +171,9 @@ under `unity/Assets/`, Section a heading of this file, Credit the line on the in
 | `Resources/Audio/sfx_hells_puzzle.ogg` | Procedural sounds and music (made for Sigilbound) | Sigilbound (project music and sound) |
 | `Resources/Audio/sfx_titan_bolt*.ogg` | Procedural sounds and music (made for Sigilbound) | Sigilbound (project music and sound) |
 | `Resources/Audio/sfx_transform_*.ogg` | Per-hero ultimate signatures (2026-12-05, `unity/Tools~/audio/make_hero_ults.py`) | Sigilbound (project music and sound) |
-| `Resources/Audio/sfx_ash_*.ogg` | Ashmira's spells (2026-12-24, `unity/Tools~/audio/make_ashmira.py`) | Battle sounds designed from CC0 recordings by Kenney, sfx-kit contributors and OpenGameArt authors (CC0 1.0) |
+| `Resources/Audio/sfx_ash_wind_*.ogg` | Ashmira's spells (2026-12-24, `unity/Tools~/audio/make_ashmira.py`) | Battle sounds designed from CC0 recordings by Kenney, sfx-kit contributors and OpenGameArt authors (CC0 1.0) |
+| `Resources/Audio/sfx_ash_land_*.ogg` | Ashmira's spells (2026-12-24, `unity/Tools~/audio/make_ashmira.py`) | Battle sounds designed from CC0 recordings by Kenney, sfx-kit contributors and OpenGameArt authors (CC0 1.0) |
+| `Resources/Audio/sfx_ash_hit.ogg` | Ashmira's spells (2026-12-24, `unity/Tools~/audio/make_ashmira.py`) | Battle sounds designed from CC0 recordings by Kenney, sfx-kit contributors and OpenGameArt authors (CC0 1.0) |
+| `Resources/Audio/sfx_ash_fin_*.ogg` | Ashmira's spells (2026-12-24, `unity/Tools~/audio/make_ashmira.py`) | Battle sounds designed from CC0 recordings by Kenney, sfx-kit contributors and OpenGameArt authors (CC0 1.0) |
+| `Resources/Audio/sfx_ash_say_*.ogg` | Ashmira's voice (2026-12-24, `unity/Tools~/audio/make_ashmira_voice.py`) | Ashmira's voice: made with Kokoro-82M by hexgrad (Apache 2.0): https://huggingface.co/hexgrad/Kokoro-82M |
 | `Resources/Audio/sfx_ult_*.ogg` | Combat and effects pass (2026-12-04, `unity/Tools~/audio/sfx_fix.py`, `sfx_ult.py`) | Sigilbound (project music and sound) |

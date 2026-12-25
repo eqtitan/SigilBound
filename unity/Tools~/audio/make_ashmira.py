@@ -1,5 +1,5 @@
 """Ashmira's six spells: sfx_ash_wind_<k>.ogg (the wind-up) and sfx_ash_land_<k>.ogg (the blow),
-and sfx_ash_hit.ogg (one foe catching fire).
+sfx_ash_hit.ogg (one foe catching fire) and sfx_ash_fin_<k>.ogg (her finishing move: 0 rage and leap, 1 the slow walk, 2 the kiss).
 
   AUDIO_SRC=~/.cache/sigil-audio-src ./fetch_sources.sh && python make_ashmira.py [out_dir] [k ...]
 
@@ -137,11 +137,28 @@ def land5():   # the cut, one held breath (0.13 s, as the light holds), then the
     H.rocks(b, G + 0.15, 1.3, 26, 0.3, 126); return reverb(b, 2.4, 0.3, 127)
 
 
+def fin0():   # the finishing move's rage (SkillFx.FinRage 1.1 s, FinLeap 0.75 s): a furnace growl climbing, a heart speeding up, the leap, and the fire dying away under it
+    b = z(2.3); H.roar(b, 52, 0.05, 0.5, 0.30, 0.7, 141); H.roar(b, 62, 0.35, 0.6, 0.45, 0.9, 142); H.roar(b, 84, 0.7, 0.6, 0.85, 0.7, 143); H.roar(b, 126, 0.74, 0.5, 0.45, 0.6, 144)
+    place(b, fire(1.9, [(0, 0.1), (1.0, 0.9), (1.12, 1), (1.4, 0.35), (1.9, 0)], 145, crackle=80) * 0.8, 0); t = 0.05
+    for i in range(5): place(b, timpani(33, 0.5) * (0.25 + 0.1 * i), t); t += 0.28 - 0.03 * i
+    rwhoosh(b, "medium-strong", 1.1, 0.5); ignite(b, 1.1, 0.9, 146); whoosh(b, "medium-soft", 1.15, 0.7, 0.8); return reverb(b, 1.6, 0.22, 147)
+def fin1():   # the charm (FinWalk 4.2 s): hushed on purpose, her voice sits on top. A slow heart, one low warm chord, a few far harp notes, her steps
+    b = z(5.4); n = int(5.0 * SR); e = curve(n, [(0, 0), (1.2, 0.8), (4.0, 1), (5.0, 0)])[:, None]
+    for m, g in ((38, 0.5), (45, 0.35), (53, 0.22), (57, 0.16)): x = unit(choir([m], 5.0))[:n]; b[:len(x)] += (x if x.ndim == 2 else x[:, None]) * g * e[:len(x)]
+    for t, m in ((0.05, 62), (0.2, 65), (0.35, 69), (2.0, 74), (3.75, 70), (3.95, 69)): place(b, harp(m, 1.8) * 0.32, t, -0.3 if m % 2 else 0.3)
+    for i in range(5): place(b, timpani(33, 0.35) * 0.34, 0.3 + i * 0.95); place(b, timpani(31, 0.3) * 0.2, 0.52 + i * 0.95)
+    for i in range(8): place(b, unit(rec(KI + "footstep_concrete_00%d.ogg" % (i % 4), 0.9)) * 0.12, 0.25 + 0.5 * i, -0.4 + 0.1 * i)
+    return reverb(b, 2.4, 0.35, 151)
+def fin2():   # the kiss: a breath of silence with one bell (0 to FinKiss 0.8 s), then the foe comes apart, a soft bloom and petals, no blast
+    b = z(4.2); place(b, bell(86, 1.6) * 0.35, 0.02); place(b, sweep_air(0.8, 400, 3000)[: int(0.8 * SR)] * 0.25, 0.0)
+    place(b, boom(0.9, 44) * 0.8, 0.8); ignite(b, 0.8, 0.8, 161); x = fire(1.8, [(0, 0.9), (0.5, 0.5), (1.8, 0)], 162, crackle=30); place(b, x * 0.4, 0.8)
+    for i, m in enumerate((62, 69, 74, 78, 81)): place(b, harp(m, 2.2) * 0.45, 0.8 + 0.045 * i, -0.5 + 0.25 * i)
+    n = int(2.4 * SR); c = unit(choir([62, 66, 69], 2.4))[:n]; place(b, (c if c.ndim == 1 else c.mean(1)) * curve(len(c), [(0, 0.8), (0.3, 1), (2.4, 0)]) * 0.35, 0.8); rwhoosh(b, "medium-strong", 0.8, 0.45); return reverb(b, 2.2, 0.3, 163)
 def hit0():   # one foe catching fire inside a bigger spell: a soft thump, a spit of flame
     b = z(0.6); ignite(b, 0.0, 0.5, 131); pops(b, [0.0, 0.03], 132, 0.5); place(b, fire(0.55, [(0, 0.8), (0.55, 0)], 133, crackle=60) * 0.5, 0); return reverb(b, 0.5, 0.1, 134)
 
 
-TARGET = {"hit": {0: -15}, "wind": {0: -19, 1: -19, 2: -15, 3: -17, 4: -13.5, 5: -13}, "land": {0: -15.5, 1: -15, 2: -12, 3: -15, 4: -11, 5: -9.5}}   # loudest 400 ms, LUFS as played
+TARGET = {"fin": {0: -13.5, 1: -21, 2: -12}, "hit": {0: -15}, "wind": {0: -19, 1: -19, 2: -15, 3: -17, 4: -13.5, 5: -13}, "land": {0: -15.5, 1: -15, 2: -12, 3: -15, 4: -11, 5: -9.5}}   # loudest 400 ms, LUFS as played
 
 
 def finish(x, target):
@@ -156,7 +173,7 @@ def finish(x, target):
 
 if __name__ == "__main__":
     out = sys.argv[1] if len(sys.argv) > 1 else OUT; ks = [int(a) for a in sys.argv[2:]] or range(6); os.makedirs(out, exist_ok=True)
-    for kind in ("wind", "land", "hit"):
+    for kind in ("wind", "land", "hit", "fin"):
         for k in ks:
             if k not in TARGET[kind]: continue
             y = finish(globals()[f"{kind}{k}"](), TARGET[kind][k]); p = os.path.join(out, "sfx_ash_hit.ogg" if kind == "hit" else f"sfx_ash_{kind}_{k}.ogg"); sf.write(p, y, SR, format="OGG", subtype="VORBIS", compression_level=0.4)
