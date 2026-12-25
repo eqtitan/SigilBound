@@ -50,7 +50,7 @@ far=d>12;C[far]=np.array([60,48,40])/255.;ro[far]=.6;me[far]=0
 for key,r in R.items():
     if r['mat']=='wool': x,y=at[key];w,h=items[key];C[y:y+h,x:x+w]*=WOOL
 h2=S//2;half=lambda a:a.reshape(h2,2,h2,2,-1).mean((1,3));sv=lambda a,n:Image.fromarray((np.clip(a,0,1)*255).round().astype('u1')).save(NAME+n,compress_level=3)
-sv(half(C),'_albedo.png');sv(nz(half(TN))*.5+.5,'_normal.png');sv(np.dstack([half(me),half(1-ro),np.zeros((h2,h2))]),'_mat.png')
+sv(half(C),'_albedo.png');sv(nz(half(TN))*.5+.5,'_normal.png');sv(np.dstack([half(me)*.83,half(1-ro)*(1-.36*half(me)),np.zeros((h2,h2))]),'_mat.png')
 # ---- the model, in the rest pose
 def col(key,scale=1.):
     o=np.zeros((len(V),3));i=0
