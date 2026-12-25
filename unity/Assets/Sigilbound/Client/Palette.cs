@@ -165,6 +165,7 @@ namespace Sigilbound.Client
             ["wick"] = L(Fair, "#e8a050", "#a0502a", "#ffd060", Headgear.Halo, Prop.Candle, false, false, "#ffd060"),
             ["azura"] = L(Brown, "#1a4a8a", "#1a3a7a", "#7ad0ff", Headgear.None, Prop.Trident, false, true, "#9ae0ff"),
             ["pyrrhus"] = L(Deep, "#2a1410", "#5a1a0e", "#ff8a20", Headgear.Horns, Prop.Hammer, false, false, "#ffa030"),
+            ["edda"] = L(Fair, "#b89a6a", "#6a6c70", "#a8874a", Headgear.None, Prop.Hammer, false, false, "#ffe6a0"),
             ["kaelith"] = L(Ash, "#1a1424", "#1a1028", "#c070ff", Headgear.Crown, Prop.Orb, false, true, "#d090ff"),
             ["aurex"] = L(Tan, "#f8f0d0", "#f0e8d0", "#ffe070", Headgear.Halo, Prop.Sword, false, false, "#fff4b0"),
             ["stormbearer"] = L(Fair, "#c8d8e0", "#6a8aa0", "#c8f0ff", Headgear.Helm, Prop.Shield, false, false, "#c8f0ff"),

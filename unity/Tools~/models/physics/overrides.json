@@ -494,5 +494,12 @@
   ],
   "verdict": "SHIP whip chain on one Chain-kind chain sb_64 from the right handle (regen-a 2026-12-18)",
   "note": "v2 remodel: two rigid handles (hand_r, hand_l), 33 procedural links; one anchor (no two-ended chain). Skirt classified but not chained (short panels on the pelvis). Whip moves keyed by gear-physics"
+ },
+ "edda": {
+  "chains": [
+   "hair"
+  ],
+  "tool": "hand/edda/export.py",
+  "note": "one braid of 4 bones and a tip (sb_40) on Head, made with the model, its joints set back clear of the backplate; do not run physics_rig.py on it"
  }
 }

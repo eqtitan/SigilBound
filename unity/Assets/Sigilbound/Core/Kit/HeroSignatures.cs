@@ -168,6 +168,7 @@ namespace Sigilbound.Core
             ["nyssa"] = Motif.Smoke,
             ["gloam"] = Motif.Wisps,
             ["vessa"] = Motif.Runes,
+            ["edda"] = Motif.Embers,
         };
         // Heroes wearing a gown or robe: they idle upright (a wide stance stretches the skirt). ambrose (2026-12-18): his calf-length
         // greatcoat tore 800 cm2 over the knees in the hook family's crouched idle (tear_check), so he stands like the gowned heroes.
