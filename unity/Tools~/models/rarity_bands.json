@@ -34,11 +34,7 @@
       "texture": 2048
     }
   },
-  "exceptions": {
-    "ashmira": {
-      "why": "Mythical at 22.7k, under the 24k floor; approved by the owner with the band brief (2026-12-03)"
-    }
-  },
+  "exceptions": {},
   "overUntilRemodel": {
     "amber": {
       "tris": 24999,

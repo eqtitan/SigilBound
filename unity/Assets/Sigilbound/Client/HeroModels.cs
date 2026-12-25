@@ -307,6 +307,18 @@ namespace Sigilbound.Client
             return true;
         }
 
+        // Takes over from `other`, the same hero's other model: the same clip at the same moment, so the swap doesn't jump.
+        public void CopyPoseFrom(HeroModel other)
+        {
+            if (other?._current == null || !Has(other._current)) return;
+            float t = Mathf.Repeat(other.CurrentNormalized, 1f);
+            _idlePhased = true;
+            if (other._current == IdleName) Idle(0f); else Play(other._current, false, 0f);
+            if (_hr != null) _hr.SetNormalized(t);
+            else if (Anim != null && _animator == null) { var st = Anim[_names[_current]]; if (st != null) st.time = t * st.length; }
+            SampleNow();
+        }
+
         // The first frame shown after a build: the current clip applied now.
         public void SampleNow()
         {
@@ -571,6 +583,9 @@ namespace Sigilbound.Client
             return outp;
         }
 
+        // The hero's close-up model under `parent` (HasCloseUp); done(null) if it can't be built, and the page keeps the ordinary one.
+        public static IEnumerator BuildCloseUp(Unit unit, Transform parent, Action<HeroModel> done) => BuildHd(unit, HeroArt.Body(unit.Template.Id), parent, done, detail: true);
+
         // Builds a hero under `parent`. Calls done(null) if it can't.
         public static IEnumerator Build(Unit unit, GearLook gear, Transform parent, Action<HeroModel> done)
         {
@@ -738,11 +753,19 @@ namespace Sigilbound.Client
             if (key != null && _hdLibs.TryGetValue(key, out var e)) { e.Live = Math.Max(0, e.Live - 1); e.Used = Time.unscaledTime; }
         }
         static int Tier => Quality.I != null ? Quality.I.Tier : 2;
+        // Close-up models (Tools~/models/heroes_cu, SB_Hero_<id>_CU.*, listed in index_cu.txt): a second, far denser model of a hero with
+        // the same skeleton, shown only by the hero page's close-up (App.HeroCamera asks, CharacterView.ShowCloseUp swaps it in). Battles,
+        // line-ups and the full-body page keep the ordinary model. Low never loads one, and none is kept once its figure is gone.
+        const string CloseUpSuffix = "|cu";
+        static HashSet<string> _hdCloseUp;
+        public static bool HasCloseUp(string id) => Available && _hdCloseUp != null && _hdCloseUp.Contains(id) && CloseUpRule.Allowed(Tier, SystemInfo.systemMemorySize, SystemInfo.maxTextureSize);
         // The LOD1 mesh (about 45% of the triangles, PLAN P2-2) on Low and Medium, and for Hollow enemies on every
         // tier (they stand farther from the camera). The LOD is part of the key, so a tier change never reuses a
         // model loaded at the other detail. Heroes without a LOD1 file load the full mesh under the "|l1" key.
-        static string HdKey(string id, Element el, bool titan, bool hollow)
+        // detail: the hero page's close-up figure (CloseUpSuffix); one mesh, never on Low, so no LOD in its key.
+        static string HdKey(string id, Element el, bool titan, bool hollow, bool detail = false)
         {
+            if (detail) return id + CloseUpSuffix;
             string k = titan ? $"titan|{el}" : hollow ? id + "|hollow" : id; // the Titan's runes take its current element
             // LOD level by tier, enemy and crowd (Core.HdLodRule, step 154): a hero without that LOD file takes the next finer one.
             int level = HdLodRule.Level(Tier, hollow, titan, Crowd);
@@ -794,6 +817,8 @@ namespace Sigilbound.Client
         static void EvictIdle()
         {
             float now = Time.unscaledTime;
+            // a close-up model is several ordinary ones in memory: gone as soon as no figure shows it
+            foreach (var key in _hdLibs.Where(kv => kv.Key.EndsWith(CloseUpSuffix) && CachePolicy.Holding(kv.Value.Live, kv.Value.Claimed, now, HdClaimSeconds) == 0).Select(kv => kv.Key).ToList()) EvictHd(key);
             var entries = _hdLibs.Select(kv => new CachePolicy.Entry(kv.Key, CachePolicy.Holding(kv.Value.Live, kv.Value.Claimed, now, HdClaimSeconds), kv.Value.Used)).ToList();
             foreach (var key in CachePolicy.Evict(entries, Time.unscaledTime, HdIdleCap, HdIdleHardCap, HdRecentSeconds)) EvictHd(key);
         }
@@ -876,6 +901,13 @@ namespace Sigilbound.Client
                 foreach (var line in System.Text.Encoding.UTF8.GetString(bytes).Split('\n'))
                     if (line.Trim().Length > 0) lod2.Add(line.Trim());
             _hdLod2 = lod2;
+            // Heroes with a close-up model (SB_Hero_<id>_CU.*).
+            var closeUp = new HashSet<string>(); bytes = null;
+            yield return ReadRaw(Path.Combine("heroes_hd", "index_cu.txt"), b => bytes = b, false);
+            if (bytes != null)
+                foreach (var line in System.Text.Encoding.UTF8.GetString(bytes).Split('\n'))
+                    if (line.Trim().Length > 0) closeUp.Add(line.Trim());
+            _hdCloseUp = closeUp;
             // Heroes with a metal/smoothness map (SB_Hero_<id>_HD_mat.png): only these are asked for one.
             var mats = new HashSet<string>(); bytes = null;
             yield return ReadRaw(Path.Combine("heroes_hd", "index_mat.txt"), b => bytes = b, false);
@@ -1153,21 +1185,24 @@ namespace Sigilbound.Client
             if (_hdLibs.ContainsKey(cacheKey)) yield break;
             {
                 byte[] glb = null, alb = null, nrm = null, glow = null, maskb = null, lodb = null, matb = null, aob = null;
-                bool low = cacheKey.EndsWith("|lo");
+                bool low = cacheKey.EndsWith("|lo"), detail = cacheKey.EndsWith(CloseUpSuffix);
+                string stem = $"SB_Hero_{id}_{(detail ? "CU" : "HD")}";   // the close-up model's files sit beside the ordinary ones
                 int lodLevel = cacheKey.Contains("|l2") && _hdLod2 != null && _hdLod2.Contains(id) ? 2 : (cacheKey.Contains("|l1") || cacheKey.Contains("|l2")) && _hdLod1 != null && _hdLod1.Contains(id) ? 1 : 0;
                 bool wantLod = lodLevel > 0;
                 string maps = null;
                 bool ktx = KtxAvailable && _hdKtx != null && _hdKtx.TryGetValue(id, out maps);
-                yield return ReadBytes(Path.Combine("heroes_hd", $"SB_Hero_{id}_HD.glb"), b => glb = b);
+                if (detail) maps = "anmo";   // always all four, KTX2 only
+                if (detail && !ktx) yield break;
+                yield return ReadBytes(Path.Combine("heroes_hd", stem + ".glb"), b => glb = b);
                 if (wantLod) yield return ReadRaw(Path.Combine("heroes_hd", $"SB_Hero_{id}_HD_LOD{lodLevel}.sbl"), b => lodb = b, true);
                 if (ktx)
                 {
                     // KTX2 (prepare-models.mjs): transcoded to a GPU format on a worker, no decode on the main thread,
                     // and the mask is built ahead of time.
-                    yield return ReadRaw(Path.Combine("heroes_hd", $"SB_Hero_{id}_HD_albedo.ktx2"), b => alb = b, true);
-                    if (!low && maps.Contains("n")) yield return ReadRaw(Path.Combine("heroes_hd", $"SB_Hero_{id}_HD_normal.ktx2"), b => nrm = b, true);
-                    if (maps.Contains("m")) yield return ReadRaw(Path.Combine("heroes_hd", $"SB_Hero_{id}_HD_mask.ktx2"), b => maskb = b, true);
-                    if (!low && maps.Contains("o")) yield return ReadRaw(Path.Combine("heroes_hd", $"SB_Hero_{id}_HD_ao.ktx2"), b => aob = b, true);
+                    yield return ReadRaw(Path.Combine("heroes_hd", stem + "_albedo.ktx2"), b => alb = b, true);
+                    if (!low && maps.Contains("n")) yield return ReadRaw(Path.Combine("heroes_hd", stem + "_normal.ktx2"), b => nrm = b, true);
+                    if (maps.Contains("m")) yield return ReadRaw(Path.Combine("heroes_hd", stem + "_mask.ktx2"), b => maskb = b, true);
+                    if (!low && maps.Contains("o")) yield return ReadRaw(Path.Combine("heroes_hd", stem + "_ao.ktx2"), b => aob = b, true);
                 }
                 else
                 {
@@ -1568,10 +1603,10 @@ namespace Sigilbound.Client
             anim.clip = null;
         }
 
-        static IEnumerator BuildHd(Unit unit, BodySpec body, Transform parent, Action<HeroModel> done, string hdId = null, bool hollow = false, bool titan = false)
+        static IEnumerator BuildHd(Unit unit, BodySpec body, Transform parent, Action<HeroModel> done, string hdId = null, bool hollow = false, bool titan = false, bool detail = false)
         {
             string id = hdId ?? unit.Template.Id;
-            string cacheKey = HdKey(id, unit.El, titan, hollow);
+            string cacheKey = HdKey(id, unit.El, titan, hollow, detail);
             yield return EnsureLibrary("ubc");
             var lib = Lib("ubc");
             if (lib == null || lib.Failed || parent == null) { done(null); yield break; }

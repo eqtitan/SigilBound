@@ -197,7 +197,7 @@ const ktxCache = path.resolve(here, ".ktx-cache");
 const LETTER = { albedo: "a", normal: "n", mask: "m", ao: "o" };
 // Heroes whose albedo ships as UASTC instead of ETC1S (ktx-worker.mjs albedoHQ): dark cloth that ETC1S turns into coloured
 // blocks (L324: Vex's coat; Kasimir's red cape, reviewer run 48939339101). About +0.64 MB each against the APK budget (ModelPackTests "apk budget"): only where a reviewer saw the blocks.
-const ALBEDO_HQ = new Set(["vex", "kasimir"]); // index_ktx.txt letters (HeroModels, HeroTextureLodTests)
+const ALBEDO_HQ = new Set(["vex", "kasimir", "ashmira"]); // index_ktx.txt letters (HeroModels, HeroTextureLodTests)
 function ktxKey(kind, parts) {
   const h = crypto.createHash("sha1").update(`sb-ktx-1|${kind}|${JSON.stringify(KTX_SETTINGS[kind])}`);
   for (const x of parts) h.update(x == null ? "-" : x);
@@ -365,8 +365,29 @@ if (fs.existsSync(hdSrc)) {
     if (e.ao) { const o = read(e.ao); add("ao", "ao", [o], { src: o }); }
     lines.push({ id, mine });
   }
+  // Close-up models (heroes_cu/SB_Hero_<id>_CU.glb.gz, gzipped because a plain one is 24 MB, + the same maps): a far denser model of a hero with the same skeleton, shown only by
+  // the hero page's close-up (HeroModels.HasCloseUp). They ship beside the ordinary files, listed in index_cu.txt: one mesh (no LOD, no
+  // band trimming), all four maps, the albedo in the high-quality format because it is seen at arm's length.
+  const cuSrc = path.resolve(here, "heroes_cu"), cu = [];
+  for (const f of fs.readdirSync(hdOut)) if (/_CU[._]/.test(f)) fs.rmSync(path.join(hdOut, f)); // no stale file of a removed one
+  for (const f of fs.existsSync(cuSrc) ? fs.readdirSync(cuSrc).sort() : []) {
+    const m = /^SB_Hero_(.+)_CU\.glb\.gz$/.exec(f); if (!m) continue;
+    const id = m[1], src = (n) => fs.readFileSync(path.join(cuSrc, `SB_Hero_${id}_CU_${n}`));
+    if (!ids.includes(id)) throw new Error(`heroes_cu: ${id} has a close-up model but no ordinary one in heroes_hd`);
+    const snapped = await snapDoc(await io.readBinary(new Uint8Array(zlib.gunzipSync(fs.readFileSync(path.join(cuSrc, f))))), false, null);
+    fs.writeFileSync(path.join(hdOut, `SB_Hero_${id}_CU.glb`), snapped.bytes);
+    const alb = src("albedo.jpg"), n = src("normal.jpg"), g = src("glow.png"), mt = src("mat.png"), o = src("ao.jpg"), mine = [];
+    for (const [kind, map, parts, job] of [["albedoHQ", "albedo", [alb], { src: alb }], ["normal", "normal", [n], { src: n }],
+      ["mask", "mask", [g, mt, ""], { glow: g, mat: mt, ridges: false }], ["ao", "ao", [o], { src: o }]]) {
+      const key = ktxKey(kind, parts); jobs.push({ key, kind, name: `${id} close-up ${map}`, ...job }); mine.push({ key, map });
+    }
+    cu.push({ id, mine });
+  }
   await encodeAll(jobs);
   let ktxBytes = 0;
+  for (const { id, mine } of cu) for (const { key, map } of mine) fs.copyFileSync(path.join(ktxCache, key + ".ktx2"), path.join(hdOut, `SB_Hero_${id}_CU_${map}.ktx2`));
+  fs.writeFileSync(path.join(hdOut, "index_cu.txt"), cu.map((c) => c.id + "\n").join(""));
+  console.log(`Close-up models: ${cu.map((c) => c.id).join(", ") || "none"}`);
   for (const { id, mine } of lines) {
     for (const { key, map } of mine) { const dst = path.join(hdOut, `SB_Hero_${id}_HD_${map}.ktx2`); fs.copyFileSync(path.join(ktxCache, key + ".ktx2"), dst); ktxBytes += fs.statSync(dst).size; }
   }

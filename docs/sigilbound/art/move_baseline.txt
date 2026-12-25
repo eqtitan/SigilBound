@@ -10,3 +10,5 @@ ysolde Ult_TwinFlurry 8.5  # not her clip (her ult is Spell_Simple_Shoot); 8.5 c
 ysolde Pistol_Aim_Down 8.3  # not her clip (gunner family only); two-hand aim, forearms touching, 8.3 cm
 titan Punch_Cross 9.9  # only a fallback when the Titan lacks its own sweep/fists clip, and it has both; 9.9 cm forearm/head
 gloam Pistol_Aim_Up 8.0  # never played by Gloam (unarmed brawler: jab/cross, guard, ground-pound ult) nor by anyone (no clip table names it; bows use Pistol_Aim_Neutral/Shoot); 8.0 cm raised right upper arm against his low, forward head (run 46224656475)
+ashmira Ult_TwinFlurry 8.6  # not her clip (she plays her own Sig_Ashmira_ moves); her rebuilt, narrower shoulders bring the forearms 0.6 cm closer on the cross-slash
+ashmira Pistol_Aim_Down 8.4  # not her clip (gunner family only); two-hand aim, forearms touching, 8.4 cm

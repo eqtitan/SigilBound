@@ -205,6 +205,12 @@ namespace Sigilbound.Client
             // Model back on the ground, or the hero keeps whatever height the bob had that frame, up to 5 cm apart per load (L377).
             Model.localPosition = Vector3.zero;
             StartCoroutine(PopIn(holder));
+            Adopt(built, holder);
+        }
+
+        // The model this view plays from now on: its face, buff posture and the marker over its head.
+        void Adopt(HeroModel built, Transform holder)
+        {
             _model = built;
             if (_onMenu) built.SetMenu(true);
             // Face rig (step 154): idle blinks, pained on hits, cheer on victory, eyes shut on death. Null without a rig.
@@ -232,6 +238,37 @@ namespace Sigilbound.Client
             HeadTop.gameObject.SetActive(true);
             HeadTop.localPosition = new Vector3(0, built.Height * 0.87f, 0);
             if (_dead) built.Die();
+        }
+
+        // The hero page's close-up asks for the hero's close-up model (HeroModels.HasCloseUp). It is built beside the shown figure, still
+        // unseen, and takes its place in one frame, in the same pose; if it can't be built the figure stays as it is.
+        public bool CloseUpShown { get; private set; }
+        public bool CloseUpLoading { get; private set; }
+        bool _closeUpAsked;
+        public void ShowCloseUp()
+        {
+            if (_closeUpAsked || _model == null || AwaitingModel || _dead || Unit == null || Unit.Titan || !HeroModels.HasCloseUp(Unit.Template.Id)) return;
+            _closeUpAsked = CloseUpLoading = true;
+            StartCoroutine(LoadCloseUp());
+        }
+        IEnumerator LoadCloseUp()
+        {
+            var holder = new GameObject("GLB").transform;
+            holder.SetParent(Model, false);
+            bool built = false;
+            yield return HeroModels.BuildCloseUp(Unit, holder, m =>
+            {
+                if (m == null || this == null) return;
+                built = true;
+                var old = _model;
+                m.CopyPoseFrom(old);
+                Adopt(m, holder);
+                foreach (Transform child in Model) if (child != holder && child != HeadTop) { child.gameObject.SetActive(false); if (child.name == "GLB") Destroy(child.gameObject); }
+                CloseUpShown = true;
+            });
+            CloseUpLoading = false;
+            if (!built && holder) Destroy(holder.gameObject);
+            Debug.Log($"SBMODEL close-up {Unit?.Template?.Id}: {(built ? "shown" : "not built, the ordinary model stays")}");
         }
 
         // The block stand-in (every child of Model except the HeadTop marker and a loaded model).

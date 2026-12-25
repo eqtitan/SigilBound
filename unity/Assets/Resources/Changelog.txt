@@ -5,6 +5,10 @@
 # A merged branch's entry goes ON TOP with the merge date, never at the date it was written: the game only shows
 # entries above the last one a player saw (ChangelogTests checks this against Tests~/fixtures/changelog-released.txt).
 
+## 2026-12-25 | Ashmira Emberseed, sculpted anew
+new: Ashmira is sculpted anew: a finer face, a stitched leather suit with real folds, worn ram's horns, flame clasps, and a hand that truly holds her pomegranate and her seed-blade.
+new: Her hair is made of thousands of strands, and it sways when she moves.
+new: Tap Close-up on her page to see her most detailed model yet, down to her brows, lashes and single strands of hair. (Medium and High quality.)
 ## 2026-12-24 | Ashmira's last kiss
 new: Ashmira has a finishing move. One attack in ten, she leaps over her target, circles it, and turns it to petals with a kiss.
 new: The kiss defeats its target for good, even through a shield or Revive. Bosses and Titans are immune.
