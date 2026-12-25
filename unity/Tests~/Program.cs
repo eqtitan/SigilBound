@@ -239,6 +239,7 @@ static class Program
         SaveSafetyTests.Run(Check);
         RelicTests.Run(Check);
         AshmiraTests.Run(Check);
+        CloseUpModelTests.Run(Check);
         PuzzleCloseupTests.Run(Check);
         RankUpTests.Run(Check);
         ReleaseTests.Run(Check);

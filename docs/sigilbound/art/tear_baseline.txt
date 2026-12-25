@@ -90,7 +90,12 @@ ansel area=0 loose=0 still=0 sunk=10 float=493 holes=0
 # with --prepared on her first real build. First real builds (PR #85 runs 47038660394, 47109900932; frames looked at in
 # docs/sigilbound/qa/evidence/ashmira/REVIEW.md): area 279, sunk 8-16, loose/float 0, holes 63. Line = the larger of game
 # and offline (header rule): area 279 from the game, sunk 27 from the offline sweep (the game simulates her cape).
-ashmira area=279 loose=0 still=0 sunk=27 float=0 holes=63
+# 2026-12-24 rebuild (hand/ashmira): offline area 35, sunk 10. Holes 63 -> 3027: her hair is overlapping open locks and the clasps and cuffs are open
+# rings, all with nothing but herself behind them (solid_check: 1.0% see-through at worst, from the top). Area line lowered to match.
+# 2026-12-25 sculpted version: a longer shoulder cape that hides the bare arm. Every flag is its back hem, drawn wide where an arm reaches forward or
+# she falls (tear_view: Ignite 1, QueenIdle 3, Death01 2, Pyre 3); no hole or torn edge in the frames (all clips filmed front and back in the game).
+# Offline area 463 (842 before geo.py's MH spread the pull along the hem). Holes 3320: more open locks of hair.
+ashmira area=465 loose=0 still=0 sunk=27 float=0 holes=3320
 astrid area=555 loose=0 still=0 sunk=16 float=0 holes=49
 augustin area=4076 loose=0 still=0 sunk=75 float=0 holes=78
 # aurelia wendel: the game's area, 2026-12-11 (proof run 48719632335 on #107 71c9a9c1); the old 70 and 848 were offline numbers, and
