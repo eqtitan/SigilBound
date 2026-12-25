@@ -157,7 +157,8 @@ namespace Sigilbound.Core
             if (h == null || !h.HasForms) return null;
             var sw = h.Skills.FirstOrDefault(s => s.Fx.Any(f => f.Type == FxType.Form));
             int turns = sw?.Fx.First(f => f.Type == FxType.Form).Turns ?? 0;
-            return $"Two forms: {h.BaseFormName} ({GameData.RoleName(h.Role)}) and {h.FormName} ({GameData.RoleName(h.FormRole)}). {sw?.Name ?? "Her ultimate"} makes her the {h.FormName} for {turns} of her turns.";
+            return $"Two forms: {h.BaseFormName} ({GameData.RoleName(h.Role)}) and {h.FormName} ({GameData.RoleName(h.FormRole)}). {sw?.Name ?? "Her ultimate"} makes her the {h.FormName} for {turns} of her turns."
+                + (h.Finisher > 0 ? $" Last Kiss: each attack has a {h.Finisher * 100:0}% chance to defeat its target for good (not bosses or Titans)." : "");
         }
 
         // A hero's passive, or null (Unity-only roster heroes).

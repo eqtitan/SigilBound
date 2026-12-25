@@ -65,6 +65,22 @@ static class AshmiraTests
             check(reasons && lockedWhy && ui, "release: the hero page names why a hero is kept (Mythical, In your team, Locked) and never toasts a release that didn't happen (QA B1)");
         }
 
+        // ---------- the finishing move ----------
+        {
+            double was = ash.Finisher;
+            List<BattleEvent> Strike(Action<Unit> prep, out Unit t, bool titan = false, double chance = 1)
+            {
+                ash.Finisher = chance; var a = U(true, ash); var foe = U(false, Dummy, 900000); foe.Titan = titan; prep(foe); t = foe;
+                var b = Fight(new List<Unit> { a }, new List<Unit> { foe, U(false, Dummy, 900000) }, titan); b.BeginTurn(a); return b.Act(a, 0, foe);
+            }
+            var ev = Strike(f => { f.Effects.Add(new Effect { Type = FxType.Revive, Turns = 9, Val = 50 }); f.Effects.Add(new Effect { Type = FxType.Shield, Turns = 9, Val = 500000 }); }, out var fell);
+            check(!fell.Alive && fell.Hp == 0 && ev.Any(e => e.Finisher && e.Unit == fell) && !ev.Any(e => e.Text == "Revived!"), "finishing move: kills through a shield and a Revive, and nobody comes back");
+            var evB = Strike(f => f.Boss = true, out var boss); var evT = Strike(f => { }, out var tit, true);
+            check(boss.Alive && tit.Alive && !evB.Any(e => e.Finisher) && !evT.Any(e => e.Finisher) && Dmg(evB, boss) > 0, "finishing move: bosses and the Titan are immune and take the normal hit");
+            ash.Finisher = was; int n = 0; ash.Finisher = 0.1;
+            for (int i = 0; i < 4000; i++) { var a = U(true, ash); var f = U(false, Dummy, 900000); var b = new Battle(new List<Unit> { a }, new List<List<Unit>> { new List<Unit> { f } }, new Random(i * 7919 + 3), false, 0); b.BeginTurn(a); if (b.Act(a, 0, f).Any(e => e.Finisher)) n++; }
+            ash.Finisher = was; check(was == 0.1 && n > 320 && n < 480 && Heroes.Count(h => h.Finisher > 0) == 1, $"finishing move: 1 attack in 10, hers alone ({n} of 4000)");
+        }
         // ---------- two forms ----------
         {
             var a = U(true, ash); var friend = U(true, Dummy); var foe = U(false, Dummy);

@@ -12,6 +12,7 @@ Quaternius models: https://quaternius.com
 == Sound and music ==
 Kenney sound packs (CC0 1.0): https://kenney.nl
 "Battle Theme A" by cynicmusic (CC0 1.0): https://opengameart.org/content/battle-theme-a
+Ashmira's voice: made with Kokoro-82M by hexgrad (Apache 2.0): https://huggingface.co/hexgrad/Kokoro-82M
 Battle sounds designed from CC0 recordings by Kenney, sfx-kit contributors and OpenGameArt authors (CC0 1.0)
 Sigilbound (project music and sound)
 

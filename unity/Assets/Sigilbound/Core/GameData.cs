@@ -51,6 +51,7 @@ namespace Sigilbound.Core
         // then switches back. Forms exist only in battle (nothing is saved). Null FormSkills = a one-form hero.
         public SkillDef[] FormSkills; public string BaseFormName, FormName; public Role FormRole;
         public double FormAtk = 1, FormDef = 1, FormTm;
+        public double Finisher;   // the chance that one of its attacks is a finishing move (Battle.Act)
         public string FormUlt;    // form 2's ultimate clip (form 1's is HeroUlts); null = HeroUlts for both
         public bool HasForms => FormSkills != null && FormSkills.Length > 0;
         // The battle template of form 2 (same id, name and rarity; FormSkills as its skills). Made once.
@@ -58,7 +59,7 @@ namespace Sigilbound.Core
         public HeroDef Form2 => !HasForms ? null : _form2 ??= new HeroDef
         {
             Id = Id, Name = Name, Rarity = Rarity, Element = Element, Role = FormRole, Skills = FormSkills, FallHeal = FallHeal, Flare = Flare,
-            Dedication = Dedication, BaseFormName = BaseFormName, FormName = FormName, FormRole = FormRole, FormAtk = FormAtk, FormDef = FormDef, FormTm = FormTm, FormUlt = FormUlt,
+            Dedication = Dedication, BaseFormName = BaseFormName, FormName = FormName, FormRole = FormRole, FormAtk = FormAtk, FormDef = FormDef, FormTm = FormTm, Finisher = Finisher, FormUlt = FormUlt,
             Base = this,
         };
         public HeroDef Base;      // set on a Form2 template: the hero's own (form 1) definition
@@ -329,7 +330,7 @@ namespace Sigilbound.Core
             // Skill numbers tuned from the design's first numbers with Tests~ "ashmira" (the RosterTests balance yardstick against
             // Seraphine raised to Mythical: 22% -> 48%); the edge over Legendaries is the 1.7 rarity multiplier, not the kit.
             new HeroDef { Id = "ashmira", Name = "Ashmira Emberseed", Rarity = Rarity.Mythical, Element = Element.Flame, Role = Role.Support,
-                BaseFormName = "Orchard Warden", FormName = "Ember Queen", FormRole = Role.Attack, FormAtk = 1.3, FormDef = 0.85, FormTm = 0.1, FormUlt = "Sig_Ashmira_Pyre",
+                BaseFormName = "Orchard Warden", FormName = "Ember Queen", FormRole = Role.Attack, FormAtk = 1.3, FormDef = 0.85, FormTm = 0.1, FormUlt = "Sig_Ashmira_Pyre", Finisher = 0.1,
                 Skills = new[]
                 {
                     S("Seed Toss", E, 1.2, 0, F(FxType.Burn, 2, 0.5)),

@@ -63,6 +63,9 @@ static class SoundTests
         // the battle theme is the seamless loop cut (loop_battle.py), not the original that fades out
         check(tracks.TryGetValue("battle", out var bt) && bt == "music_battle" && !Directory.GetFiles(audio, "battle_theme.*").Any(f => !f.EndsWith(".meta")),
             "music: battles play the looped battle theme (music_battle), and the fading original is not shipped");
+        // The Ult bus starts one cue a beat: her "Not again!" and the rage under it start together, so her lines need another bus.
+        int say = src.IndexOf("StartsWith(\"ash_say_\")) return Bus."), ash = src.IndexOf("StartsWith(\"ash_\")) return Bus.Ult");
+        check(say > 0 && say < ash && !src.Substring(say, 60).Contains("Bus.Ult"), "sounds: Ashmira's voice has a bus apart from her spells, so a line never mutes the blow it starts with");
         var heroes = Sigilbound.Core.GameData.Heroes;
         var noArmour = heroes.Where(h => !Sigilbound.Core.HeroArmour.Table.ContainsKey(h.Id)).Select(h => h.Id).ToList();
         var kinds = heroes.Select(h => Sigilbound.Core.HeroArmour.Of(h.Id, h.Role)).Distinct().Count();
