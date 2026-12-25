@@ -166,6 +166,9 @@ def _obrecht(b):   # Flue Roar: a furnace roaring up the flue
     roar(b, 55, 0.0, 1.6, 0.65, 0.8, 106); place(b, sweep_air(1.2, 200, 900, seed=107) * 0.4, 0.0)
 def _vorgrim(b):   # Molten Execution: a dragon's roar into a molten blow
     roar(b, 95, 0.0, 1.0, 0.6, 0.45, 108); slam(b, HIT + 0.15, 0.6); place(b, embers(1.5, 40, 109) * 0.4, HIT + 0.2)
+def _edda(b):      # Pyre of Vows: three struck iron vows leading into the blow, then her fallen company's low oath over the pyre
+    for i, t in enumerate((0.06, 0.25, HIT)): place(b, bell(57 + (0, 0, 7)[i], 1.6, 0.5, 0.9) * (0.22, 0.28, 0.45)[i], t, (-0.4, 0.4, 0.0)[i])
+    slam(b, HIT, 0.45); choir_at(b, [45, 52, 57, 61], HIT + 0.05, 1.9, 1.0); place(b, embers(1.8, 34, 160) * 0.4, HIT + 0.2)
 def _ashmira(b):   # Ripen (Orchard Warden): a pomegranate bursting, a warm choir and a harp lift
     pop(b, HIT, 0.7); choir_at(b, [62, 66, 69, 74], HIT, 1.9, 0.9); gliss(b, [62, 66, 69, 74, 78, 81], HIT + 0.05, 0.06, 0.3)
 def _ashmira_queen(b):   # Heart of the Pyre (Ember Queen): the seed-blade's cut, a fire roar and a brass call
@@ -235,7 +238,7 @@ HEROES = {   # id -> (element, motif)
     "ashmira": ("flame", _ashmira), "ashmira_queen": ("flame", _ashmira_queen),
     "aelira": ("tide", _aelira), "azura": ("tide", _azura), "morvoren": ("tide", _morvoren), "leofric": ("tide", _leofric),
     "ulfgar": ("gale", _ulfgar), "zephyrine": ("gale", _zephyrine), "stormbearer": ("gale", _stormbearer), "aveline": ("gale", _aveline),
-    "seraphine": ("light", _seraphine), "solenne": ("light", _solenne), "aurex": ("light", _aurex), "clemence": ("light", _clemence),
+    "seraphine": ("light", _seraphine), "edda": ("light", _edda), "solenne": ("light", _solenne), "aurex": ("light", _aurex), "clemence": ("light", _clemence),
     "hartwin": ("light", _hartwin),
     "morwenna": ("shadow", _morwenna), "nocturne": ("shadow", _nocturne), "kaelith": ("shadow", _kaelith), "vex": ("shadow", _vex),
     "aldric": ("shadow", _aldric), "ondessa": ("shadow", _ondessa), "nyssa": ("shadow", _nyssa), "gloam": ("shadow", _gloam),

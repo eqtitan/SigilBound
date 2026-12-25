@@ -12,9 +12,9 @@ namespace Sigilbound.Core
     {
         // Left to the collider clamp. titan: no hero, falls in clips of its own. odo, obrecht: their clamp has a pad and their weapons turns
         // that were set against it (FallPose). mabon, merrit: they rest on the big item on their back (RigProfiles.LegacyBackGear).
-        // bastian, clemence, dorian, faelan, gorrum, hobb, silas: their own falls were made and approved with the clamp. benedict: bulky, much of
+        // bastian, clemence, dorian, edda, faelan, gorrum, hobb, silas: their own falls were made and approved with the clamp. benedict: bulky, much of
         // him far off the spine; measured by the trunk he lay deeper than with the clamp.
-        public static readonly HashSet<string> Off = new HashSet<string> { "titan", "odo", "obrecht", "mabon", "merrit", "bastian", "benedict", "clemence", "dorian", "faelan", "gorrum", "hobb", "silas" };
+        public static readonly HashSet<string> Off = new HashSet<string> { "titan", "odo", "obrecht", "mabon", "merrit", "bastian", "benedict", "clemence", "dorian", "edda", "faelan", "gorrum", "hobb", "silas" };
         public static bool On(string heroId) => heroId != null && !Off.Contains(heroId);
 
         // What counts as the trunk: vertices of the pelvis and spine between a little below the pelvis and the neck, no farther from that

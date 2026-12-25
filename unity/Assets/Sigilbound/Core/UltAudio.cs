@@ -9,7 +9,7 @@ namespace Sigilbound.Core
         // Heroes with their own signature. ashmira_queen is Ashmira's Ember Queen form (her form-2 template keeps her id).
         public static readonly string[] Heroes =
         {
-            "vaelith", "kharra", "wick", "pyrrhus", "ilsabet", "obrecht", "vorgrim", "ashmira", "ashmira_queen",
+            "vaelith", "kharra", "wick", "pyrrhus", "ilsabet", "obrecht", "vorgrim", "edda", "ashmira", "ashmira_queen",
             "aelira", "azura", "morvoren", "leofric",
             "ulfgar", "zephyrine", "stormbearer", "aveline",
             "seraphine", "solenne", "aurex", "clemence", "hartwin",

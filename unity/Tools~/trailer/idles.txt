@@ -148,4 +148,5 @@ ambrose Sword_Idle
 lune Spell_Simple_Idle_Loop
 aldric Sword_Idle
 ondessa Spell_Simple_Idle_Loop
+edda Sig_Edda_Ready
 titan Idle_Loop
