@@ -49,6 +49,30 @@ for a in(C,TN,ro,me): a[pd]=a[q]
 far=d>12;C[far]=np.array([60,48,40])/255.;ro[far]=.6;me[far]=0
 for key,r in R.items():
     if r['mat']=='wool': x,y=at[key];w,h=items[key];C[y:y+h,x:x+w]*=WOOL
+def lie_down():
+    """the hair rises from the hairline at a slope instead of standing up as a wall over the brow"""
+    s=next(p for p in P if p['key']=='skin0');tr=cKDTree(s['V']);q=np.where(np.isin(own_v,[i for i,p in enumerate(P) if p['name']=='hair']))[0];X=V[q];d,j=tr.query(X,k=6);w=1/(d+.002);w/=w.sum(1,keepdims=True);sp=(s['V'][j]*w[...,None]).sum(1);n=nz((s['N'][j]*w[...,None]).sum(1));o=((X-sp)*n).sum(1)
+    e=X[(o<.0012)&(X[:,2]>.0)&(X[:,1]>1.60)];dist=cKDTree(e).query(X-n*np.maximum(o,0)[:,None])[0];lim=.0015+.0165*(1-np.exp(-dist/.020))+.25*np.maximum(dist-.035,0);k=np.where(X[:,2]>-.02,np.clip((X[:,2]+.02)/.04,0,1),0);dn=np.maximum(o-lim,0)*k;print('hair laid down by up to',round(float(dn.max())*1000,1),'mm; stood',np.round(np.percentile(o[k>0],[50,90,100])*1000,1))
+    D_=-n*dn[:,None];V[q]+=D_;m['R'][q]+=D_@b.M[b.ix['Head']][:3,:3]
+lie_down()
+def hairline():
+    """fine strands painted on the skin where the solid hair ends (brow, temples, by the ears), so it grows out of the skin and doesn't sit on it as a
+    cap; and more depth between the clumps"""
+    rng=np.random.default_rng(7);tr=[];hp=[]
+    for i,p in enumerate(P):
+        if p['name'] in('hair','hair_side'): a=m['V'][m['F'][m['own']==i]] if 'own' in m else p['V'][p['F']];w=rng.dirichlet([1,1,1],(len(a),60));hp.append(np.einsum('nki,nij->nkj',w,a).reshape(-1,3))
+    hp=np.concatenate(hp)
+    def noise(a,n,k,sig):                                            # a random row along the hairline angle
+        r=gaussian_filter(rng.random(n),sig,mode='wrap');r=(r-r.min())/(r.max()-r.min());return r[(((a+np.pi)/(2*np.pi)*n*k).astype(int))%n]
+    for i,p in enumerate(P):
+        if p['key']!='skin0': continue
+        x,y=at['skin0'];w,h=items['skin0'];q=own_v==i;f=m['F'][m['own']==i];t,bc,_=uvras(UV*S-[x,y],f,w,h,6);k=t>=0;X=interp(V,f,t,bc)[k];Nn=nz(interp(N,f,t,bc)[k]);sub=rng.permutation(len(X))[:60000]
+        dd,j=cKDTree(X[sub]).query(hp);o=hp[((hp-X[sub][j])*Nn[sub][j]).sum(1)>.0002];near=(X[:,1]>1.575);d=np.full(len(X),1.);d[near]=cKDTree(o).query(X[near])[0]
+        a=np.arctan2(X[:,0],X[:,1]-1.62);ln=.0020+.0072*noise(a,2600,1,2.0)**2+.0014*noise(a,300,1,3.);al=np.clip((ln-d)/.0040+.35,0,1)*(.45+.55*noise(a,4200,1,1.));tone=.58+.45*noise(a,3600,1,1.6);c=C[y:y+h,x:x+w];q_=c[k];hc=np.array([.50,.40,.29])
+        sc=np.clip(1-np.abs(q_-np.array([122,98,78])/255.).max(1)/.10,0,1)*near;al=np.maximum(al,sc*.9);al=al*(X[:,2]>-.06);q_=q_*(1-al[:,None])+hc*tone[:,None]*al[:,None];c[k]=q_
+    for key in('hair','braid'):
+        x,y=at[key];w,h=items[key];c=C[y:y+h,x:x+w];l=c.mean(-1);b_=gaussian_filter(l,34);g_=np.clip(1+.95*(l-b_)/np.maximum(b_,.1),.45,1.5);C[y:y+h,x:x+w]=np.clip(c*g_[...,None]*np.array([1.0,.975,.95]),0,1)
+hairline()
 h2=S//2;half=lambda a:a.reshape(h2,2,h2,2,-1).mean((1,3));sv=lambda a,n:Image.fromarray((np.clip(a,0,1)*255).round().astype('u1')).save(NAME+n,compress_level=3)
 sv(half(C),'_albedo.png');sv(nz(half(TN))*.5+.5,'_normal.png');sv(np.dstack([half(me)*.83,half(1-ro)*(1-.36*half(me)),np.zeros((h2,h2))]),'_mat.png')
 # ---- the model, in the rest pose
