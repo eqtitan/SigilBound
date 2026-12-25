@@ -95,7 +95,8 @@ FITS.corran = { restLike: ["pelvis"], joints: {}, keepWeights: true, minIsland: 
 // joint, median of 15 rays (scratchpad rc/ray.py), checked on side sheets; joints the rays missed are interpolated by
 // height or taken from loop cross-sections (Wystan's open coat). Only z changes; every other joint stays where it is
 // (pinOthers), weights, islands and the mesh are untouched. Run as  node i3d_refit.mjs recentre:HERO IN OUT.
-const T = (o) => ({ keepWeights: true, minIsland: 1, pinOthers: true, joints: Object.fromEntries(Object.entries(o).map(([k, z]) => [k, { z }])) });
+const T = (o) => ({ keepWeights: true, minIsland: 1, pinOthers: true,
+  joints: Object.fromEntries(Object.entries(o).map(([k, z]) => [k, typeof z === "number" ? { z } : z])) });   // number = depth only
 export const RECENTRE = {
   // shipped (matched sheets: clearly less torn skin in Sword_Attack, Jog, Punch_Cross; tear_check torn area -41%)
   benedict: T({ pelvis: -0.105, spine_01: -0.11, spine_02: -0.10, spine_03: -0.11, neck_01: -0.09, Head: -0.087 }),   // pilot 1's depths
@@ -105,10 +106,14 @@ export const RECENTRE = {
   // Alone it gained little (section 10); his spine sat on the chest 30 cm in front of the arm pivots, so trunk weights tore the
   // shoulder blades until both moved. Run this, compress-hd, then  python3 blenderforge/i3d_soft.py GLB GLB wystan.
   wystan: T({ pelvis: 0.02, spine_01: 0.02, spine_02: 0.02, spine_03: 0.02, neck_01: 0.02, Head: -0.01 }),
+  // shipped 2026-12-24 TOGETHER with blenderforge/i3d_soft.py HERO (BASE_BODY_PLAN section 12): alone these gained nothing visible on
+  // 2026-12-04, because the sheets that tore were calves, hair and cape on the wrong bones. Poppy needed more than depths: her rest pose was a
+  // crouch (blenderforge/i3d_straight.py).
+  neve: T({ spine_01: 0.005, spine_02: 0.02, spine_03: 0.02 }),
+  aurex: T({ pelvis: -0.035, spine_01: -0.03, spine_02: -0.02, spine_03: -0.03 }),
   // tried 2026-12-04, not shipped (no visible gain on matched sheets; numbers in BASE_BODY_PLAN section 9):
-  // aurex { pelvis -0.018, spine_01..03 -0.013/-0.007/-0.001 }, neve { spine_03 -0.081 }, odo { pelvis -0.04, spine_01 0.018,
-  // spine_02 0.012, spine_03 -0.096, neck_01 -0.205 }, poppy { pelvis/spine_01 0.012,
-  // spine_03 0.038 }; worse: talvo { neck_01 0.021 }, corran { neck_01 0.003 }; no change: nell { spine_03 0 }.
+  // odo { pelvis -0.04, spine_01 0.018,
+  // spine_02 0.012, spine_03 -0.096, neck_01 -0.205 }; worse: talvo { neck_01 0.021 }, corran { neck_01 0.003 }; no change: nell { spine_03 0 }.
 };
 
 const DEFORM = ["pelvis", "spine_01", "spine_02", "spine_03", "neck_01", "Head", "clavicle_l", "upperarm_l", "lowerarm_l", "hand_l",
