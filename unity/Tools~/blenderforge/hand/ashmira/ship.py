@@ -1,7 +1,7 @@
 # ship.py: textures and GLBs from the build folder into the repo's source folders
 from PIL import Image
 import subprocess,os
-import base;M=base.R+'/../models/';s=''
+import base;M=os.environ.get('OUTM') or base.R+'/../models/';s=''
 def tex(o,alb,nrm,mask,ao,q):
     for n,z in(('albedo',alb),('normal',nrm)):Image.open(s+n+'.png').convert('RGB').resize(z,1).save(o+n+'.jpg',quality=q,subsampling=0,comment=b'sb-tex-v1')
     Image.open(s+'ao.png').resize(ao,1).save(o+'ao.jpg',quality=88)

@@ -32,7 +32,7 @@
   "chains": [],
   "tool": "hand/ashmira/export.py",
   "verdict": "kept (2026-12-24 rebuild; every move filmed in the running game)",
-  "note": "built in code (blenderforge/build_ashmira_rebuild.sh): cloak on 5 cape-kind chains sb_20..24, pomegranate and seed-blade on form swap bones, each with its own closed right hand; never run physics_rig.py on this GLB, rebuild it with build_ashmira_rebuild.sh"
+  "note": "built in code (blenderforge/build_ashmira_rebuild.sh): cloak on 5 cape-kind chains sb_20..24, hair on 6 hair-kind chains sb_40..45, pomegranate and seed-blade on form swap bones, each with its own closed right hand; never run physics_rig.py on this GLB, rebuild it with build_ashmira_rebuild.sh"
  },
  "juno": {
   "chains": [],

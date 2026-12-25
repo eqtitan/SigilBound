@@ -5,9 +5,10 @@
 # A merged branch's entry goes ON TOP with the merge date, never at the date it was written: the game only shows
 # entries above the last one a player saw (ChangelogTests checks this against Tests~/fixtures/changelog-released.txt).
 
-## 2026-12-24 | Ashmira Emberseed, rebuilt
-new: Ashmira is rebuilt: great ribbed horns, layered hair, a stitched cloak with gold clasps, and a hand that truly holds her pomegranate and her seed-blade.
-new: Tap Close-up on her page to see her most detailed model yet, down to her lashes and single strands of hair. (Medium and High quality.)
+## 2026-12-25 | Ashmira Emberseed, sculpted anew
+new: Ashmira is sculpted anew: a finer face, a stitched leather suit with real folds, worn ram's horns, flame clasps, and a hand that truly holds her pomegranate and her seed-blade.
+new: Her hair is made of thousands of strands, and it sways when she moves.
+new: Tap Close-up on her page to see her most detailed model yet, down to her brows, lashes and single strands of hair. (Medium and High quality.)
 ## 2026-12-24 | Ashmira burns brighter
 new: Ashmira's six spells have new effects: real fire, falling petals, golden seals and a tree of light.
 new: Each of her spells has its own sounds, from the wind-up to the blow.

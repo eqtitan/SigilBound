@@ -235,6 +235,10 @@ namespace Sigilbound.Core
             // her own moves (RisingCut, Pyre, run 48791632652): the back leg came through, up to 38 cm. At 12 degrees the swing limit held the cape in the leg's way
             // (Inertia: main's world-inertia setting for capes, GEAR_PHYSICS.md 5, kept as on main)
             // 2026-12-24 rebuild: a longer cloak that hangs closer to her slimmer legs, so the leg colliders are her measured girth plus the cloth's clearance
+            // Ashmira's shoulder-length hair (sculpted, 2026-12-25): six locks sb_40..45 on Head (hand/ashmira/export.py). It rests on her cloak, so it
+            // meets only her head (Mask 1), with a thin joint and a head 2.5 cm smaller than the measured one, which counts the hair itself and pushed
+            // the side locks out at rest. Softer and with some gravity: it lags a turn of the head and hangs when she bows
+            ["ashmira:hair"] = new SpringRig { Stiffness = 2.2f, Drag = 0.42f, Gravity = 0.5f, JointRadius = 0.006f, MaxAngle = 22f, Inflate = -0.025f, Inertia = 0.8f, Mask = 1 },
             ["ashmira:cape"] = new SpringRig { Stiffness = 2.2f, Drag = 0.55f, Gravity = 0f, JointRadius = 0.025f, MaxAngle = 25f, Inflate = 0.045f, FloorBand = 0.05f, HipR = 0.12f, CalfR = 0.13f, ThighR = 0.105f, Inertia = 0.8f },
             // Juno (regenerated from her card, 2026-12-05): a built robe skirt on Skirt-kind chains sb_0..7 (accessory_attach --skirt,
             // two-layer ring, 50-degree front opening as on her card) over slim leggings and knee boots; Azura's skirt numbers with

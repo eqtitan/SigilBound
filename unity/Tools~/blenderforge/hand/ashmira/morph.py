@@ -10,7 +10,7 @@ def blink(p):
     for sd,c in zip((1,-1),E):
         d=(V-c[:3])*[sd,1,1];r=np.linalg.norm(d,axis=1);az=np.degrees(np.arctan2(d[:,0],d[:,2]));el=np.degrees(np.arcsin(np.clip(d[:,1]/np.maximum(r,1e-9),-1,1)));u=np.interp(az,AZ,UP);l=np.interp(az,AZ,LO);k=(r<c[3]+.012)&(d[:,2]>0)&(np.abs(az)<75)&(el>(u+l)/2)
         if p['name']=='lash':k=V[:,0]*sd>0
-        f=sm(34,1,el-u)*sm(c[3]+.012,c[3]+.005,r)*sm(75,62,np.abs(az));f=np.where(p['name']=='lash',1.,f);el2=np.radians(el-(u-l-.5)*f);r2=np.where(p['name']=='lash',r,np.maximum(r,c[3]+.0012));h=np.cos(el2)*r2;Q=np.stack([h*np.sin(np.radians(az)),np.sin(el2)*r2,h*np.cos(np.radians(az))],1);D[k]=((Q-d)*[sd,1,1])[k]
+        f=sm(34,1,el-u)*sm(c[3]+.012,c[3]+.005,r)*sm(75,62,np.abs(az));f=np.where(p['name']=='lash',1.,f);el2=np.radians(el-(u-l+1.2)*f);r2=np.where(p['name']=='lash',r,np.maximum(r,c[3]+.0012));h=np.cos(el2)*r2;Q=np.stack([h*np.sin(np.radians(az)),np.sin(el2)*r2,h*np.cos(np.radians(az))],1);D[k]=((Q-d)*[sd,1,1])[k]
     return D
 def smile(p):
     V=p['V'];D=np.zeros_like(V)
