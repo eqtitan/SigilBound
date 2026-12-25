@@ -9,6 +9,10 @@
 new: Ashmira is sculpted anew: a finer face, a stitched leather suit with real folds, worn ram's horns, flame clasps, and a hand that truly holds her pomegranate and her seed-blade.
 new: Her hair is made of thousands of strands, and it sways when she moves.
 new: Tap Close-up on her page to see her most detailed model yet, down to her brows, lashes and single strands of hair. (Medium and High quality.)
+## 2026-12-24 | Neve, Poppy and Aurex move better
+fix: Neve and Aurex now bend from the middle of their bodies.
+fix: Poppy stands up straight with both feet on the ground, instead of leaning with one leg in the air.
+fix: Neve's legs and hair and Aurex's cape, legs and halo no longer stretch into sheets when they run, swing or fall.
 ## 2026-12-24 | Ashmira burns brighter
 new: Ashmira's six spells have new effects: real fire, falling petals, golden seals and a tree of light.
 new: Each of her spells has its own sounds, from the wind-up to the blow.
