@@ -655,6 +655,29 @@ namespace Sigilbound.Client
             for (float t = 0; t < seconds; t += Time.deltaTime) { transform.position = Vector3.Lerp(from, to, EaseIO(t / seconds)); yield return null; }
             transform.position = to; _busy = false;
         }
+        // Home again after the kiss (owner, 2026-12-25: she used to backpedal): she turns her back on the petals and struts to her
+        // place, facing the way she goes, then turns to the foes. A walk with AshStrut's hips on it; the feet keep the ground.
+        public static float StrutTime(float dist) => Mathf.Clamp(dist / 1.15f, 1.6f, 5f);
+        public IEnumerator FinishStrut()
+        {
+            var m = _model; Vector3 from = transform.position, d = _home - from; d.y = 0; float dist = d.magnitude;
+            if (m == null || !m.Has("Walk_Loop") || dist < 0.6f) yield break;
+            _busy = true; if (_turnCo != null) { StopCoroutine(_turnCo); _turnCo = null; }
+            float dur = StrutTime(dist), scale = Model != null ? Model.localScale.x : 1f; var ahead = Quaternion.LookRotation(d); var start = transform.rotation;
+            var strut = GetComponent<AshStrut>(); if (strut == null) { strut = gameObject.AddComponent<AshStrut>(); strut.Find(m); }
+            strut.enabled = true; strut.Want = 1;
+            m.Play("Walk_Loop", true, 0.35f, (float)Travel.ClipSpeed("Walk_Loop", dist, dur, scale, Unit.Template.Id));
+            BattleController.Beat?.Invoke($"travel {Unit.Template.Id} strut dist={dist:0.00} time={dur:0.000} slide={Travel.Slide("Walk_Loop", dist, dur, scale, Unit.Template.Id):0.00}");
+            const float pivot = 0.55f;   // she turns on the spot first, and only then sets off
+            for (float t = 0; t < pivot + dur; t += Time.deltaTime)
+            {
+                transform.rotation = Quaternion.Slerp(start, ahead, EaseIO(Mathf.Clamp01(t / pivot)));
+                transform.position = Vector3.Lerp(from, _home, (float)Travel.Progress(Mathf.Clamp01((t - pivot * 0.6f) / (dur + pivot * 0.4f)))); yield return null;
+            }
+            transform.position = _home; strut.Want = 0; m.Idle(0.35f);
+            var there = transform.rotation; for (float t = 0; t < 0.45f; t += Time.deltaTime) { transform.rotation = Quaternion.Slerp(there, _homeRot, EaseIO(t / 0.45f)); yield return null; }
+            transform.rotation = _homeRot; _busy = false;
+        }
         AshGaze Gaze(Vector3 at, float want, float lean)
         {
             var g = GetComponent<AshGaze>(); if (g == null) { g = gameObject.AddComponent<AshGaze>(); if (_model != null) { g.Head = BodyShaper.Find(_model.Root.transform, "Head"); g.Chest = BodyShaper.Find(_model.Root.transform, "spine_03"); } }

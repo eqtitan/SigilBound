@@ -929,16 +929,17 @@ namespace Sigilbound.Client
             var skull = fv.Hero != null ? BodyShaper.Find(fv.Hero.Root.transform, "Head") : null; float mouth = skull != null ? Mathf.Clamp(skull.position.y - aim.y + 0.04f * tall, 0.6f, 3.6f) : tall * 0.86f; var eyes = aim + Vector3.up * (mouth + 0.06f);   // a hunched beast's head hangs below its height
             Vector3 Round(float a) => aim + (front * Mathf.Cos(a) + near * Mathf.Sin(a)) * reach;
             float A0 = tall > 2.3f ? 3.9f : 2.5f, A1 = tall > 2.3f ? 0 : 2 * Mathf.PI; float turn = Vector3.Dot(front, right) < 0 ? -1 : 1;   // in front of the foe's back, then round its far side, so her face and her eyes are to the camera; a big foe would hide her there, so she passes in front of it
-            Vector3 pos0 = arena.Cam.transform.position, look0 = pos0 + arena.Cam.transform.forward * Vector3.Distance(pos0, aim); float fov0 = arena.Cam.fieldOfView, blend = 0, mood = 0, close = 0; if (cam) CamHome(0); int run = _camRun; bool film = cam, pull = false;
+            Vector3 pos0 = arena.Cam.transform.position, look0 = pos0 + arena.Cam.transform.forward * Vector3.Distance(pos0, aim); float fov0 = arena.Cam.fieldOfView, blend = 0, mood = 0, close = 0, strut = 0; if (cam) CamHome(0); int run = _camRun; bool film = cam, pull = false;
             IEnumerator Film()
             {
                 while (film && _camRun == run && view != null)
                 {
                     blend = Access.ReduceMotion ? 1 : Mathf.MoveTowards(blend, 1, Time.deltaTime / 0.7f);   // one still shot there (Arena.ReducedOverride)
                     mood += Time.deltaTime; float aspect = Mathf.Max(0.5f, arena.Cam.aspect), top = Mathf.Max(tall, hers);
-                    var her = view.transform.position; var mid = Vector3.Lerp(aim, new Vector3(her.x, aim.y, her.z), Access.ReduceMotion ? 0 : 0.3f + 0.2f * close) + Vector3.up * Mathf.Lerp(top * 0.56f, eyes.y - aim.y - 0.12f, close);
-                    float need = Mathf.Max(top * Mathf.Lerp(1.45f, 0.62f, close), Mathf.Lerp(2.9f, 1.3f, close) / aspect), dist = need / (2 * Mathf.Tan(15f * Mathf.Deg2Rad)), swing = turn * (Mathf.Lerp(-10f, 8f, mood / 6f) + 16f * close);
-                    var eye = mid - Quaternion.AngleAxis(swing, Vector3.up) * home * dist + Vector3.up * Mathf.Lerp(0.35f, 0.12f, close); float e = Mathf.SmoothStep(0, 1, blend);
+                    var her = view.transform.position; var mid = Vector3.Lerp(aim, new Vector3(her.x, aim.y, her.z), Access.ReduceMotion ? 0 : 0.3f + 0.2f * close) + Vector3.up * Mathf.Lerp(top * 0.56f, eyes.y - aim.y - 0.12f, close); float w = Mathf.SmoothStep(0, 1, strut); mid = Vector3.Lerp(mid, her + Vector3.up * hers * 0.52f, w);
+                    float need = Mathf.Max(top * Mathf.Lerp(1.45f, 0.62f, close), Mathf.Lerp(2.9f, 1.3f, close) / aspect); need = Mathf.Lerp(need, Mathf.Max(hers * 1.45f, 1.6f / aspect), w); float dist = need / (2 * Mathf.Tan(15f * Mathf.Deg2Rad)), swing = turn * (Mathf.Lerp(-10f, 8f, mood / 6f) + 16f * close);
+                    var from = Vector3.Slerp(Quaternion.AngleAxis(swing, Vector3.up) * home, (home - front * 1.1f).normalized, w);   // walking home, she comes three-quarters on to the camera
+                    var eye = mid - from * dist + Vector3.up * Mathf.Lerp(0.35f, 0.12f, close); float e = Mathf.SmoothStep(0, 1, blend);
                     arena.Override(Vector3.Lerp(pos0, eye, e), Vector3.Lerp(look0, mid, e), Mathf.Lerp(fov0, 30f, e), 1); yield return null;
                 }
             }
@@ -962,8 +963,14 @@ namespace Sigilbound.Client
                 if (fv != null) fv.Hero?.SetFrozen(false);
                 show = StartCoroutine(ShowEvents(events, Palette.Element(u.El), false)); if (fv != null) foreach (var r in fv.GetComponentsInChildren<Renderer>()) r.enabled = false;
             });
-            film = false; if (show != null) yield return show; FinDone(cam);   // held close while the petals go, then the battle again
-            if (view != null) { yield return view.FinishEnd(0.3f); yield return view.Recover(); if (view != null) view.FaceHome(); }
+            if (show != null) yield return show;   // held close while the petals go
+            _banner = ""; if (view != null) yield return view.FinishEnd(0.3f);
+            bool follow = cam && !Access.ReduceMotion; if (!follow) { film = false; FinDone(cam); }   // Reduce motion: she walks home in the still battle view
+            IEnumerator Follow() { for (; film; strut = Mathf.MoveTowards(strut, 1, Time.deltaTime / 1.1f)) yield return null; }
+            if (follow) StartCoroutine(Follow());
+            if (view != null) yield return view.FinishStrut();
+            if (follow) { film = false; FinDone(cam); }   // the battle again as she turns back to the foes
+            if (view != null) { yield return view.Recover(); if (view != null) view.FaceHome(); }
             yield return new WaitForSeconds(0.25f);
         }
         // The end of it on every path: the others back, the bars back, the battle camera back.

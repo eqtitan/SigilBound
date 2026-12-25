@@ -105,4 +105,46 @@ namespace Sigilbound.Client
             b.rotation = Quaternion.AngleAxis(yaw, Vector3.up) * b.rotation;
         }
     }
+
+    // The strut home: a stage walk laid over the shared Walk_Loop after the clip has posed the body. The hips swing out over the foot she
+    // stands on and lead each step, the shoulders answer the other way, the head stays level, and each foot lands across the middle line.
+    // The legs are solved to the clip's own footfalls (moved only sideways), so nothing slides. Any body on the shared skeleton can wear it.
+    [DefaultExecutionOrder(110)]
+    public sealed class AshStrut : MonoBehaviour
+    {
+        public float Want; float _k; HeroModel _m; Transform _pelvis, _head; Transform[] _spine, _l, _r;
+        public void Find(HeroModel m)
+        {
+            _m = m; Transform B(string n) => BodyShaper.Find(m.Root.transform, n);
+            _pelvis = B("pelvis"); _head = B("Head"); _spine = new[] { B("spine_01"), B("spine_02"), B("spine_03") }; _l = new[] { B("thigh_l"), B("calf_l"), B("foot_l") }; _r = new[] { B("thigh_r"), B("calf_r"), B("foot_r") };
+        }
+        void LateUpdate()
+        {
+            _k = Mathf.MoveTowards(_k, Want, Time.deltaTime * 2.5f); if (_k <= 0) { if (Want <= 0) enabled = false; return; }
+            float at = _m == null ? -1 : _m.StateTime("Walk_Loop"), len = _m == null ? 0 : _m.Length("Walk_Loop");
+            if (at < 0 || len <= 0 || _pelvis == null || _head == null || System.Array.IndexOf(_spine, null) >= 0 || System.Array.IndexOf(_l, null) >= 0 || System.Array.IndexOf(_r, null) >= 0) return;
+            // Walk_Loop: the left foot is farthest ahead at 0 and she stands on it for the first half.
+            float k = Mathf.SmoothStep(0, 1, _k), ph = at / len * 2 * Mathf.PI, stand = Mathf.Sin(ph) * k, step = Mathf.Cos(ph) * k;
+            Vector3 up = Vector3.up, fwd = transform.forward, left = -transform.right; float leg = Vector3.Distance(_l[0].position, _l[1].position) + Vector3.Distance(_l[1].position, _l[2].position);
+            Vector3 fl = _l[2].position, fr = _r[2].position; Quaternion ql = _l[2].rotation, qr = _r[2].rotation, qh = _head.rotation;
+            float yaw = 15f * step, roll = -12f * stand;
+            _pelvis.position += left * (0.085f * leg * stand) - up * (0.015f * leg * k);
+            _pelvis.rotation = Quaternion.AngleAxis(yaw, up) * Quaternion.AngleAxis(roll, fwd) * _pelvis.rotation;
+            foreach (var b in _spine) b.rotation = Quaternion.AngleAxis(-yaw * 0.62f, up) * Quaternion.AngleAxis(-roll * 0.47f, fwd) * Quaternion.AngleAxis(-1.8f * k, transform.right) * b.rotation;
+            _head.rotation = Quaternion.Slerp(_head.rotation, Quaternion.AngleAxis(roll * 0.3f, fwd) * qh, k);
+            Foot(_l, fl, ql, left, stand, leg, k); Foot(_r, fr, qr, -left, -stand, leg, k);
+        }
+        // side: outward for this leg; stand: 1 while she stands on it, -1 while it swings past the other (out, so the calves miss each other).
+        void Foot(Transform[] b, Vector3 to, Quaternion q, Vector3 side, float stand, float leg, float k)
+        {
+            float now = Vector3.Dot(to - transform.position, side), want = leg * (-0.03f + 0.13f * Mathf.Max(0, -stand)); to += side * ((want - now) * k);
+            Vector3 hip = b[0].position, knee = b[1].position, ankle = b[2].position; float a = Vector3.Distance(hip, knee), c = Vector3.Distance(knee, ankle);
+            var line = to - hip; float d = Mathf.Clamp(line.magnitude, Mathf.Abs(a - c) + 0.01f, (a + c) * 0.999f); line.Normalize();
+            var bend = Vector3.ProjectOnPlane(knee - hip, line); if (bend.sqrMagnitude < 1e-6f) bend = Vector3.ProjectOnPlane(transform.forward, line); bend.Normalize();
+            float x = (a * a - c * c + d * d) / (2 * d), y = Mathf.Sqrt(Mathf.Max(0, a * a - x * x)); var knee2 = hip + line * x + bend * y;
+            b[0].rotation = Quaternion.FromToRotation(knee - hip, knee2 - hip) * b[0].rotation;
+            b[1].rotation = Quaternion.FromToRotation(b[2].position - b[1].position, hip + line * d - b[1].position) * b[1].rotation;
+            b[2].rotation = q;
+        }
+    }
 }
