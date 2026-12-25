@@ -177,12 +177,13 @@ namespace Sigilbound.Client
             new BusRule(0.9f,  3, 2, 2, 0.06f, 0.12f, 0.56f),  // Status: heal, buff, debuff, stun, poison, shield
             new BusRule(1f,    3, 2, 7, 0.04f, 0.08f, 1f),     // Death: kill, downed
             new BusRule(1f,    2, 1, 9, 0.02f, 0f,    1f),     // Ult: the element signatures
-            new BusRule(1f,    4, 2, 8, 0.04f, 0f,    1f),     // Sting: Titan, lair set-pieces, Hell's Puzzle
+            new BusRule(1f,    4, 2, 8, 0.04f, 0f,    1f),     // Sting: Titan, lair set-pieces, Hell's Puzzle, Ashmira's voice
         };
         public const float BeatSec = 0.04f, DuckAttack = 0.06f, DuckRelease = 0.45f, MusicDuck = 0.4f;   // -8 dB: the listening-clip renderer's music duck (sfx_render.py); in the game the scene mixer's SceneAudioRules.DuckUltDb (-8 dB) does it
         public static Bus BusOf(string name)
         {
             if (string.IsNullOrEmpty(name)) return Bus.Ui;
+            if (name.StartsWith("ash_say_")) return Bus.Sting;   // her voice: Ult takes one cue a beat, so "Not again!" muted the rage under it
             if (name.StartsWith("ult_") || name.StartsWith("ash_")) return Bus.Ult;
             if (name.StartsWith("armour_")) return Bus.Armour;
             if (name == "crit") return Bus.Crit;
