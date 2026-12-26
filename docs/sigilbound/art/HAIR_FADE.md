@@ -17,7 +17,7 @@ Character TD makes the data (hair branches); the hero-shading session owns the l
 - Heroes (13): kasimir corwin nocturne kaito; lumen emeric abel vaelith wick oswin amber merrit aurelia. Faelan,
   Ansel and Bastian were remodelled with hair of their own before this landed, so they have no layer.
   Ivo is left out: his cap sits so low at the nape that only a patchy strip of the layer shows (real build 51997816043).
-  Lumen, Emeric, Abel and Wick also get `models/brow_fill.mjs`: the forehead continues up under the hair, no gap to look through. Hobb stays bald; Mabon is balding by design; Pell is remodelled in wave 1.
+  Lumen, Emeric, Abel and Wick also get `models/brow_fill.mjs`: the forehead continues up under the hair, no gap to look through; then `models/hair_tuck.mjs`: the layer goes under the hair shell instead of poking through it behind the ears. Hobb stays bald; Mabon is balding by design; Pell is remodelled in wave 1.
 
 ## Shared assets (this branch)
 - `unity/Assets/Resources/HairFadeTile.bytes`: a 256x256 RGBA PNG under a .bytes name, so Unity does not import it as an sRGB colour texture; Client/HairFade.cs decodes it linear, wrap Repeat, mips on (no .meta needed).

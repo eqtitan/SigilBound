@@ -5764,7 +5764,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Systems: hero-models, shaders, character-td
 - Symptom: the first real build with working fine hairs (run 51989533354) showed coarse straw on every light-haired hero, a white patch under Corwin's crest and a bright L at Lumen's and Emeric's front hairline.
 - Cause: three separate ones. Cut-out strands are fully on or off, so light hair on darker skin has no soft edge. The dark-paint edge light treated the crown as a silhouette edge. The L was the lit inside of the far temple, seen through the gap dropFringe leaves above the forehead; the hair layer has no part in it, so changing the layer did not close it.
-- Fix: SigilHairFade.hlsl blends hairs over the layer's own scalp colour, 1.8 times finer, with a quarter of the edge light; models/brow_fill.mjs continues the forehead under the hair.
-- Prevention: before blaming a shader for a bright mark, colour the triangles by piece and mark back faces red from the shot's angle. HairFadeTests fails if the include cuts pixels out again.
+- Fix: SigilHairFade.hlsl blends hairs over the layer's own scalp colour, 1.8 times finer, with a quarter of the edge light; models/brow_fill.mjs continues the forehead under the hair, models/hair_tuck.mjs the layer (its ragged top edge came through the shell behind the ears, found by the reviewer in run 52004227286).
+- Prevention: before blaming a shader for a bright mark, colour the triangles by piece and mark back faces red from the shot's angle. HairFadeTests fails if the include cuts pixels out again. PerfBudgetTests fails if it cannot find the hair data of every hero in HairTint.txt: it had passed on 0 heroes after the data moved.
 - Related: L484, L494, L524
 - Evidence: runs 51989533354 (cut-out), 51997811545 (blended, gap still there), 51997816043; docs/sigilbound/art/HAIR_FADE.md

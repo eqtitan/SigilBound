@@ -269,7 +269,7 @@ static class PerfBudgetTests
         check(dofUsers.All(f => File.ReadAllText(f).Contains("PerfBudgets.DofAllowed")),
               "perf budgets: any depth-of-field code asks PerfBudgets.DofAllowed" + (dofUsers.Count == 0 ? " (none yet)" : ": " + string.Join(", ", dofUsers.Select(Path.GetFileName))));
 
-        // Fine hair fade data in the shipped models: COLOR_0 unorm8 and within the bytes budget per hero and for the roster.
+        // Fine hair fade data in the shipped models: TEXCOORD_2 unorm16 and within the bytes budget per hero and for the roster.
         var hd = Path.Combine(root, "Assets", "StreamingAssets", "Models", "heroes_hd");
         if (!Directory.Exists(hd)) { check(true, "perf budgets: StreamingAssets/Models not prepared here (hair data skipped)"); return; }
         long roster = 0; int withHair = 0; var badHair = new System.Collections.Generic.List<string>();
@@ -277,47 +277,53 @@ static class PerfBudgetTests
         {
             byte[] glb;
             try { glb = ModelPack.Open(File.ReadAllBytes(z)); } catch (Exception) { continue; }
-            var (has, unorm8, bytes) = HairData(glb);
+            var (has, unorm16, bytes) = HairData(glb);
             if (!has) continue;
             withHair++; roster += bytes;
-            if (!unorm8) badHair.Add(Path.GetFileName(z) + " COLOR_0 not unorm8");
+            if (!unorm16) badHair.Add(Path.GetFileName(z) + " TEXCOORD_2 not unorm16");
             if (bytes > PerfBudgets.HairBytesPerHero) badHair.Add($"{Path.GetFileName(z)} {bytes / 1000} KB");
         }
+        // every hero in HairTint.txt must be found, or this check has gone blind (it did when the data left COLOR_0)
+        int tinted = File.ReadAllLines(Path.Combine(root, "Assets", "Resources", "HairTint.txt")).Count(l => l.Trim().Length > 0 && !l.TrimStart().StartsWith("#"));
+        check(withHair == tinted, $"perf budgets: the hair data check finds every hero in HairTint.txt ({withHair} of {tinted})");
         check(badHair.Count == 0 && roster <= PerfBudgets.HairBytesRoster,
               $"perf budgets: fine hair fade data on {withHair} heroes, {roster / 1e6:0.00} MB compressed (budget {PerfBudgets.HairBytesPerHero / 1000} KB a hero, {PerfBudgets.HairBytesRoster / 1e6:0.0} MB in all)" + (badHair.Count > 0 ? ": " + string.Join(", ", badHair.Take(5)) : ""));
     }
 
 
-    // Whether a mesh carries the hair fade layer (TEXCOORD_1 and COLOR_0 together), whether COLOR_0 is normalized unsigned bytes,
+    // Whether a mesh carries the hair fade layer (TEXCOORD_1 and TEXCOORD_2 together), whether TEXCOORD_2 is normalized unsigned shorts,
     // and the gzipped size of those two attributes' bytes (what they add to the shipped file, roughly).
-    static (bool has, bool unorm8, long bytes) HairData(byte[] glb)
+    static (bool has, bool unorm16, long bytes) HairData(byte[] glb)
     {
         int jsonLen = BitConverter.ToInt32(glb, 12), bin = 20 + jsonLen + 8;
         using var doc = System.Text.Json.JsonDocument.Parse(Encoding.UTF8.GetString(glb, 20, jsonLen));
         var r = doc.RootElement;
         if (!r.TryGetProperty("meshes", out var meshes)) return (false, true, 0);
         var accs = r.GetProperty("accessors"); var views = r.GetProperty("bufferViews");
-        bool has = false, unorm8 = true; long bytes = 0;
+        bool has = false, unorm16 = true; long bytes = 0;
         foreach (var m in meshes.EnumerateArray())
             foreach (var p in m.GetProperty("primitives").EnumerateArray())
             {
                 var at = p.GetProperty("attributes");
-                if (!at.TryGetProperty("TEXCOORD_1", out var uv1) || !at.TryGetProperty("COLOR_0", out var col)) continue;
+                if (!at.TryGetProperty("TEXCOORD_1", out var uv1) || !at.TryGetProperty("TEXCOORD_2", out var col)) continue;
                 has = true;
                 var ca = accs[col.GetInt32()];
-                unorm8 &= ca.GetProperty("componentType").GetInt32() == 5121 && ca.TryGetProperty("normalized", out var nz) && nz.GetBoolean();
+                unorm16 &= ca.GetProperty("componentType").GetInt32() == 5123 && ca.TryGetProperty("normalized", out var nz) && nz.GetBoolean();
                 foreach (var ai in new[] { uv1.GetInt32(), col.GetInt32() })
                 {
                     var a = accs[ai];
                     if (!a.TryGetProperty("bufferView", out var bvi)) continue;
                     var v = views[bvi.GetInt32()];
-                    int off = bin + (v.TryGetProperty("byteOffset", out var o) ? o.GetInt32() : 0), len = v.GetProperty("byteLength").GetInt32();
-                    if (off + len > glb.Length) continue;
+                    // attributes can share one interleaved view: take only this one's own bytes out of it
+                    int Num(System.Text.Json.JsonElement e, string k, int d) => e.TryGetProperty(k, out var x) ? x.GetInt32() : d;
+                    int size = 2 * (a.GetProperty("componentType").GetInt32() == 5126 ? 4 : 2), step = Num(v, "byteStride", size), n = a.GetProperty("count").GetInt32();
+                    int off = bin + Num(v, "byteOffset", 0) + Num(a, "byteOffset", 0);
+                    if (off + (n - 1) * step + size > glb.Length) continue;
                     using var ms = new MemoryStream();
-                    using (var gz = new GZipStream(ms, CompressionLevel.SmallestSize, true)) gz.Write(glb, off, len);
+                    using (var gz = new GZipStream(ms, CompressionLevel.SmallestSize, true)) for (int k = 0; k < n; k++) gz.Write(glb, off + k * step, size);
                     bytes += ms.Length;
                 }
             }
-        return (has, unorm8, bytes);
+        return (has, unorm16, bytes);
     }
 }
