@@ -65,6 +65,8 @@ namespace Sigilbound.Core
         // linear luminance above HollowLitKnee (about a lit dark robe) bends down by HollowLitBend, hue kept (HollowLit in the shader).
         // Round 7: 0.035 / 45.5 crushed the lit range (pale dresses near-black, folds lost); now 0.045 / 12.5 keeps a slope of
         // about a quarter at a snow-lit dress, plus HollowFloor x the paint's hue x the wrapped light so folds read in dim scenes.
+        // The share of the night edge glow a Hollow keeps (kHollowNight in the shader): all of it washed the body pink in night arenas.
+        public const double HollowNight = 0.15;
         public const double HollowLitKnee = 0.045, HollowLitBend = 12.5, HollowFloor = 0.008;
         public static double HollowLit(double lum) => Math.Min(lum, HollowLitKnee) + Math.Max(lum - HollowLitKnee, 0) / (1 + Math.Max(lum - HollowLitKnee, 0) * HollowLitBend);
         public static double[] HollowTint(double r, double g, double b)   // gamma in, gamma out

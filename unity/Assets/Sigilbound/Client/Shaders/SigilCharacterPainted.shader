@@ -274,6 +274,9 @@ Shader "Sigilbound/CharacterPainted"
             // Round 7 (smoke 122, 146, 174: pale dresses near-black, folds lost under 0.035 / 45.5): a gentler bend keeps the lit
             // range (slope about a quarter at a snow-lit dress), and a faint floor in the paint's own hue, lit by the wrap, so
             // the folds read in dim scenes too.
+            // The night edge glow lifts dark heroes off a dark field. A Hollow has its red outline and eyes for that, and its glow is
+            // red: at full strength the whole body read as flat pink (15-6). This share is left (BattleFx.HollowNight).
+            static const float kHollowNight = 0.15;
             static const float kHollowLitKnee = 0.045, kHollowLitBend = 12.5, kHollowFloor = 0.008;
             float3 HollowLit(float3 c)
             {
@@ -572,7 +575,7 @@ Shader "Sigilbound/CharacterPainted"
                 if (_SigilNightRim > 0.0)
                 {
                     float cavity = smoothstep(kCavityLo, kCavityHi, ao);
-                    col += _RimColor.rgb * (_SigilNightRim * (1.0 - studio) * smoothstep(0.3 + rf - edgeAA, 0.9 + edgeAA, 1.0 - nv) * calm * rimSoft * cavity * thin);
+                    col += _RimColor.rgb * (_SigilNightRim * (1.0 - _Hollow * (1.0 - kHollowNight)) * (1.0 - studio) * smoothstep(0.3 + rf - edgeAA, 0.9 + edgeAA, 1.0 - nv) * calm * rimSoft * cavity * thin);
                 }
                 // key-side edge light (Core/BattleLight _SigilEdge, main): the sun's colour on the lit edge of the silhouette, on the
                 // detailed normal as in the look before this upgrade; it starts at the hero's rim start (RimFromEdgeTests).
@@ -725,7 +728,7 @@ Shader "Sigilbound/CharacterPainted"
                 col += albedo * _Sheen * (1.0 - metal) * pow(1.0 - nv, 3.0) * 0.6 * light.color;
                 float rim = smoothstep(_RimFrom, 0.95 + max(0.0, _RimFrom - 0.5) * 0.14, 1.0 - nv) * (0.45 + 0.55 * saturate(n.y + 0.4));
                 col += _RimColor.rgb * _Rim * rim;
-                col += _RimColor.rgb * (_SigilNightRim * smoothstep(_RimFrom - 0.2, 0.9, 1.0 - nv));
+                col += _RimColor.rgb * (_SigilNightRim * (1.0 - _Hollow * (1.0 - kHollowNight)) * smoothstep(_RimFrom - 0.2, 0.9, 1.0 - nv));
                 // key-side edge light: the sun's colour on the lit edge of the silhouette, added so it shows on black cloth.
                 // It starts later on a hero with a narrower rim (HeroModels.RimOf, L391: Ilsabet's black plate); at the default
                 // _RimFrom 0.5 the start is exactly 0.45, as before, for every other hero (Tests~/RimFromEdgeTests).
