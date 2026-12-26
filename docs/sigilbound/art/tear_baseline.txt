@@ -145,7 +145,7 @@ edric area=834 loose=0 still=51 sunk=11 float=0 holes=6436
 elowen area=89 loose=0 still=232 sunk=19 float=0 holes=11477
 ember area=81 loose=0 still=20 sunk=17 float=220 holes=5731
 emeric area=332 loose=0 still=147 sunk=14 float=46 holes=7237
-fabian area=520 loose=0 still=0 sunk=20 float=0 holes=4897
+fabian area=92 loose=0 still=0 sunk=76 float=732 holes=0
 faelan area=451 loose=0 still=0 sunk=1 float=0 holes=13918
 fennick area=31 loose=0 still=0 sunk=99 float=15 holes=16
 gideon area=1019 loose=0 still=0 sunk=13 float=0 holes=9265
