@@ -1554,6 +1554,12 @@ namespace Sigilbound.Client
             string banner = _paused ? "Paused" : !string.IsNullOrEmpty(_banner) ? _banner : manual ? $"{_actor.Template.ShortName}'s turn" : "";
             float hudBottom = top + bs + 4;
             if (portrait) hudBottom += 30;
+            // ---- unit tags: one slim bar per unit (BattleController.Bars.cs; Core UnitBar), under the top row ----
+            // While the pause panel is open it covers the bars: their taps must not reach through it (B10, build 669: "Leave
+            // battle" in portrait lay on the back-row bars, drawn first, which took the tap).
+            if (_paused && !App.ModalOpen) Ui.Cover = PausePanelRect();
+            try { UnitBars(cam, manual, targets, hudBottom); } finally { Ui.Cover = null; }
+            // After the bars: a tall enemy's bar may keep a place this high, and it ran across the skill's name (combined build 2647).
             if (banner.Length > 0)
             {
                 _gc.text = Loc.Show(banner);
@@ -1574,12 +1580,6 @@ namespace Sigilbound.Client
                 }
                 else Ui.Text(br, banner, 15, Palette.Gold, FontStyle.Bold, TextAnchor.MiddleCenter);
             }
-
-            // ---- unit tags: one slim bar per unit (BattleController.Bars.cs; Core UnitBar), under the top row ----
-            // While the pause panel is open it covers the bars: their taps must not reach through it (B10, build 669: "Leave
-            // battle" in portrait lay on the back-row bars, drawn first, which took the tap).
-            if (_paused && !App.ModalOpen) Ui.Cover = PausePanelRect();
-            try { UnitBars(cam, manual, targets, hudBottom); } finally { Ui.Cover = null; }
             if (_actor != null && _views.TryGetValue(_actor, out var av) && av != null)
             {
                 var q = cam.WorldToScreenPoint(av.transform.position);
@@ -1888,17 +1888,18 @@ namespace Sigilbound.Client
                 }
                 if (!u.Alive) { Ui.Round(crest, new Color(0, 0, 0, 0.55f), null, 24); Icons.Draw(new Rect(crest.x + 14, crest.y + 14, 20, 20), Icon.Skull, Palette.Bad); }
                 float tx = crest.xMax + 8, tw = head.xMax - tx - 4;
-                Ui.Text(new Rect(tx, head.y + 6, tw, 22), u.Template.ShortName, 15, u.Alive ? Palette.Text : Palette.Dim, FontStyle.Bold);
-                // Level, then "Level Up!" or "Max level" (owner, build 638, after the reference results screen).
                 var hs = u.Ally ? G.HeroByUid(u.HeroUid) : null;
                 bool capped = hs != null && hs.level >= MaxLevelFor(hs.stars);
+                float hy = head.y - (capped ? 4 : 0);   // four rows at the cap: the last one stood across the plate's bottom edge
+                Ui.Text(new Rect(tx, hy + 6, tw, 22), u.Template.ShortName, 15, u.Alive ? Palette.Text : Palette.Dim, FontStyle.Bold);
+                // Level, then "Level Up!" or "Max level" (owner, build 638, after the reference results screen).
                 long gain = hs != null && win && reward != null ? XpGained(u, reward.Xp) : 0;   // beside the level: under the bar it had 12 units and touched it
-                Ui.Text(new Rect(tx, head.y + 27, tw, 16), levelled ? Ui.ColorTag($"Level Up!  Lv {up.Value.level}", Palette.Good) : capped ? $"Lv {hs.level} · {Ui.ColorTag("Max level", Palette.Gold)}" : gain > 0 ? $"Lv {u.Level} · {Ui.ColorTag($"+{Ui.Fmt(gain)} XP", Palette.Blue)}" : $"Lv {u.Level}", 12, Palette.Hex("#c9b896"), levelled ? FontStyle.Bold : FontStyle.Normal);
+                Ui.Text(new Rect(tx, hy + 27, tw, 16), levelled ? Ui.ColorTag($"Level Up!  Lv {up.Value.level}", Palette.Good) : capped ? $"Lv {hs.level} · {Ui.ColorTag("Max level", Palette.Gold)}" : gain > 0 ? $"Lv {u.Level} · {Ui.ColorTag($"+{Ui.Fmt(gain)} XP", Palette.Blue)}" : $"Lv {u.Level}", 12, Palette.Hex("#c9b896"), levelled ? FontStyle.Bold : FontStyle.Normal);
                 // XP gained this battle and the bar toward the next level; at the cap, how to raise it.
                 if (hs != null)
                 {
-                    Ui.Bar(new Rect(tx, head.y + 47, tw - 2, 5), capped ? 1f : hs.xp / (float)Mathf.Max(1, XpToNext(hs.level)), capped ? Palette.Gold : levelled ? Palette.Good : Palette.Blue);
-                    Ui.Text(new Rect(tx, head.y + 53, tw, 14), capped && gain == 0 ? (hs.stars < MaxStars ? "Rank up: +10 levels" : "Highest level") : gain > 0 && capped ? $"+{Ui.Fmt(gain)} XP" : "", 11, capped ? Palette.Dim : Palette.Blue, FontStyle.Bold);   // short enough for the card ("Rank up to raise the cap" was cut)
+                    Ui.Bar(new Rect(tx, hy + 47, tw - 2, 5), capped ? 1f : hs.xp / (float)Mathf.Max(1, XpToNext(hs.level)), capped ? Palette.Gold : levelled ? Palette.Good : Palette.Blue);
+                    Ui.Text(new Rect(tx, hy + 53, tw, 14), capped && gain == 0 ? (hs.stars < MaxStars ? "Rank up: +10 levels" : "Highest level") : gain > 0 && capped ? $"+{Ui.Fmt(gain)} XP" : "", 11, capped ? Palette.Dim : Palette.Blue, FontStyle.Bold);   // short enough for the card ("Rank up to raise the cap" was cut)
                 }
                 if (u == mvp)
                 {
