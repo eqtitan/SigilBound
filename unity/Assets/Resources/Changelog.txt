@@ -57,6 +57,9 @@ new: Zephyrine, Seraphine, Stormbearer and Kaelith have moves of their own: how 
 new: Zephyrine cuts with both blades and ends Thousand Winds with a spinning leap. Stormbearer bashes with his shield, then follows with the spear.
 new: Seraphine rings her bell in every spell, and Kaelith glides into battle with her staff held high.
 fix: Seraphine's gown stays in one piece when she waits, runs or is hit, and no longer splits open when she falls.
+## 2026-12-27 | Real short hair
+fix: Kasimir, Corwin, Nocturne and Kaito have their slicked-back hair all the way round, close-cropped at the sides with a natural fade.
+fix: Lumen, Emeric, Abel, Vaelith, Wick, Oswin, Amber, Merrit and Aurelia have close-cropped hair over the sides and the back of the neck, fading naturally at the hairline.
 ## 2026-12-26 | A smaller download
 change: The game is about 30 MB smaller to download. Every hero looks exactly the same: their models are just packed tighter.
 ## 2026-12-25 | A new hero: Edda Ashoath

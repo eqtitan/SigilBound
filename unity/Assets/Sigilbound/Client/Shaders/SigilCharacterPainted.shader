@@ -74,6 +74,10 @@ Shader "Sigilbound/CharacterPainted"
         _SoftShadeRect2 ("Soft shadow UV rect 2 (glTF u0 v0 u1 v1)", Vector) = (2, 2, 2, 2)
         _SoftShade2 ("Soft shadow share lifted in rect 2", Range(0, 1)) = 0
         [Enum(UnityEngine.Rendering.CullMode)] _Cull ("Cull", Float) = 2
+        // Fine hair fade (SigilHairFade.hlsl): set per hero by Client/HairFade.cs; 0 = the hair layer keeps its painted albedo.
+        _HairFade ("Fine hair fade", Range(0, 1)) = 0
+        _HairTint ("Fine hair colour", Color) = (0.2, 0.16, 0.13, 1)
+        _HairAo ("Fine hair layer AO (-1 = the map's)", Range(-1, 1)) = -1
     }
 
     SubShader
@@ -119,6 +123,7 @@ Shader "Sigilbound/CharacterPainted"
             float _ClothLift;
             float4 _SoftShadeRect; float _SoftShade;
             float4 _SoftShadeRect2; float _SoftShade2;
+            float _HairFade; float4 _HairTint; float _HairAo; // fine hair fade (SigilHairFade.hlsl)
         CBUFFER_END
 
         TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
@@ -151,6 +156,7 @@ Shader "Sigilbound/CharacterPainted"
             #pragma multi_compile _ _ADDITIONAL_LIGHTS
 
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+            #include "SigilHairFade.hlsl"
 
             TEXTURE2D(_MaskMap); SAMPLER(sampler_MaskMap);
             TEXTURE2D(_BumpMap); SAMPLER(sampler_BumpMap);
@@ -187,6 +193,8 @@ Shader "Sigilbound/CharacterPainted"
                 float4 tangentOS : TANGENT;
                 float2 uv : TEXCOORD0;
                 float4 color : COLOR;   // alpha fades the soft face shadow at its rim (soft_fade.py), green 0 marks dark cloth (dark_cloth.py); debug view 8 shows rgb
+                float2 uvHair : TEXCOORD1;   // fine hair fade: tiled hair UV
+                float2 hairFade : TEXCOORD2; // fine hair fade: x = 0 off the layer, 0.25-1 the local fade on it; a mesh without it reads 0
             };
 
             struct Varyings
@@ -198,6 +206,7 @@ Shader "Sigilbound/CharacterPainted"
                 float2 uv : TEXCOORD3;
                 float fogFactor : TEXCOORD4;
                 float4 color : TEXCOORD5;
+                float4 hair : TEXCOORD6;     // fine hair fade: xy tiled UV, z fade, w layer flag
             };
 
             Varyings Vert(Attributes input)
@@ -210,6 +219,7 @@ Shader "Sigilbound/CharacterPainted"
                 o.uv = TRANSFORM_TEX(input.uv, _BaseMap);
                 o.fogFactor = ComputeFogFactor(o.positionCS.z);
                 o.color = input.color;
+                o.hair = SigilHairVert(input.uvHair, input.hairFade.x);
                 return o;
             }
 
@@ -535,6 +545,7 @@ Shader "Sigilbound/CharacterPainted"
                 // stripe on fold sides half turned away) starts the calm with the rim's own facing ramp (0.2-0.6, not 0.45-0.85). The default rect lies off the texture
                 // and _CalmEdge is 1, so calm is exactly 1.0 for every other hero (CalmEdgeTests).
                 float calm = lerp(1.0, _CalmEdge, inCalm * smoothstep(0.2, 0.6, 1.0 - saturate(dot(n0, v))));
+                calm *= SigilHairCalm(i.hair.z);   // cropped hair is matt; exactly 1 off the hair layer
                 col += albedo * _Sheen * (1.0 - shine) * pow(1.0 - nv, 3.0) * 0.6 * Lc * calm * brightEase * thin;
                 float rimLit = 0.55 + 0.45 * saturate(dot(nRim, L) * 0.5 + 0.5);
                 // Ilsabet's narrower rim (HeroModels.RimOf, L391): rf = max(0, _RimFrom - 0.5) moves the band's start and end out;
@@ -680,7 +691,9 @@ Shader "Sigilbound/CharacterPainted"
                 float3 v = GetWorldSpaceNormalizeViewDir(i.positionWS);
 
                 if (_Hollow > 0.5) base.rgb = HollowTint(base.rgb);
-                float3 albedo = base.rgb * _Tint.rgb;
+                float hairBody;
+                float3 albedo = SigilHairFade(i.hair, base.rgb * _Tint.rgb, hairBody);   // other pixels: unchanged
+                i.hair.z = hairBody;   // ShadeHero reads the hair share from here
                 float cloth = lerp(_ClothLift, 1.0, i.color.g);   // 1 for every hero without a ClothLiftOf row
                 if (_Hollow < 0.5)
                 {   // midtone lift: only albedo darker than 0.25 luma rises (BattleLight.Lifted)
@@ -692,6 +705,7 @@ Shader "Sigilbound/CharacterPainted"
                 float metal = mask.r * _Metallic;
                 float smooth = mask.a * _Smoothness;
                 float ao = lerp(1.0, mask.g * lerp(SAMPLE_TEXTURE2D(_OcclusionMap, sampler_OcclusionMap, i.uv).r, 1.0, _SigilPre154), _OcclusionStrength);
+                ao = SigilHairAo(hairBody, ao);   // the fine hair layer: the hair shell's occlusion, not the covered scalp's
 
                 // Texels of the albedo under one pixel (derivatives outside the branch below): 1 at the hero page, 3-8 in battle.
                 float2 tx1 = duv1 * _BaseMap_TexelSize.zw, tx2 = duv2 * _BaseMap_TexelSize.zw;
@@ -715,7 +729,7 @@ Shader "Sigilbound/CharacterPainted"
                 {
                     float3 blur = SAMPLE_TEXTURE2D_LOD(_BaseMap, sampler_BaseMap, i.uv, max(kEvenLod, log2(max(texelsPerPixel, 1.0)))).rgb * _BaseColor.rgb;
                     if (_Hollow > 0.5) blur = HollowTint(blur);
-                    blur *= _Tint.rgb;
+                    blur = SigilHairEven(hairBody, blur * _Tint.rgb);   // on the hair layer: the hair's mean colour, not the scalp's
                     if (_Hollow < 0.5)
                     {   // the same midtone lift on the blurred albedo, so ShadeHero compares like with like
                         float lumB = max(dot(blur, float3(0.2126, 0.7152, 0.0722)), 1e-4);
