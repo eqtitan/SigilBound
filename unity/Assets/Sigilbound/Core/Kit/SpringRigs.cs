@@ -335,6 +335,13 @@ namespace Sigilbound.Core
             // lying across the cape (cape_measure: Hit_Kneel deepest bone in a collider 0.4 -> 0 cm). Ported as parked on c4f5eb55; open faults L511.
             ["vorgrim:cape"] = new SpringRig { Stiffness = 1.8f, StiffnessTip = 0.8f, Drag = 0.5f, DragTip = 0.6f, Gravity = 1.2f, JointRadius = 0.03f, MaxAngle = 24f, Inflate = 0.045f, FloorBand = 0.06f, Inertia = 0.8f, Hang = 1f, Sheet = 1f, Segments = 1f, Under = 1f, TailR = 0.09f, MaxPull = 3f, LowHang = 0.55f },
             ["vorgrim:tail"] = new SpringRig { Stiffness = 4.0f, Drag = 0.5f, Gravity = 0f, JointRadius = 0.06f, MaxAngle = 20f, FloorBand = 0.05f, LieHeight = 0.1f, LieGravity = 3f, Inertia = 0.5f },
+            // Nettle's fox tail (accessory_attach Tail chain sb_30) stood straight up while he lay face down in Defeat_Slump (real builds
+            // 47583930489, 47599263881): he is ground-clamped, so his tail root lies at about 0.30 m. The whole-chain floor rule then took
+            // it through his hips to the floor under him (48711440594). Now a little gravity comes back while he lies (GravityLie; a fifth
+            // of Gravity, never on while he stands: GravityFrom is out of reach) and the tail settles on his legs. 10 cm thighs and calves
+            // carry it; FloorBand keeps it from flipping between his legs and the floor as he falls on his back (Death01). Vorgrim's
+            // stiffer pull and 30-degree limit keep the kneel calm.
+            ["nettle:tail"] = new SpringRig { Stiffness = 4.0f, Drag = 0.5f, Gravity = 6f, JointRadius = 0.04f, MaxAngle = 30f, FloorBand = 0.05f, ThighR = 0.10f, CalfR = 0.10f, GravityFrom = 5f, GravityFull = 6f, GravityLie = 0.34f, Inertia = 0.6f },
         };
 
         // Hell's Puzzle's 3-link hang chain (ChainKinds.PuzzleChain, any holder): the chain kind's motion, but each joint

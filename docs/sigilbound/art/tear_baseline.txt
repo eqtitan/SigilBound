@@ -205,7 +205,8 @@ morwenna area=0 loose=0 still=0 sunk=21 float=0 holes=0
 mungo area=900 loose=0 still=56 sunk=23 float=102 holes=2793
 nell area=170 loose=0 still=0 sunk=93 float=279 holes=2104
 nerys area=96 loose=0 still=0 sunk=15 float=0 holes=3159
-nettle area=7292 loose=188 still=0 sunk=79 float=158 holes=3017
+# nettle 2026-12-26: remade from his card (body, pack, daggers and tail as separate parts, forearm twist bones): torn area 7292 -> 15.
+nettle area=15 loose=0 still=0 sunk=68 float=0 holes=6
 neve area=3076 loose=0 still=0 sunk=18 float=187 holes=885
 nocturne area=369 loose=0 still=51 sunk=13 float=14 holes=8345
 nyssa area=83 loose=0 still=0 sunk=47 float=43 holes=959
