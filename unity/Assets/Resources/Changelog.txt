@@ -16,6 +16,11 @@ new: Choosing your first hero now shows all three as big portraits.
 change: The tutorial is a small box beside the button it talks about, so it no longer covers buttons or heroes, and its own buttons never press what is behind them.
 change: The gear page, Release Heroes, Rank Up and the Ember Orchard use the whole width of a wide screen.
 change: Release Heroes, Rank Up and team setup have dark backing behind words that were hard to read over the paintings.
+fix: Training or upgrading several times in a row no longer piles messages up over the buttons.
+change: Selling Superior or better gear, upgraded gear, or all your Worn and Fine gear now asks first.
+fix: A tap still counts when your finger slides a little.
+fix: Gear stays in place while you upgrade it, so tapping Up again upgrades the same piece.
+fix: The Auto Climb countdown after a win is easy to read: no message or hero card covers it.
 fix: The star buttons in Release Heroes and Rank Up All show their numbers again.
 fix: Amounts at the top of the screen no longer touch their icons, and dots and badges are properly round.
 fix: Text on PC shows its true, brighter colors.

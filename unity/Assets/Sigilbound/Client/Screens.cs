@@ -770,11 +770,28 @@ namespace Sigilbound.Client
             });
         }
 
+        // Selling can't be undone, and Sell sits beside Equip: one stray tap sold a Heroic weapon (playthrough 2026-12-26).
+        void AskSell(string title, string line, int gold, System.Action sell) => Modal(title, 210, b =>
+        {
+            Ui.Text(new Rect(b.x, b.y, b.width, 80), line + "\n\n" + Loc.F("sell.ask", "You get {n} gold. This can't be undone.", ("n", Ui.Fmt(gold))), 14, Palette.Text, FontStyle.Normal, TextAnchor.UpperCenter, true);
+            float tp = Mathf.Max(44, Ui.Tap);
+            if (Ui.Button(new Rect(b.x, b.yMax - tp, b.width / 2 - 5, tp), Loc.T("sell.keep", "Keep"), Ui.Kind.Secondary)) CloseModal();
+            if (Ui.Button(new Rect(b.x + b.width / 2 + 5, b.yMax - tp, b.width / 2 - 5, tp), "Sell", Ui.Kind.Danger)) { sell(); Save(); CloseModal(); Toast(SoldText(gold)); }
+        });
+        static string SoldText(int gold) => Loc.F("sell.done", "Sold for {n} gold", ("n", Ui.Fmt(gold)));
+
         void DrawEquip(Rect area)
         {
             var h = G.HeroByUid(_heroUid);
             if (h == null) { Go(ScreenId.Heroes); return; }
-            var list = G.S.gear.Where(g => g.Slot == _slot).OrderByDescending(Game.GearScore).ToList();
+            // Best first, in the order the page opened with: sorted again after each upgrade, the piece jumped to another spot and
+            // the next tap on Up paid for a different one (playthrough 2026-12-26).
+            if (_gearOrder == null)
+            {
+                _gearOrder = new System.Collections.Generic.Dictionary<int, int>();
+                foreach (var g in G.S.gear.Where(g => g.Slot == _slot).OrderByDescending(Game.GearScore)) _gearOrder.TryAdd(g.uid, _gearOrder.Count);
+            }
+            var list = G.S.gear.Where(g => g.Slot == _slot && _gearOrder.ContainsKey(g.uid)).OrderBy(g => _gearOrder[g.uid]).ToList();
             float tap = Mathf.Max(44, Ui.Tap), rowH = UiLayout.GearRowH(tap);
             // Wide: the gear stands in as many columns as fit, and the two buttons share the title's row (it was one phone column
             // in the middle of the screen, two items to a page).
@@ -789,8 +806,12 @@ namespace Sigilbound.Client
             if (Ui.ScreenHeader(new Rect(Pad, y, wide ? hx - 12 - Pad : pw, tap), $"{_slot} · {Hero(h.id).ShortName}")) GoBack();
             if (!wide) y += tap + 6;
             if (h.GetGear(_slot) != 0 && Ui.Button(new Rect(hx, y, hw, tap), "Unequip", Ui.Kind.Secondary, 13)) { h.SetGear(_slot, 0); Save(); Go(ScreenId.Hero); }
-            if (Ui.Button(new Rect(hx + hw + 8, y, hw, tap), "Sell junk (1-2 stars)", Ui.Kind.Secondary, 12))
-            { int total = G.SellJunk(); Save(); Toast(total > 0 ? $"Sold for {Ui.Fmt(total)} gold (locked gear kept)" : "No unequipped, unlocked 1-2 star gear to sell"); }
+            if (Ui.Button(new Rect(hx + hw + 8, y, hw, tap), Loc.T("sell.junk", "Sell Worn and Fine"), Ui.Kind.Secondary, 12))
+            {
+                var junk = G.JunkGear();
+                if (junk.Count == 0) Toast(Loc.T("sell.none", "No spare Worn or Fine gear to sell"));
+                else AskSell(Loc.P("sell.count", junk.Count, "Sell {n} piece?", "Sell {n} pieces?"), Loc.T("sell.junk.what", "All Worn and Fine gear that no hero wears, for every slot. Locked gear is kept."), junk.Sum(Game.GearSellValue), () => G.SellJunk());
+            }
             y += tap + 10;
             if (list.Count == 0) Ui.TextOnArt(Row(ref y, 32), "Nothing for this slot yet. Clear campaign stages to find gear.", 13, Palette.Text);
             for (int gi = 0; gi < list.Count; gi++)
@@ -808,7 +829,12 @@ namespace Sigilbound.Client
                 int cost = Game.GearUpgradeCost(g);
                 if (g.level < GearMaxLevel && Ui.Button(Ui.ToRect(L.Up), $"Up · {Ui.Fmt(cost)}", Ui.Kind.Secondary, 12, G.S.gold >= cost)) { if (G.UpgradeGear(g)) { Save(); Sound.I?.Play(UiAudio.LevelUp, 0.8f); Toast($"Upgraded to +{g.level}"); } }
                 if (Ui.Button(Ui.ToRect(L.Lock), g.locked ? "Locked" : "Lock", g.locked ? Ui.Kind.ChipOn : Ui.Kind.Chip, 11)) { g.locked = !g.locked; Save(); }
-                if (owner == null && !g.locked && Ui.Button(Ui.ToRect(L.Sell), "Sell", Ui.Kind.Danger, 11)) { int v = Game.GearSellValue(g); G.SellGear(g); Save(); Toast($"Sold for {Ui.Fmt(v)} gold"); }
+                if (owner == null && !g.locked && Ui.Button(Ui.ToRect(L.Sell), "Sell", Ui.Kind.Danger, 11))
+                {
+                    int v = Game.GearSellValue(g);
+                    if (Game.AskBeforeSelling(g)) AskSell(Loc.T("sell.one", "Sell this piece?"), $"{GearRarityNames[g.rarity]} {g.Set} {g.Slot} +{g.level}", v, () => G.SellGear(g));
+                    else { G.SellGear(g); Save(); Toast(SoldText(v)); }
+                }
                 if (owner != h && Ui.Button(Ui.ToRect(L.Equip), "Equip", Ui.Kind.Primary, 13)) { G.Equip(h, g); Save(); Go(ScreenId.Hero); }
                 else if (owner == h) Ui.Text(Ui.ToRect(L.Equip), "Equipped", 12, Palette.Good, FontStyle.Bold, TextAnchor.MiddleCenter);
             }
