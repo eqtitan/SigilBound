@@ -5,6 +5,9 @@
 # A merged branch's entry goes ON TOP with the merge date, never at the date it was written: the game only shows
 # entries above the last one a player saw (ChangelogTests checks this against Tests~/fixtures/changelog-released.txt).
 
+## 2026-12-26 | Vex, tidied up
+fix: Vex no longer trails a dark spike and scraps under his sleeves when he raises his arms.
+fix: His robe has finer folds instead of large flat panels.
 ## 2026-12-26 | A smaller download
 change: The game is about 30 MB smaller to download. Every hero looks exactly the same: their models are just packed tighter.
 ## 2026-12-25 | A new hero: Edda Ashoath
