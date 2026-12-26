@@ -14,8 +14,8 @@ Character TD makes the data (hair branches); the hero-shading session owns the l
   shader uses vertex colour for face shadow, dark cloth and calm cloth, so the hair data moved (nothing else reads UV2).
 - Heroes without a layer carry neither attribute: absent = no hair. The layer is skinned like the scalp; face-rig
   morph targets copy the source vertex's deltas (TEXCOORD_1 / TEXCOORD_2 are not in the targets).
-- Heroes (17): kasimir corwin nocturne kaito; lumen emeric abel vaelith ivo faelan merrit wick ansel bastian oswin
-  amber aurelia. Hobb stays bald; Mabon is balding by design; Pell is remodelled in wave 1.
+- Heroes (14): kasimir corwin nocturne kaito; lumen emeric abel vaelith ivo wick oswin amber merrit aurelia. Faelan,
+  Ansel and Bastian were remodelled with hair of their own before this landed, so they have no layer. Hobb stays bald; Mabon is balding by design; Pell is remodelled in wave 1.
 
 ## Shared assets (this branch)
 - `unity/Assets/Resources/HairFadeTile.bytes`: a 256x256 RGBA PNG under a .bytes name, so Unity does not import it as an sRGB colour texture; Client/HairFade.cs decodes it linear, wrap Repeat, mips on (no .meta needed).

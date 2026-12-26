@@ -7,7 +7,7 @@
 
 ## 2026-12-27 | Real short hair
 fix: Kasimir, Corwin, Nocturne and Kaito have their slicked-back hair all the way round, close-cropped at the sides with a natural fade, and no gap behind the crest.
-fix: Lumen, Emeric, Abel, Vaelith, Ivo, Wick, Oswin and Amber have close-cropped hair over the sides and the back of the neck, fading naturally at the hairline.
+fix: Lumen, Emeric, Abel, Vaelith, Ivo, Wick, Oswin, Amber, Merrit and Aurelia have close-cropped hair over the sides and the back of the neck, fading naturally at the hairline.
 ## 2026-12-26 | A smaller download
 change: The game is about 30 MB smaller to download. Every hero looks exactly the same: their models are just packed tighter.
 ## 2026-12-25 | A new hero: Edda Ashoath

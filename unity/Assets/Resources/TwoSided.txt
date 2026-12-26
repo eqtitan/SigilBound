@@ -12,3 +12,5 @@ vaelith
 wick
 oswin
 amber
+merrit
+aurelia

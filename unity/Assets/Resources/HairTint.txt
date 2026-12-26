@@ -14,3 +14,5 @@ ivo aaa975 0.89
 wick a1894f 0.85
 oswin 737161 0.21
 amber 816f3c 0.35
+merrit 857b49 0.35
+aurelia 807b40   # keep: the picked island is her cap, not her hair: tint by eye, layer lit by the AO map
