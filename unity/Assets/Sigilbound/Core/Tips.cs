@@ -11,7 +11,7 @@ namespace Sigilbound.Core
     {
         public static readonly Tip[] All =
         {
-            new Tip { Id = "welcome", Title = "Welcome to Sigilbound", Body = "Press Continue Campaign to fight. Clearing stages earns gold, XP, gear and summon shards.\n\nClaim your Daily Login and finish Daily Quests on this screen every day. Everything is free — there is no shop." },
+            new Tip { Id = "welcome", Title = "Welcome to Sigilbound", Body = "Press Continue to fight your next battle. Clearing stages earns gold, XP, gear and summon shards.\n\nClaim your Daily Login and finish Daily Quests on this screen every day. Everything is earned by playing: nothing costs real money." },
             new Tip { Id = "battle", Title = "How battles work", Body = "On your hero's turn, tap a skill, then tap a target. A skill that shows a number of turns is recharging and can be used again when it reaches zero.\n\nElements matter: Flame beats Gale, Gale beats Tide, Tide beats Flame, and Light and Shadow beat each other.\n\nTap Auto to let the heroes fight on their own, and the speed button to go up to 3x." },
             new Tip { Id = "break", Title = "Weakness Break", Body = "Break! Hits from the element that beats a unit fill its orange bar (your heroes have one too). When it's full, that unit is Broken and loses its next turn." },
             new Tip { Id = "enrage", Title = "Enrage", Body = "Long fights Enrage from round 10 of a wave: each round after that, every hit (both sides) deals 10% more damage and healing and shields get 10% weaker. The round counter turns red.\n\nBy round 19 healing and shields stop working, so bring enough damage to finish the fight." },

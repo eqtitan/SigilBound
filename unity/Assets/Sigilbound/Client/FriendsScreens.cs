@@ -22,8 +22,8 @@ namespace Sigilbound.Client
         static GUIStyle Field(int size = 16) => Ui.Style($"field{Ui.Sized(size)}", () => new GUIStyle
         {
             fontSize = Ui.Sized(size), // Settings > Accessibility > Text size alignment = TextAnchor.MiddleLeft, padding = new RectOffset(12, 12, 6, 6), clipping = TextClipping.Clip,
-            normal = { background = Ui.RoundTex(Palette.Panel2, Palette.Line, 10), textColor = Palette.Text },
-            focused = { background = Ui.RoundTex(Palette.Panel2, Palette.Gold, 10), textColor = Palette.Text },
+            normal = { background = Ui.RoundTex(Palette.Panel2, Palette.Line, 10), textColor = Ui.Ink(Palette.Text) },
+            focused = { background = Ui.RoundTex(Palette.Panel2, Palette.Gold, 10), textColor = Ui.Ink(Palette.Text) },
             border = new RectOffset(12, 12, 12, 12), richText = false,
         });
 
