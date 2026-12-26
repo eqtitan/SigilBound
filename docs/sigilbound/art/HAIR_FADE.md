@@ -27,11 +27,14 @@ Character TD makes the data (hair branches); the hero-shading session owns the l
 
 ## Shader (on pixels with the layer flag, TEXCOORD_2.x > 0.125; fade = (x - 0.25) / 0.75)
 ```
-t = tex2D(HairFadeTile, uv1);            // linear
-keep = t.r > 0.25 && fade > t.g;    // hairs thin out toward the hairline / edges
-clip(keep ? 1 : -1);                     // cut out: the scalp (skin) below shows through
-albedo = tint * (0.55 + 0.6 * t.b);      // darker at the root
+t      = tex2D(HairFadeTile, uv1 * 1.8);                              // linear; 4.4 cm a tile on screen
+under  = 0.8 * smoothstep(0.05, 0.85, fade);                           // the scalp between the hairs darkens to roots
+strand = smoothstep(0.15, 0.6, t.r) * smoothstep(0, 0.45, fade - 0.75 * t.g);   // hairs thin out toward the hairline / edges
+albedo = lerp(lerp(scalp, tint * 0.55, under), tint * (0.55 + 0.6 * t.b), strand);
 ```
+`scalp` is the layer's own albedo (it carries the scalp's UVs). Nothing is cut out since 2026-12-26: run 51989533354 showed the
+cut-out hairs as straw on light hair, and a bright hole at Lumen's and Emeric's temple, where the layer has no scalp under it.
+The occlusion, the mean colour and a cut of the edge light to a quarter follow the same hair share.
 The rest of the lighting is the hero shader's own. The offline previews (hair-fade/fade_1-6.jpg on the hair branches)
 use exactly this rule.
 

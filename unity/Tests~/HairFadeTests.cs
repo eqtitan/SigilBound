@@ -25,13 +25,17 @@ static class HairFadeTests
         string loader = File.ReadAllText(Path.Combine(client, "HairFade.cs"));
         string models = File.ReadAllText(Path.Combine(client, "HeroModels.cs"));
         check(sh.Contains("#include \"SigilHairFade.hlsl\"") && sh.Contains("float2 uvHair : TEXCOORD1;") && sh.Contains("float2 hairFade : TEXCOORD2;")
-              && sh.Contains("float _HairFade; float4 _HairTint; float _HairAo;") && sh.Contains("SigilHairFade(i.hair,") && sh.Contains("ao = SigilHairAo(i.hair, ao);") && inc.Contains("return lerp(ao, _HairAo, on);"),
+              && sh.Contains("float _HairFade; float4 _HairTint; float _HairAo;") && sh.Contains("SigilHairFade(i.hair,") && sh.Contains("ao = SigilHairAo(hairBody, ao);") && inc.Contains("return lerp(ao, _HairAo, body * step(0.0, _HairAo));"),
             "hair fade: the hero shader reads the hair UV and fade per vertex, keeps the switch and tint in the per-material buffer, and calls the include");
-        int ddx = inc.IndexOf("ddx(hair.xy)"), branch = inc.IndexOf("if (_HairFade");
+        int ddx = inc.IndexOf("ddx(uv)"), branch = inc.IndexOf("if (_HairFade");
         check(ddx >= 0 && branch > ddx && inc.Contains("SAMPLE_TEXTURE2D_GRAD(_SigilHairTile") && !inc.Contains("SAMPLE_TEXTURE2D(_SigilHairTile"),
             "hair fade: the tile's UV derivatives are taken before the branch and it is sampled with explicit gradients");
-        check(inc.Contains("threshold = lerp(t.g, ign, far)") && inc.Contains("kHairFarFrom") && sh.Contains("SigilHairFade(i.hair, base.rgb * _Tint.rgb, i.positionCS.xy)"),
-            "hair fade: from afar the hairline is a still screen-space dither, not a cut along the fade contour (run 47490408646)");
+        check(inc.Contains("strand = lerp(strand, 0.6 * smoothstep(0.0, 1.0, hair.z), far);") && inc.Contains("kHairFarFrom") && sh.Contains("SigilHairFade(i.hair, base.rgb * _Tint.rgb, hairBody)"),
+            "hair fade: from afar the hairline is a smooth band that follows the fade, not a cut along the fade contour (run 47490408646)");
+        check(!System.Text.RegularExpressions.Regex.IsMatch(inc, @"\bclip\(") && inc.Contains("body = 0.0;") && inc.Contains("return scalp;"),
+            "hair fade: hairs are blended over the layer's own scalp colour, never cut out (Lumen's temple hole, run 51989533354), and other pixels keep their albedo");
+        check(sh.Contains("i.hair.z = hairBody;") && sh.Contains("calm *= SigilHairCalm(i.hair.z);") && inc.Contains("return lerp(1.0, kHairEdge, body);"),
+            "hair fade: cropped hair keeps a quarter of the edge light (Corwin's white patch, run 51989533354) and every other pixel all of it");
         check(loader.Contains("HasVertexAttribute(VertexAttribute.TexCoord1)") && loader.Contains("HasVertexAttribute(VertexAttribute.TexCoord2)")
               && loader.Contains("new Texture2D(2, 2, TextureFormat.RGBA32, true, true)") && loader.Contains("static Texture2D _tile;") && loader.Contains("HideFlags.HideAndDontSave; _tile = tile;") && models.Contains("HairFade.Apply(e.Mat, id,"),
             "hair fade: a hero gets the fade only when its mesh has the hair UV and the fade; the tile loads linear; every HD hero material goes through HairFade.Apply");
