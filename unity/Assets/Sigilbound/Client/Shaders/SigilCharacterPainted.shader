@@ -9,6 +9,8 @@
 //   _Tint     multiplies the albedo (Hollow enemies are tinted dark violet)
 //   _Hollow   1 for Hollow enemy copies of high-detail heroes: the albedo half desaturated and pulled halfway
 //             toward deep violet (#2e1f33), in sRGB as the old CPU tint did (HeroModels.HdMaterial)
+//   _HollowVein, _Dissolve   Hollow enemies: glowing veins on the living body (none on Low), and the crumbling of one that
+//             falls or takes shape (HollowLook); the shadow and depth passes crumble with it
 //   _Cutoff   alpha clip for hair cards, feathers and fringes (0 = opaque)
 // No keywords: every map is always sampled, so one variant serves every hero (cheap to warm up).
 // Materials are made by Editor/Art/HeroImportPipeline. Falls back to URP Lit.
@@ -49,6 +51,9 @@ Shader "Sigilbound/CharacterPainted"
         [HDR] _RidgeColor ("Ridge glow (mask R, the Titan's crystals)", Color) = (0, 0, 0, 1)
         _Cutoff ("Alpha clip", Range(0, 1)) = 0
         _Hollow ("Hollow tint", Range(0, 1)) = 0
+        _HollowVein ("Hollow veins (0 = none)", Range(0, 2)) = 0
+        _Dissolve ("Crumble (0 whole, 1 gone)", Range(0, 1)) = 0
+        [HDR] _DissolveColor ("Crumble edge colour", Color) = (1.7, 0.15, 0.58, 1)
         // 1 on the Titan: the glow mask runs through the seam ramp (ember edge, element colour, white only in a flare core)
         _GlowRamp ("Seam glow ramp (Titan)", Range(0, 1)) = 0
         _CorePos ("Chest core (world xyz, w reach; 0 none)", Vector) = (0, 0, 0, 0)
@@ -103,6 +108,9 @@ Shader "Sigilbound/CharacterPainted"
             float _Cutoff;
             float _Cull;
             float _Hollow;
+            float _HollowVein;
+            float _Dissolve;
+            float4 _DissolveColor;
             float _GlowRamp;
             float4 _CorePos;
             float _GoldGuess;
@@ -114,6 +122,17 @@ Shader "Sigilbound/CharacterPainted"
         CBUFFER_END
 
         TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
+
+        // Hollow enemies only (Client/HollowLook): value noise over the UVs, for the crumbling body and its veins.
+        float HHash(float2 p) { p = frac(p * float2(0.1031, 0.1030)); p += dot(p, p.yx + 33.33); return frac((p.x + p.y) * p.x); }
+        float HNoise(float2 x)
+        {
+            float2 i = floor(x), f = frac(x); f = f * f * (3.0 - 2.0 * f);
+            return lerp(lerp(HHash(i), HHash(i + float2(1, 0)), f.x), lerp(HHash(i + float2(0, 1)), HHash(i + float2(1, 1)), f.x), f.y);
+        }
+        // How long this spot lasts (0..1): flakes of about 1/40 of the atlas. _Dissolve 0 (everyone who stands) costs one test.
+        float CrumbleLeft(float2 uv) { return HNoise(uv * 40.0) * 0.7 + HNoise(uv * 92.0 + 7.1) * 0.3 - _Dissolve * 1.05; }
+        void Crumble(float2 uv) { if (_Dissolve > 0.0) clip(CrumbleLeft(uv)); }
         ENDHLSL
 
         Pass
@@ -599,10 +618,32 @@ Shader "Sigilbound/CharacterPainted"
                 return pow(((s + g) * 0.5 + float3(0.180, 0.122, 0.2)) * 0.5, 2.2);
             }
 
+            // What glows on a Hollow: veins of corruption in broken patches, a slow pulse climbing the body (never a flash), and the
+            // hot edge of a crumbling one. uvPx: how far the UVs move across one pixel, so a vein is never thinner than a pixel.
+            float3 HollowGlow(float2 uv, float3 posWS, float uvPx)
+            {
+                float3 c = 0;
+                if (_HollowVein > 0.0)
+                {
+                    float2 p = uv * 11.0;
+                    p += (HNoise(p * 0.7 + 3.7) - 0.5) * 1.6;
+                    float px = uvPx * 11.0 * 1.6;
+                    float d = abs(HNoise(p) - 0.5);
+                    float fine = saturate(1.6 - px * 4.0);                       // far away the veins would crowd into specks: they fade out instead
+                    float vein = 1.0 - smoothstep(0.012, 0.03 + px, d);
+                    float area = smoothstep(0.46, 0.66, HNoise(uv * 4.3 + 19.0));   // about a third of the body
+                    float pulse = 0.65 + 0.35 * sin(_Time.y * 1.5 - posWS.y * 2.6 + posWS.x * 0.8);
+                    c += float3(0.85, 0.045, 0.10) * (vein * area * pulse * fine * _HollowVein);
+                }
+                if (_Dissolve > 0.0) c += _DissolveColor.rgb * (1.0 - saturate(CrumbleLeft(uv) / 0.08));
+                return c;
+            }
+
             half4 Frag(Varyings i, bool frontFace : SV_IsFrontFace) : SV_Target
             {
                 float4 base = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, i.uv) * _BaseColor;
                 clip(base.a - _Cutoff);
+                Crumble(i.uv);
                 float4 mask = SAMPLE_TEXTURE2D(_MaskMap, sampler_MaskMap, i.uv);
                 float4 nRaw = SAMPLE_TEXTURE2D(_BumpMap, sampler_BumpMap, i.uv);
                 float3 nTS = UnpackNormalScale(nRaw, _BumpScale);
@@ -678,6 +719,7 @@ Shader "Sigilbound/CharacterPainted"
                     }
                     if (abs(_SigilDebugView - 9.0) < 0.5) blur = albedo;
                     float3 shaded = ShadeHero(i, base, mask, nRaw, n0, t, b, v, albedo, blur, metal, smooth, ao, texelsPerPixel, edgeAA, thinPx, light);
+                    if (_Hollow > 0.5) shaded += HollowGlow(i.uv, i.positionWS, max(length(duv1), length(duv2)));
                     return half4(abs(_SigilDebugView - 6.0) < 0.5 ? shaded : MixFog(shaded, i.fogFactor), 1.0);
                 }
                 // ---- before the 2026-12-04 shading upgrade (kept for the tour's A/B frames) ----
@@ -773,6 +815,7 @@ Shader "Sigilbound/CharacterPainted"
             half4 ShadowFrag(ShadowVaryings i) : SV_Target
             {
                 clip(SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, i.uv).a * _BaseColor.a - _Cutoff);
+                Crumble(i.uv);
                 return 0;
             }
             ENDHLSL
@@ -794,6 +837,7 @@ Shader "Sigilbound/CharacterPainted"
             half4 DepthFrag(DepthVaryings i) : SV_Target
             {
                 clip(SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, i.uv).a * _BaseColor.a - _Cutoff);
+                Crumble(i.uv);
                 return i.positionCS.z;
             }
             ENDHLSL

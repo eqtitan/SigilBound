@@ -52,8 +52,27 @@ namespace Sigilbound.Core
             int free = Array.IndexOf(taken, 0); return free >= 0 ? free : next % taken.Length;
         }
         // Glowing eyes: two soft dots on the face, sized by the head (the head bone to the head top).
-        public const double EyeUp = 0.38, EyeForward = 0.5, EyeApart = 0.2, EyeSize = 0.22; // x the head's span
-        public static double EyeGain(int tier) => tier >= 2 ? 2.2 : 1.2;
+        // Glowing eyes (owner choice 2026-12-04, "bigger glowing eyes first"; first built in #91): per eye a hot core quad and a
+        // soft halo quad (Shaders/SigilHollowEye), pulled EyePull metres toward the camera so the brow and hair never hide
+        // them, and faded out only for a head turned away (EyeFade). Sizes are x the head's span.
+        public const double EyeUp = 0.38, EyeForward = 0.55, EyeApart = 0.21, EyeSize = 0.62, EyeHalo = 2.4;
+        public const double EyePull = 0.14;   // metres on a 1.85 m figure, scaled with it
+        public static readonly double[] EyeCore = { 1.0, 0.2, 0.12 }, EyeHaloRed = { 0.95, 0.05, 0.08 };
+        // Over the bloom threshold on High and Ultra; on Low nothing blooms and a channel over 1 clips, so the core stops at 1.
+        public static double EyeGain(int tier) => new[] { 1.0, 1.6, 2.2, 2.2 }[Clamp(tier)];
+        public const double EyeHaloGain = 0.75;
+        // facing: the face's forward against the way to the camera, on the ground plane (1 facing, 0 profile, -1 away).
+        public static double EyeFade(double facing) { double x = Math.Min(1, Math.Max(0, (facing + 0.35) / 0.45)); return x * x * (3 - 2 * x); }
+        // The core quad in pixels on a figure this many pixels tall (a head span of 0.24 m on 1.85 m).
+        public static double EyePx(double figurePx) => EyeSize * 0.24 * figurePx / 1.85;
+
+        // A Hollow crumbles away (owner review 2026-12-02 stage C, first built in #91): the fall lands, the outline and eyes go
+        // out, then the body breaks up in embers and is gone. At the start of a wave it takes shape the same way, backwards.
+        // Seconds of game time. ArriveStagger: the most one enemy waits after another.
+        public const double FadeAfter = 1.0, FadeTime = 0.9, ArriveTime = 0.6, ArriveStagger = 0.18, HollowEmberCount = 40;
+        public const double DissolveSpan = 1.05;   // _Dissolve x this passes the noise's whole range, so 1 = nothing left
+        // Corruption veins on the living body (SigilCharacterPainted HollowVeins), by tier: none on Low.
+        public static double HollowVein(int tier) => new[] { 0.0, 0.8, 1.0, 1.0 }[Clamp(tier)];
         // The body (SigilCharacterPainted HollowTint, the same numbers): half desaturated and pulled halfway to a dark violet,
         // after pale albedo is bent down (battle scenes review E1: white and pale dresses, 10-1, 06-6, 13-3, came out at about
         // 0.6 in gamma, a light pink wash under the red rim). Gamma values below HollowKnee are unchanged (the robed foes, the

@@ -223,6 +223,12 @@ static class BattleVisualsTests
         slots[got[2]] = 2; ids &= BattleFx.StencilSlot(slots, next) == got[2];
         ids &= BattleFx.StencilSlot(Enumerable.Repeat(1, BattleFx.StencilIds).ToArray(), BattleFx.StencilIds) == 0;
         check(ids, "Hollow outline: every enemy of a line-up has its own stencil number, so overlapping enemies keep their lines");
+        // Eyes: an enemy in the back row is about 180 px tall on a 1080p phone (the smallest a standing Hollow gets in the wide view).
+        check(BattleFx.EyePx(180) >= 12 && BattleFx.EyeSize * BattleFx.EyeHalo < 1.6, $"Hollow eyes read at phone scale: {BattleFx.EyePx(180):0.0} px across on a 180 px figure (was {0.22 * 0.24 * 180 / 1.85:0.0})");
+        check(BattleFx.EyeFade(1) == 1 && BattleFx.EyeFade(0) > 0.7 && BattleFx.EyeFade(-0.4) == 0 && BattleFx.EyeGain(0) <= 1, "Hollow eyes: full from the front, still there in profile, gone from behind, never clipped on Low");
+        // Crumbling away and taking shape: after the fall, over before the results screen, and a wave is up within a second.
+        check(BattleFx.FadeAfter >= 0.8 && BattleFx.FadeAfter + BattleFx.FadeTime <= 2.0 && BattleFx.ArriveTime + BattleFx.ArriveStagger <= 0.8, "Hollow crumble: starts once the body is down, gone within 2 s; a wave takes shape within 0.8 s");
+        check(BattleFx.DissolveSpan > 1 && BattleFx.HollowVein(0) == 0 && BattleFx.HollowVein(2) == 1, "Hollow crumble ends with nothing left; the glowing veins cost nothing on Low");
     }
     static double[] Lin(string hex, double k)
     {
@@ -243,7 +249,10 @@ static class BattleVisualsTests
             "FxPillar shader: additive, no depth write, opacity cap and fresnel falloff, no keyword variants");
         check(outline.Contains("Cull [_Cull]") && outline.Contains("Ref [_StencilRef]") && outline.Contains("ReadMask " + BattleFx.StencilBits) && outline.Contains("WriteMask " + BattleFx.StencilBits) && Read("Client/HollowLook.cs").Contains("(slot + 1) * BattleFx.StencilStep") && outline.Contains("Comp [_StencilComp]") && Read("Client/HollowLook.cs").Contains("more[mats.Length] = mask; more[mats.Length + 1] = mat;") && outline.Contains("_ScreenParams") && !outline.Contains("TEXTURE2D"), "HollowOutline shader: one line outside the enemy's own stencil mask, constant pixel width, no textures");
         var urp = Read("Editor/UrpSetup.cs");
-        check(urp.Contains("\"Sigilbound/FxPillar\"") && urp.Contains("\"Sigilbound/HollowOutline\""), "both shaders are in Always Included Shaders (found by name at runtime)");
+        check(urp.Contains("\"Sigilbound/FxPillar\"") && urp.Contains("\"Sigilbound/HollowOutline\"") && urp.Contains("\"Sigilbound/HollowEye\""), "the battle shaders are in Always Included Shaders (found by name at runtime)");
+        var painted = Read("Client/Shaders/SigilCharacterPainted.shader");
+        check(painted.Contains("_Dissolve * " + BattleFx.DissolveSpan.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)) && System.Text.RegularExpressions.Regex.Matches(painted, @"\bCrumble\(i\.uv\)").Count >= 3,
+            "Hollow crumble: the shader uses Core's span, in the colour, shadow and depth passes (no shadow left behind)");
         var fx = Read("Client/SkillFx.cs");
         check(!fx.Contains("Take(_walls, PrimitiveType.Cylinder, \"Wall\", _add)") && fx.Contains("LifeOnTarget"), "SkillFx walls use the open tube and FxPillar (no capped opaque cylinders) and short lives on targets");
         var vfx = Read("Client/Vfx.cs");
