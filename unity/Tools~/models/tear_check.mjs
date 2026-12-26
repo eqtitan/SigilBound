@@ -17,6 +17,7 @@
 //     --all         every clip in ubc_anims.glb (default: the clip-check set, ClipTour.ClipsFor, from `dotnet run -- clipcheck`
 //                   when clipcheck.txt exists next to this script, else the 13 common battle clips)
 //     --frames N    frames per clip (default 6, the tour's 0.08 .. 0.9)
+import { openModel } from "./mesh-codec.mjs";
 import fs from "node:fs";
 import zlib from "node:zlib";
 import path from "node:path";
@@ -33,19 +34,9 @@ const PILOT = [0.08, 0.24, 0.4, 0.56, 0.72, 0.9];
 const COMMON = "Idle_Loop Sword_Idle Walk_Loop Jog_Fwd_Loop Sword_Attack Spell_Simple_Shoot Spell_Simple_Enter Hit_Chest Hit_Kneel Hit_Head Death01 Defeat_Slump Idle_Talking_Loop".split(" ");
 
 // ---------- GLB reading (plain glTF 2.0 binary, float or normalized integer accessors) ----------
-// a shipped NAME.glbz (prepare-models: gzip of "SBZ1" + region table + GLB with byte-transposed buffers, Core/ModelPack.cs)
-function unpack(d) {
-  if (d.toString("ascii", 0, 4) !== "SBZ1") return d;
-  const n = d.readInt32LE(8), head = 12 + n * 12, glb = Buffer.from(d.subarray(head));
-  for (let r = 0; r < n; r++) {
-    const off = d.readInt32LE(12 + r * 12), len = d.readInt32LE(16 + r * 12), stride = d.readInt32LE(20 + r * 12), count = len / stride;
-    for (let k = 0; k < stride; k++) for (let i = 0, src = head + off + k * count, dst = off + k; i < count; i++, dst += stride) glb[dst] = d[src + i];
-  }
-  return glb;
-}
 export function readGlb(file) {
   let b = fs.readFileSync(file);
-  if (file.endsWith(".glbz")) b = unpack(zlib.gunzipSync(b));
+  if (file.endsWith(".glbz")) b = openModel(b);   // shipped (prepare-models)
   const jl = b.readUInt32LE(12);
   const j = JSON.parse(b.subarray(20, 20 + jl).toString());
   const bin = b.subarray(20 + jl + 8);

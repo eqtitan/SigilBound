@@ -276,7 +276,7 @@ static class PerfBudgetTests
         foreach (var z in Directory.GetFiles(hd, "*_HD.glbz"))
         {
             byte[] glb;
-            try { glb = ModelPack.Unpack(Gunzip(File.ReadAllBytes(z))); } catch (Exception) { continue; }
+            try { glb = ModelPack.Open(File.ReadAllBytes(z)); } catch (Exception) { continue; }
             var (has, unorm8, bytes) = HairData(glb);
             if (!has) continue;
             withHair++; roster += bytes;
@@ -287,11 +287,6 @@ static class PerfBudgetTests
               $"perf budgets: fine hair fade data on {withHair} heroes, {roster / 1e6:0.00} MB compressed (budget {PerfBudgets.HairBytesPerHero / 1000} KB a hero, {PerfBudgets.HairBytesRoster / 1e6:0.0} MB in all)" + (badHair.Count > 0 ? ": " + string.Join(", ", badHair.Take(5)) : ""));
     }
 
-    static byte[] Gunzip(byte[] b)
-    {
-        using var src = new MemoryStream(b); using var gz = new GZipStream(src, CompressionMode.Decompress); using var dst = new MemoryStream();
-        gz.CopyTo(dst); return dst.ToArray();
-    }
 
     // Whether a mesh carries the hair fade layer (TEXCOORD_1 and COLOR_0 together), whether COLOR_0 is normalized unsigned bytes,
     // and the gzipped size of those two attributes' bytes (what they add to the shipped file, roughly).

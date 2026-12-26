@@ -10,6 +10,7 @@
 // skin weights to 1/256 steps (summing to exactly 1). Both stay float32 (see compress-hd.mjs for why
 // they are never quantized), the change is far below a pixel, and gzip shrinks the result about a
 // quarter more than the plain floats (APK size, performance review #6).
+// Most of them then ship in a tighter lossless form instead ("SBZ2" / "SBL2": mesh-codec.mjs, Core/MeshCodec.cs).
 // Not a .gz name: Android's packaging silently un-gzips assets named *.gz and ships them full size (build 102).
 // Unity stores all StreamingAssets uncompressed in the APK, so this cuts the models to under half their size.
 // High-detail hero textures ship as KTX2 (Basis Universal; ktx-worker.mjs), which the phone transcodes to a
@@ -33,6 +34,7 @@ import { weldDoc, CREASE_DEG } from "./weld-hd.mjs";
 import { decimateDoc, bandTarget } from "./band-decimate.mjs";
 import { splitCancelling } from "./zero-normals.mjs";
 import { bodyPrim, glassMeshes } from "./glass-parts.mjs";
+import { packGlb, packLod } from "./mesh-codec.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const src = path.resolve(here, "../../../public/game/models");
@@ -66,7 +68,7 @@ function snapInPlace(doc) {
       for (const v of a) ext = Math.max(ext, Math.abs(v));
       if (ext > 0) {
         const step = 2 ** Math.floor(Math.log2(ext / 16384));
-        for (let i = 0; i < a.length; i++) a[i] = Math.round(a[i] / step) * step;
+        for (let i = 0; i < a.length; i++) a[i] = Math.round(a[i] / step) * step + 0; // + 0: never -0, which mesh-codec.mjs could not bring back
         pos.setArray(a);
       }
     }
@@ -163,7 +165,7 @@ function makeLod(doc, ratio = LOD_RATIO, error = LOD_ERROR, max = LOD_MAX, flags
   let o = head;
   keep.forEach((v, k) => { b.writeInt32LE(k ? v - keep[k - 1] : v, o); o += 4; }); // ascending: deltas gzip to almost nothing
   for (const v of out) { if (wide) { b.writeUInt32LE(remap[v], o); o += 4; } else { b.writeUInt16LE(remap[v], o); o += 2; } }
-  return { bytes: zlib.gzipSync(b, { level: 9 }), tris: out.length / 3, hdTris: idx.length / 3, verts: keep.length, hdVerts: nv };
+  return { bytes: packLod(b) || zlib.gzipSync(b, { level: 9 }), tris: out.length / 3, hdTris: idx.length / 3, verts: keep.length, hdVerts: nv };
 }
 
 // Rarity triangle bands (MODEL_STANDARD section 5a, rarity_bands.json; full table: node poly_budget.mjs). One report line:
@@ -418,19 +420,23 @@ for (const [dir, name] of accShip) {
 // gzipped, and Unity stores StreamingAssets uncompressed in the APK (apk-space D1, owner 2026-12-05).
 // Plain copies are removed so only one form ships.
 let before = 0, after = 0;
+const smaller = (raw) => { const pk = zlib.gzipSync(pack(raw), { level: 9 }), pl = zlib.gzipSync(raw, { level: 9 }); return pk.length <= pl.length ? pk : pl; };
+const gzOnly = [];
 function gz(p) {
   if (!fs.existsSync(p)) return;
   if (fs.statSync(p).isDirectory()) { for (const n of fs.readdirSync(p)) gz(path.join(p, n)); return; }
   if (!p.endsWith(".glb")) return;
   // Packed unless the plain GLB gzips smaller (image-to-3D meshes do: their duplicated seam vertices are long
   // repeats that the byte transpose breaks up); ModelPack.Unpack passes a plain GLB through.
-  const raw = fs.readFileSync(p), pk = zlib.gzipSync(pack(raw), { level: 9 }), pl = zlib.gzipSync(raw, { level: 9 });
-  const packed = pk.length <= pl.length ? pk : pl;
+  // Hero meshes go through mesh-codec.mjs ("SBZ2", lossless, checked by unpacking it here), about 40% smaller than that.
+  const raw = fs.readFileSync(p), old = smaller(raw), mesh = packGlb(raw, smaller);
+  const packed = mesh && mesh.length < old.length ? mesh : old;
+  if (packed === old && /_HD\.glb$/.test(p)) gzOnly.push(path.basename(p, ".glb"));
   fs.writeFileSync(p + "z", packed); fs.rmSync(p);
   before += raw.length; after += packed.length;
 }
 for (const n of ["heroes_hd", "heroes", "accessories", "ubc_anims.glb", "adventurer.glb", "hooded_adventurer.glb", "monarch.glb", "yeti.glb", ...fs.readdirSync(out).filter((f) => /^women_.*\.glb$/.test(f))]) gz(path.join(out, n));
-console.log(`GLBs gzipped: ${(before / 1048576).toFixed(1)} MB -> ${(after / 1048576).toFixed(1)} MB`);
+console.log(`GLBs packed: ${(before / 1048576).toFixed(1)} MB -> ${(after / 1048576).toFixed(1)} MB; heroes left to gzip (mesh-codec.mjs doesn't fit them): ${gzOnly.join(", ") || "none"}`);
 console.log(`Models ready in ${path.relative(process.cwd(), out)}`);
 // The Friends "What's in the works" board (Resources/WorksBoard.txt) from docs/sigilbound/STAGES.md (tools/works-board.mjs;
 // CI runs it with --check before this, so a stale committed board fails there).

@@ -52,11 +52,7 @@ static class CloseUpModelTests
         }
     }
 
-    static byte[] Unpack(string f)
-    {
-        using var gz = new GZipStream(File.OpenRead(f), CompressionMode.Decompress); using var m = new MemoryStream(); gz.CopyTo(m);
-        return ModelPack.Unpack(m.ToArray());
-    }
+    static byte[] Unpack(string f) => ModelPack.Open(File.ReadAllBytes(f));
 
     static (HashSet<string> Joints, List<string> Faces, int Verts, int Tris) Shape(byte[] glb)
     {

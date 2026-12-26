@@ -6,9 +6,9 @@
 // and the rarity from Core/GameData.cs, then compares each hero with the bands in rarity_bands.json (the same file
 // Tests~/PolyBandTests.cs reads). Writes docs/sigilbound/art/POLY_BUDGET_AUDIT.csv and prints the table and summary.
 // Usage: node poly_budget.mjs [--csv OUT] [--md]   (--md prints the markdown table used in POLY_BUDGET_AUDIT.md)
+import { openModel } from "./mesh-codec.mjs";
 import fs from "node:fs";
 import path from "node:path";
-import zlib from "node:zlib";
 import { fileURLToPath } from "node:url";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -32,10 +32,10 @@ const ids = fs.readFileSync(path.join(HD, "index.txt"), "utf8").split(/\r?\n/).m
 function sbl(id, lv) {
   const f = path.join(HD, `SB_Hero_${id}_HD_LOD${lv}.sbl`);
   if (!fs.existsSync(f)) return null;
-  const b = zlib.gunzipSync(fs.readFileSync(f));
+  const b = openModel(fs.readFileSync(f));
   return { full: b.readInt32LE(12) / 3, tris: b.readInt32LE(20) / 3 };
 }
-// Shipped GLB (.glbz = gzip of an SBZ1 pack, Core/ModelPack.cs) is awkward to unpack here; a hero without a LOD1 is
+// Shipped GLB (.glbz, packed: mesh-codec.mjs) is awkward to unpack here; a hero without a LOD1 is
 // measured from its committed GLB instead (only the Titan today, and the weld keeps every triangle).
 function glbTris(id) {
   const b = fs.readFileSync(path.join(HERE, "heroes_hd", `SB_Hero_${id}_HD.glb`));

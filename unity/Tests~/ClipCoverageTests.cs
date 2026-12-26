@@ -40,7 +40,7 @@ static class ClipCoverageTests
         var path = unity == null ? null : Path.Combine(unity, "Assets", "StreamingAssets", "Models", "ubc_anims.glbz");
         if (path == null || !File.Exists(path)) { check(Environment.GetEnvironmentVariable("CI") != "true", "clip coverage: ubc_anims.glbz not prepared here (shipped clip list skipped)"); return; }
         byte[] glb;
-        using (var gz = new GZipStream(File.OpenRead(path), CompressionMode.Decompress)) using (var ms = new MemoryStream()) { gz.CopyTo(ms); glb = ModelPack.Unpack(ms.ToArray()); }
+        glb = ModelPack.Open(File.ReadAllBytes(path));
         int jsonLen = BitConverter.ToInt32(glb, 12);
         var json = Encoding.UTF8.GetString(glb, 20, jsonLen);
         int at = json.IndexOf("\"animations\"", StringComparison.Ordinal);

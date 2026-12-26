@@ -99,8 +99,8 @@ static class HeroTextureLodTests
             {
                 if (!File.Exists(lf) || !File.Exists(gf)) { wrong.Add(id + " missing file"); continue; }
                 var lb = File.ReadAllBytes(lf); lodBytes += lb.Length;
-                var lod = HdLod.Parse(Gunzip(lb));
-                var glb = new Glb(ModelPack.Unpack(Gunzip(File.ReadAllBytes(gf))));
+                var lod = HdLod.Parse(ModelPack.Open(lb));
+                var glb = new Glb(ModelPack.Open(File.ReadAllBytes(gf)));
                 var pos = glb.Floats("POSITION", 3); var w = glb.Floats("WEIGHTS_0", 4); var j = glb.Joints(); var idx = glb.Indices();
                 int nv = pos.Length / 3;
                 string why = null;
@@ -304,11 +304,6 @@ static class HeroTextureLodTests
         return null;
     }
 
-    static byte[] Gunzip(byte[] b)
-    {
-        using var src = new MemoryStream(b); using var gz = new GZipStream(src, CompressionMode.Decompress); using var dst = new MemoryStream();
-        gz.CopyTo(dst); return dst.ToArray();
-    }
 
     // Just enough of a GLB reader: the first primitive's attributes and indices, and the skin's joint count.
     sealed class Glb

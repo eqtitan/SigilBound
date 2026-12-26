@@ -79,6 +79,7 @@ So we do not know yet whether the S26+ holds 60 fps at High. Section 4 is the ch
 |---|---|---|
 | Rarity triangle bands B1-B4 (#93, #98, #102, #103) | **-19.1 MB** (#89's audit: B1 -0.4, B2 -8.2, B3 -6.5, B4 -4.0) | in flight, owner art gate. **The biggest lever by far.** |
 | IL2CPP code generation "Optimize size" + managed stripping Medium | about -1 to -3 MB (estimate) | needs one proof build: stripping can remove types that are only reached by reflection, so the save/JSON tests and the smoke tour must pass on that build |
+| A mesh packer of our own (`mesh-codec.mjs`, `Core/MeshCodec.cs`) | **-29.9 MB** (measured on all 161 heroes: GLBs 72.1 -> 46.8 MB, LOD files 9.2 -> 4.6 MB; APK_SIZE.md) | done 2026-12-26, lossless: every GLB opens to the same bytes |
 | Lossless meshopt compression on the meshes | **+36 %** (measured on 20 heroes: 11.0 MB vs 8.1 MB shipped) | **rejected**: SBZ1 packing already beats it (L191) |
 | 2048 maps | 0 MB in the APK | download only (hero-shading's PR 1). Their ModelPackTests check (no `*_HD2048_*` file ships) is the gate. Not duplicated here. |
 | Unused Resources | about 0.35 MB | `Skin/button_blue.png` (201 KB) and `Skin/button_secondary_pressed.png` (145 KB) have no code reference. Check names built from strings before deleting. |
