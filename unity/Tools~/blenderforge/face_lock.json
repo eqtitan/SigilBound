@@ -2,6 +2,7 @@
  "_doc": "face_lock.py table: the heroes that shipped the face-only lock (character TD faces pass 2026-11-28). cx = model x of the face midline (m), cy = face centre above the Head joint (m), rx/ry = mask radii (m), core = full-strength share of the radius, mode head|avg. Entries {} use the defaults (Head 100%, mask centred on the Head joint).",
  "_wave1": "remodel wave 1 (2026-12-04): new separate-parts bodies, faces measured on the new heads",
  "_r1": "remodel wave R1 (repairs, 2026-12-04): new separate-parts bodies for the six whose re-rigs tore in stage 14, faces measured on the new heads",
+ "kettle": {"cx": 0, "cy": 0.05, "rx": 0.06, "ry": 0.08, "auto_cx": false, "mode": "avg"},
  "fennick": {"cx": 0, "cy": 0.15, "rx": 0.1, "ry": 0.09, "auto_cx": false, "mode": "avg"},
  "marrow": {"cx": 0, "cy": 0.1, "rx": 0.07, "ry": 0.08, "auto_cx": false, "mode": "avg"},
  "astrid": {"cx": 0.06, "cy": 0.11, "rx": 0.06, "ry": 0.08, "auto_cx": false, "mode": "avg"},

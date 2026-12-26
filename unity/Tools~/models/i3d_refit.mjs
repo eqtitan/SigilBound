@@ -51,6 +51,8 @@ const FITS = {
   },
 };
 
+// Kettle (portrait-card body): only the pelvis rest is set to the library's, before accessory_attach.py.
+FITS.kettle = { restLike: ["pelvis"], joints: {}, keepWeights: true, minIsland: 40 };
 FITS.obrecht = {
   // The T-pose step tore both forearms and stone fists off at the elbow plates: they still hang at his hips in the
   // generated pose (the fists skinned to the thighs, the left forearm to hand_l), and hand_l sat at x 1.86, past the
