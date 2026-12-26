@@ -1501,6 +1501,9 @@ namespace Sigilbound.Client
         // Where the HUD put its skill buttons and Auto/speed this frame (the tutorial's rings use them). HudTurns: the unit
         // whose turn it is, round its turn ring (the turn strip is gone).
         public static Rect HudTurns, HudSkills, HudAutoSpeed;
+        // The highest edge of the skill row and its description: the tutorial's card stands above it.
+        public static float HudFoot;
+        public bool AutoOn => Auto;
         float _t0; bool _paused;
         public bool HoldTurns; public bool AtHold { get; private set; }
         readonly EnemyIntentUi _intents = new EnemyIntentUi();
@@ -1596,6 +1599,7 @@ namespace Sigilbound.Client
                 _gc.text = what;
                 float dh = Mathf.Max(portrait ? 44 : d, Ui.Label(12, null, FontStyle.Normal, TextAnchor.UpperLeft, true).CalcHeight(_gc, dw - 20) + 30);
                 var desc = portrait ? new Rect(left, bottom - d - 8 - dh, dw, dh) : new Rect(Mathf.Max(left, x0 - dw - 10), bottom - dh, dw, dh);
+                HudFoot = Mathf.Min(bottom - d, dw > 120 ? desc.y : bottom - d);
                 if (dw > 120)
                 {
                     Ui.Round(desc, new Color(0.06f, 0.05f, 0.08f, 0.8f), Palette.Bronze, 10);
@@ -1606,9 +1610,15 @@ namespace Sigilbound.Client
                 {
                     int cd = _actor.Cds[i]; bool sel = _sel == i;
                     var b = new Rect(x0 + i * (d + g), bottom - d, d, d);
-                    Ui.Round(b, sel ? Palette.Hex("#3d3020") : Palette.Card, sel ? Palette.Gold : cd > 0 ? Palette.Bronze : Palette.Trim, Mathf.RoundToInt(d / 2));
+                    Ui.Dot(b, sel ? Palette.Hex("#3d3020") : Palette.Card, sel ? Palette.Gold : cd > 0 ? Palette.Bronze : Palette.Trim);
                     Icons.Draw(new Rect(b.x + d * 0.27f, b.y + d * 0.14f, d * 0.46f, d * 0.46f), SkillIcon(sks[i].Target), cd > 0 ? Palette.Dim : sel ? Palette.Gold : Palette.Text);
-                    Ui.Text(new Rect(b.x - 10, b.yMax - d * 0.38f, d + 20, d * 0.32f), cd > 0 ? CooldownText(cd) : names[i], 11, cd > 0 ? Palette.Hex("#ffb0a4") : sel ? Palette.Gold : Palette.Hex("#d0c4ae"), FontStyle.Bold, TextAnchor.MiddleCenter);
+                    // The caption is often wider than the disc ("Ember Arrow"): a dark strip behind it, so its ends read over any ground.
+                    string cap = cd > 0 ? CooldownText(cd) : names[i];
+                    _gc.text = Loc.Show(cap);
+                    float lw = Mathf.Min(d + g - 2, Ui.Label(11, null, FontStyle.Bold).CalcSize(_gc).x + 8);
+                    var lb = new Rect(b.center.x - lw / 2, b.yMax - d * 0.38f, lw, d * 0.32f);
+                    Ui.Round(lb, new Color(0.05f, 0.04f, 0.07f, 0.82f), null, 6);
+                    Ui.Text(lb, cap, 11, cd > 0 ? Palette.Hex("#ffb0a4") : sel ? Palette.Gold : Palette.Hex("#d0c4ae"), FontStyle.Bold, TextAnchor.MiddleCenter);
                     if (cd == 0 && Ui.Button(b, "", Ui.Kind.Ghost)) _sel = i;
                 }
             }
@@ -1711,8 +1721,8 @@ namespace Sigilbound.Client
         // colour change.
         bool RoundButton(Rect r, Icon icon, string caption, bool on)
         {
-            Ui.Round(r, on ? Palette.Hex("#3d3020") : new Color(0.08f, 0.06f, 0.1f, 0.86f), on ? Palette.Gold : Palette.Trim, Mathf.RoundToInt(r.width / 2));
-            if (on) Ui.Round(new Rect(r.xMax - 12, r.y + 1, 10, 10), Palette.Gold, Palette.Hex("#3d3020"), 5);
+            Ui.Dot(r, on ? Palette.Hex("#3d3020") : new Color(0.08f, 0.06f, 0.1f, 0.86f), on ? Palette.Gold : Palette.Trim);
+            if (on) Ui.Dot(new Rect(r.xMax - 12, r.y + 1, 10, 10), Palette.Gold, Palette.Hex("#3d3020"));
             Icons.Draw(new Rect(r.x + r.width * 0.29f, r.y + r.height * 0.14f, r.width * 0.42f, r.height * 0.42f), icon, on ? Palette.Gold : Palette.Text);
             Ui.Text(new Rect(r.x - 8, r.yMax - r.height * 0.42f, r.width + 16, r.height * 0.34f), caption, 11, on ? Palette.Gold : Palette.Hex("#d8ccb6"), FontStyle.Bold, TextAnchor.MiddleCenter);
             // The tap target is at least 48 dp even when the button is drawn smaller (UI_STANDARD.md 1).
@@ -1882,13 +1892,13 @@ namespace Sigilbound.Client
                 // Level, then "Level Up!" or "Max level" (owner, build 638, after the reference results screen).
                 var hs = u.Ally ? G.HeroByUid(u.HeroUid) : null;
                 bool capped = hs != null && hs.level >= MaxLevelFor(hs.stars);
-                Ui.Text(new Rect(tx, head.y + 27, tw, 16), levelled ? Ui.ColorTag($"Level Up!  Lv {up.Value.level}", Palette.Good) : capped ? $"Lv {hs.level} · {Ui.ColorTag("Max level", Palette.Gold)}" : $"Lv {u.Level}", 12, Palette.Hex("#c9b896"), levelled ? FontStyle.Bold : FontStyle.Normal);
+                long gain = hs != null && win && reward != null ? XpGained(u, reward.Xp) : 0;   // beside the level: under the bar it had 12 units and touched it
+                Ui.Text(new Rect(tx, head.y + 27, tw, 16), levelled ? Ui.ColorTag($"Level Up!  Lv {up.Value.level}", Palette.Good) : capped ? $"Lv {hs.level} · {Ui.ColorTag("Max level", Palette.Gold)}" : gain > 0 ? $"Lv {u.Level} · {Ui.ColorTag($"+{Ui.Fmt(gain)} XP", Palette.Blue)}" : $"Lv {u.Level}", 12, Palette.Hex("#c9b896"), levelled ? FontStyle.Bold : FontStyle.Normal);
                 // XP gained this battle and the bar toward the next level; at the cap, how to raise it.
                 if (hs != null)
                 {
-                    long gained = win && reward != null ? XpGained(u, reward.Xp) : 0;
                     Ui.Bar(new Rect(tx, head.y + 47, tw - 2, 5), capped ? 1f : hs.xp / (float)Mathf.Max(1, XpToNext(hs.level)), capped ? Palette.Gold : levelled ? Palette.Good : Palette.Blue);
-                    Ui.Text(new Rect(tx, head.y + 52, tw, 12), capped && gained == 0 ? (hs.stars < MaxStars ? "Rank up: +10 levels" : "Highest level") : gained > 0 ? $"+{Ui.Fmt(gained)} XP" : "", 11, capped ? Palette.Dim : Palette.Blue, FontStyle.Bold);   // short enough for the card ("Rank up to raise the cap" was cut)
+                    Ui.Text(new Rect(tx, head.y + 53, tw, 14), capped && gain == 0 ? (hs.stars < MaxStars ? "Rank up: +10 levels" : "Highest level") : gain > 0 && capped ? $"+{Ui.Fmt(gain)} XP" : "", 11, capped ? Palette.Dim : Palette.Blue, FontStyle.Bold);   // short enough for the card ("Rank up to raise the cap" was cut)
                 }
                 if (u == mvp)
                 {

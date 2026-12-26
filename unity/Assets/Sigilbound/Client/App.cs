@@ -205,6 +205,7 @@ namespace Sigilbound.Client
         public const float RewardSecs = 3f, CoinFly = 0.65f, CountUp = 0.7f;
         readonly List<(string text, float until)> _rewards = new List<(string, float)>();
         readonly List<(Vector2 from, float t0)> _coins = new List<(Vector2, float)>();
+        public float TopBarBottom => _topBarBottom;   // the tutorial keeps its card under the bar
         float _topBarBottom = 52, _goldFrom = -1, _goldAt;
         Rect _goldChip;
         public void RewardToast(string text, Reward rw, Rect from)
@@ -685,7 +686,7 @@ namespace Sigilbound.Client
                 Ui.Panel(cr, Palette.Well, Palette.Bronze, 13);
                 // The same picture as everywhere else for this item (Icons.Currency: painted, vector fallback).
                 Icons.Currency(new Rect(x + fit.PadL, r.y + 22 - fit.Icon / 2, fit.Icon, fit.Icon), cur);
-                float tx = x + fit.PadL + fit.Icon + (fit.Level == 0 ? 1 : 2);
+                float tx = x + fit.PadL + fit.Icon + (fit.Level == 0 ? TopBarFit.RoomyGap : 2);
                 Ui.Text(new Rect(tx, r.y + 8, cr.xMax - fit.PadR - tx + (fit.Level == 0 ? 0 : 2), 28), text, TopBarFit.TextPx, c, FontStyle.Bold, TextAnchor.MiddleCenter);
                 if (Ui.Button(new Rect(cr.x, r.y, cr.width + fit.Gap, Mathf.Max(r.height, Ui.Tap)), "", Ui.Kind.Ghost)) Toast(HomeNext.CurrencyInfo(key));
                 if (cur == Icons.Cur.WornShard || cur == Icons.Cur.MysticShard || cur == Icons.Cur.RadiantShard) ShardsSpent(cr, cur, amount, key);

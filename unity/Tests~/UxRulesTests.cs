@@ -331,7 +331,7 @@ static class UxRulesTests
                     if (c < worst) { worst = c; worstName = $"{hx} (mode {mode})"; }
                 }
         }
-        check(worst >= 4.5 && Method(ui, "public static void Text(Rect r, string text").Contains("Readable(color.Value)") && Method(ui, "public static void PlainText(").Contains("c = Readable(c);") && ui.Contains("ColorUtility.ToHtmlStringRGB(Readable(c))"),
+        check(worst >= 4.5 && Method(ui, "public static void Text(Rect r, string text").Contains("Readable(color.Value)") && Method(ui, "public static void PlainText(").Contains("c = Readable(c);") && ui.Contains("ColorUtility.ToHtmlStringRGB(Ink(Readable(c)))"),
             $"ux rule 9/11: element, rarity, gear and good/bad colours read at 4.5:1 or better as text in every palette (worst {worst:0.0}:1 at {worstName}; raw swatch {worstRaw:0.0}:1)");
 
         // ---------- rule 9: colour meaning ----------

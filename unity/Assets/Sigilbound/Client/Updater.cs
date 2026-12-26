@@ -131,6 +131,7 @@ namespace Sigilbound.Client
 
         void DrawBanner()
         {
+            if (Event.current.type == EventType.Repaint) Ui.BannerShield = null;   // set again below while it shows
             if (LatestBuild <= 0 || _dismissed) return;
             // One pop-up at a time (QA review #8): the banner waits while a modal, the tutorial, a tip or a
             // battle is on screen (App.UpdateBannerAllowed, from Core/PopupQueue).
@@ -146,6 +147,8 @@ namespace Sigilbound.Client
             bool tall = sub.Length > 60; // long reasons (e.g. the Samsung Auto Blocker hint) wrap onto more lines
             float h = tall ? 108 : Mathf.Max(68, tap + 16), w = Mathf.Min(sc.width, 600);
             var r = new Rect(sc.center.x - w / 2, Ui.Safe.y + 44 + 8, w, h);
+            if (Event.current.type == EventType.Repaint) Ui.BannerShield = Ui.ToPixels(r);
+            bool wasTop = Ui.OnTop; Ui.OnTop = true;
             Ui.Panel(r, new Color(0.08f, 0.06f, 0.11f, 0.97f), Palette.Gold, 12);
             float btnW = 136, closeW = tap;
             var close = new Rect(r.xMax - closeW - 4, r.y + (h - tap) / 2, closeW, tap);
@@ -166,6 +169,7 @@ namespace Sigilbound.Client
             }
             if (Ui.Button(close, "", Ui.Kind.Ghost)) _dismissed = true;
             Icons.Draw(new Rect(close.center.x - 9, close.center.y - 9, 18, 18), Icon.Close, Palette.Text);
+            Ui.OnTop = wasTop;
             GUI.matrix = Matrix4x4.identity;
         }
 
