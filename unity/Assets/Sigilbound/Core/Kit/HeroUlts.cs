@@ -15,7 +15,7 @@ namespace Sigilbound.Core
             ["thrain"] = "Ult_Blessing",
             ["oriel"] = "Ult_Blessing",
             ["vaelith"] = "Sig_Vaelith_LastPyre",
-            ["morwenna"] = "Ult_Channel_Gown",   // the channel with her legs held under the gown (its lunge stepped out through the front)
+            ["morwenna"] = "Sig_Morwenna_DrownInDark",
             ["seraphine"] = "Sig_Seraphine_Requiem",
             ["ulfgar"] = "Sig_Ulfgar_Avalanche",
             ["astrid"] = "Ult_Whirlwind",
@@ -35,8 +35,8 @@ namespace Sigilbound.Core
             ["umbra"] = "Ult_Blessing",
             ["lucan"] = "Ult_DashStrike",
             ["kharra"] = "Ult_GroundPound",
-            ["nocturne"] = "Ult_DashStrike",
-            ["aelira"] = "Ult_Blessing",
+            ["nocturne"] = "Sig_Nocturne_HuntersEnd",
+            ["aelira"] = "Sig_Aelira_SunkenCrown",
             ["zephyrine"] = "Sig_Zephyrine_ThousandWinds",
             ["solenne"] = "Sig_Solenne_SaintsLight",
             ["calder"] = "Ult_Blessing",
@@ -108,6 +108,7 @@ namespace Sigilbound.Core
             ["Sig_Seraphine_Requiem"] = 0.417, ["Sig_Kaelith_EclipseTide"] = 0.417,   // at their release keys (20/48)
             ["Sig_Ulfgar_Avalanche"] = 0.433, ["Sig_Azura_AbyssalSpear"] = 0.315, ["Sig_Vaelith_LastPyre"] = 0.354,
             ["Sig_Solenne_SaintsLight"] = 0.385,   // at its release key (20/52)
+            ["Sig_Nocturne_HuntersEnd"] = 0.354, ["Sig_Aelira_SunkenCrown"] = 0.385, ["Sig_Morwenna_DrownInDark"] = 0.360,   // measured; the two casts at their release keys (20/52, 18/50)
             ["Sig_Clemence_Ult"] = 0.304,   // Ult_DashStrike with her shield arm turned clear: the same timing
             ["Sig_Edda_Ult"] = 0.406,   // Ult_GroundPound with the mace turned clear of her: the same timing
             ["Sig_Bastian_Ult"] = 0.417,   // the ball lands (left fist, clip_contacts 2026-12-18)
@@ -115,9 +116,9 @@ namespace Sigilbound.Core
         };
         // Clips that run in to the target first on a single-target melee ultimate (the rest play in place).
         public static readonly HashSet<string> Travels = new HashSet<string> { "Ult_DashStrike", "Ult_LeapSlam", "Ult_Overhead", "Ult_TwinFlurry", "Ult_Uppercut", "Ult_Whirlwind",
-            "Sig_Ashmira_Pyre", "Sig_Ilsabet_Starfall", "Sig_Clemence_Ult", "Sig_Zephyrine_ThousandWinds", "Sig_Azura_AbyssalSpear", "Sig_Vaelith_LastPyre" };
+            "Sig_Ashmira_Pyre", "Sig_Ilsabet_Starfall", "Sig_Clemence_Ult", "Sig_Zephyrine_ThousandWinds", "Sig_Azura_AbyssalSpear", "Sig_Vaelith_LastPyre", "Sig_Nocturne_HuntersEnd" };
         // Ultimates a support (ally-targeted) ultimate may play: the shared blessing and the heroes' own support ultimates.
-        public static readonly HashSet<string> SupportUlts = new HashSet<string> { "Ult_Blessing", "Sig_Ashmira_Ripen", "Sig_Seraphine_Requiem", "Sig_Solenne_SaintsLight", "Sig_Ambrose_Ult", "Sig_Faelan_Ult" };
+        public static readonly HashSet<string> SupportUlts = new HashSet<string> { "Ult_Blessing", "Sig_Ashmira_Ripen", "Sig_Seraphine_Requiem", "Sig_Solenne_SaintsLight", "Sig_Aelira_SunkenCrown", "Sig_Ambrose_Ult", "Sig_Faelan_Ult" };
         public static string ClipFor(string heroId) => heroId != null && Table.TryGetValue(heroId, out var c) ? c : null;
     }
 }
