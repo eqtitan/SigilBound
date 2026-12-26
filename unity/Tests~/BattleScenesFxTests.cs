@@ -747,6 +747,13 @@ static class BattleScenesFxTests
             "Shield dome and crit flash: a low fresnel rim, no dot over the hero, no dark rock chunks in the flash");
         check(BattleFx.BoltForks >= 3 && fx.Contains("BattleFx.FlashNear") && arena.Contains("RockMat()") && BattleFx.RockLift > 1 && BattleFx.RockGlow > 0,
             "E4 storm bolt: 3 forks, the flash drawn on the camera's side of the team; falling rocks lit (no black blobs)");
+        // Falling rocks: the Titan's keep their ember glow; where the motes are spray or snow the rock stays stone (15-6 on Low: pink balls).
+        double[] Glow(Biome b) { int v = Convert.ToInt32(b.MoteColor.Substring(1), 16); return BattleFx.RockGlowOf((v >> 16) / 255.0, (v >> 8 & 255) / 255.0, (v & 255) / 255.0); }
+        double Bright(double[] c) => Math.Max(c[0], Math.Max(c[1], c[2]));
+        var lands = Enumerable.Range(0, GameData.Chapters.Length).Select(c => SceneGen.Generate(c, 1).Biome).Distinct().ToList();
+        var pale = lands.Where(b => { var c = Glow(b); return Bright(c) > 0.08 && (c[0] - c[2]) / Bright(c) < 0.55; }).Select(b => b.Name).ToList();
+        check(pale.Count == 0 && Bright(Glow(Biomes.Titan)) > 0.3 && Bright(Glow(lands.First(b => b.Name == "storm coast"))) < 0.08 && arena.Contains("BattleFx.RockGlowOf(Tint.r, Tint.g, Tint.b)"),
+            "falling rocks glow like embers only over fire; elsewhere they stay stone, never pale balls" + (pale.Count > 0 ? " - pale: " + string.Join(", ", pale) : ""));
         check(!fx.Contains("GroundFx(_dot, pos,") && Regex.Matches(fx, @"GroundFx\(_pool,").Count >= 4 && fx.Contains("FxTextures.Pool("),   // L412: the shockwave's pool went
             "E2 ground circles: heal, death, area and impact circles use the pool (a buff its thin ring), no solid dot plate under a unit");
         check(!Regex.IsMatch(fx, @"Smoke\([^;\n]*\bINK\b") && !fx.Contains("GroundFxA(_glow, g, radius") && Regex.Matches(fx, @"\bMurk\(").Count >= 7 && fx.Contains("sortingFudge"),

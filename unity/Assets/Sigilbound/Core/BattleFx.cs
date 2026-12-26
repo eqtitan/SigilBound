@@ -271,7 +271,21 @@ namespace Sigilbound.Core
         // Round 9: a crit's starburst sits CritOffset m beside the body (toward the field's middle), at CritScale of its old size.
         public const double CritOffset = 0.7, CritScale = 0.7;
         // Falling arena rocks (round 4: black blobs in the Titan sky): base colour x RockLift and an ember glow of RockGlow.
-        public const double RockLift = 1.5, RockGlow = 0.35;
+        public const double RockLift = 1.5, RockGlow = 0.35, RockPale = 0.07;
+        // How much of the ember glow a rock gets, from the arena's mote colour: all of it over fire (the Titan's caldera, the
+        // burning lands), none where the motes are spray, snow or spores (a white mote made pale pink balls on Low, 15-6).
+        public static double RockFire(double r, double g, double b)
+        {
+            double top = Math.Max(r, Math.Max(g, b)); if (top <= 0) return 0;
+            return Math.Max(0, Math.Min(1, ((r - b) / top - 0.6) / 0.17));
+        }
+        // The glow itself: ember and mote in half over fire, else a faint lift in the mote's own colour.
+        public static double[] RockGlowOf(double r, double g, double b)
+        {
+            double f = RockFire(r, g, b);
+            double Mix(double mote, double ember) => mote * RockPale * (1 - f) + (mote + ember) * 0.5 * RockGlow * f;
+            return new[] { Mix(r, 0.9), Mix(g, 0.25), Mix(b, 0.08) };
+        }
 
         // The ultimate burst on each unit it reaches (SkillFx.UltHit; owner review 2026-12-02, stage F), in metres so it reads
         // at phone size: ground ring, upright flash, column; all gone within MaxLifeOnTarget.
