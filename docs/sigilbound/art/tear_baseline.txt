@@ -161,7 +161,7 @@ hettie area=96 loose=0 still=0 sunk=15 float=0 holes=3178
 hilde area=565 loose=0 still=0 sunk=25 float=40 holes=9470
 hobb area=336 loose=0 still=0 sunk=14 float=0 holes=6294
 hollis area=1029 loose=0 still=44 sunk=14 float=44 holes=7247
-holt area=5350 loose=39 still=0 sunk=100 float=535 holes=2972
+holt area=562 loose=0 still=0 sunk=72 float=0 holes=6
 ignis area=3185 loose=0 still=0 sunk=24 float=0 holes=6344
 # ilsabet: REGENERATED 2026-12-11 (route b, claude/regen-a-ilsabet; owner GO on build 48860433320; repacked onto main 2026-12-13): the old
 # line (345, the old coat flap in Death01) was the old model's. Offline tear_check with her own clips: area 9, nothing loose, still or floating.

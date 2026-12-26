@@ -20,6 +20,14 @@
   "verdict": "pending (fix/holt-nettle-attack-arms: regenerated 2026-12-05; springs judged in the real build)",
   "note": "regenerated 2026-12-05: the tail is a separate generated part that accessory_attach.py puts on Tail chain sb_30_0..5 under the pelvis (physics_rig.py adds none); the classifier's ear (hood ears), cape (the pack) and skirt (tunic) guesses stay rigid: no chains (L040)."
  },
+ "holt": {
+  "chains": [
+   "chain"
+  ],
+  "tool": "hang_piece.mjs",
+  "verdict": "pending (claude/older-holt: remade 2026-12-11, ported 2026-12-26; the swing judged in the real build)",
+  "note": "his coal pot hangs from his fist on chain kind sb_64 (SpringRigs holt:chain, HangItem); the fur is the body's own, the ladle on hand_r rigid. Never run physics_rig.py on this GLB, rebuild it with blenderforge/build_holt_1211.sh."
+ },
  "brega": {
   "chains": [],
   "verdict": "no chains (classified 2026-12-03)",

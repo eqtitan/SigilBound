@@ -141,13 +141,14 @@ BATCH["fennick"] = {**_STD,
     "rigid": [("hand_l", _near_line((0.37, -0.02, 0.03), (0.45, -0.62, 1.45), 0.05)), ("hand_l", _near((0.45, -0.62, 1.45), 0.15)),
               ("spine_03", lambda p: p.y > 0.14 and p.z > 0.6)],
     "glow_hue": (400, 400)}
-BATCH["holt"] = {**_STD,
-    "joints": _hum((0.80, 0.92, 1.05, 1.20, 1.45, 1.52, 1.80), (0.38, 1.30),
-                   ((0.50, 0.0, 1.05), (0.50, -0.12, 0.92), (0.52, -0.20, 0.90)), ((-0.48, 1.0), (-0.45, 0.72), (-0.45, 0.62)),
-                   (0.15, 0.75), ((0.18, 0.35), (-0.18, 0.35)), ((0.20, 0.10), (-0.20, 0.10)), ((0.22, -0.18, 0.02), (-0.22, -0.18, 0.02))),
-    "rigid": [("hand_r", lambda p: p.x < -0.36 and p.z < 0.70),
-              ("hand_l", _near_line((0.50, -0.07, 0.42), (0.60, -0.20, 1.30), 0.06)), ("hand_l", _near((0.66, -0.25, 1.40), 0.21))],
-    "blend": [("pelvis", 0.6, lambda p: p.z < 0.75 and p.y < -0.10 and abs(p.x) < 0.33)],
+# Regenerated 2026-12-11 (holt_body3.glb): thick sculpted fur from his card instead of bare muscle, arms held out, closed fists,
+# matching bracers. His arm roots are slimmed first (arm_slim.py: 40 cm deep, no weights can swing that). Joints read off the new body's cross-sections; trunk leans are the clip library's.
+BATCH["holt"] = {**_STD, "max_tris": 12000, "fill_max": 3.0, "fan_fill": True, "arm_claim": 0.22,
+    "clav_z": 1.41, "soften": (0.07, 0.55, 0.14), "settle_fur": (0.07, (0.16, 1.68, 0.62)),
+    "joints": {**_libspine((0.74, 0.83, 0.97, 1.12, 1.40, 1.48, 1.85), 0.05, pelvis=16.4),
+               **_limbs((0.33, 0.09, 1.39), (0.57, 0.01, 1.25), (0.75, -0.06, 1.17), (0.84, -0.12, 1.10),
+                        (0.17, 0.00, 0.68), (0.28, 0.03, 0.40), (0.31, 0.05, 0.12), (0.35, -0.20, 0.03))},
+    "rigid": [("Head", lambda p: p.z > 1.60 and abs(p.x) < 0.22)],   # the pot helmet
     "glow_hue": (400, 400)}
 BATCH["kharra"] = {**_STD,
     "joints": _hum((0.98, 1.08, 1.22, 1.36, 1.62, 1.68, 1.85), (0.33, 1.48),
