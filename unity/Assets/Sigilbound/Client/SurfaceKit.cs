@@ -13,7 +13,7 @@ namespace Sigilbound.Client
         static Shader _shader; static bool _looked;
         static readonly Dictionary<string, Texture2D> _tex = new Dictionary<string, Texture2D>();
         static readonly Dictionary<Material, Material> _leafOf = new Dictionary<Material, Material>();
-        static readonly int WindId = Shader.PropertyToID("_SBWind");
+        static readonly int WindId = Shader.PropertyToID("_SBWind"), CloudId = Shader.PropertyToID("_SBCloud");
 
         static Shader Sh()
         {
@@ -84,5 +84,7 @@ namespace Sigilbound.Client
 
         // The wind blows (0 = still: Settings > Accessibility > Reduce motion).
         public static void Wind(bool on) => Shader.SetGlobalFloat(WindId, on ? 1f : 0f);
+        // The clouds' shadows drift over the ground and the props: how much of the light they take (Core/ArenaLife.CloudShade; 0 = none).
+        public static void Clouds(float shade) => Shader.SetGlobalFloat(CloudId, shade);
     }
 }
