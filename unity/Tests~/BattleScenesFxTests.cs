@@ -738,6 +738,12 @@ static class BattleScenesFxTests
         check(pillar.Contains("edge *= smoothstep(0.0, max(_RimSoft, 1e-3), facing);") && pillar.Contains("else vert *= vert;") && fx.Contains("_RimSoft\", (float)BattleFx.PillarRimSoft")
               && BattleFx.WallVeil <= 0.6 && BattleFx.PillarRimSoft >= 0.2 && fx.Contains("k * (float)BattleFx.WallVeil") && fx.Contains("var star = CritStarAt(pos);") && BattleFx.CritOffset >= 0.5 && BattleFx.CritScale <= 0.75,
             "E2/E3 round 9: walls fade at their sides and top (no glass box) at a lower strength; the crit starburst is beside the body, smaller");
+        // Hollow bodies at night (15-6): the night glow and the rims are turned down on them in both shader paths, never by day.
+        var paintedNight = File.ReadAllText(Path.Combine(root, "Assets", "Sigilbound", "Client", "Shaders", "SigilCharacterPainted.shader"));
+        check(Regex.Matches(paintedNight, @"HollowAtNight\(kHollowNight\)").Count == 2 && Regex.Matches(paintedNight, @"HollowAtNight\(kHollowNightEdge\)").Count == 5
+              && paintedNight.Contains("step(0.001, _SigilNightRim)")
+              && paintedNight.Contains(FormattableString.Invariant($"kHollowNight = {BattleFx.HollowNight}, kHollowNightEdge = {BattleFx.HollowNightEdge};")),
+            "Hollow bodies stay dark at night: the night glow, rim and key edge are turned down in both shader paths, daytime untouched");
         // Round 10: the Tide area is a rim-weighted pool, not a caustic plate; the floor gate keeps 0.6 of the contrast; the stagger
         // peak and main's Abyssal Spear bolt are staged.
         check(!fx.Contains("case Element.Tide: GroundFx(_caustic") && fx.Contains("case Element.Tide: GroundFx(_pool") && BattleFx.FloorKeep >= 0.6

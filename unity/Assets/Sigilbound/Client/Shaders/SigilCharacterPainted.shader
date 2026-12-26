@@ -293,6 +293,10 @@ Shader "Sigilbound/CharacterPainted"
             // Round 7 (smoke 122, 146, 174: pale dresses near-black, folds lost under 0.035 / 45.5): a gentler bend keeps the lit
             // range (slope about a quarter at a snow-lit dress), and a faint floor in the paint's own hue, lit by the wrap, so
             // the folds read in dim scenes too.
+            // The night edge glow lifts dark heroes off a dark field. A Hollow has its red outline and eyes for that, and its glow is
+            // red: at full strength the whole body read as flat pink (15-6). This share is left (BattleFx.HollowNight).
+            static const float kHollowNight = 0.15, kHollowNightEdge = 0.4;   // the ordinary rim and key edge keep more: they draw the shape
+            float HollowAtNight(float keep) { return 1.0 - _Hollow * (1.0 - keep) * step(0.001, _SigilNightRim); }
             static const float kHollowLitKnee = 0.045, kHollowLitBend = 12.5, kHollowFloor = 0.008;
             float3 HollowLit(float3 c)
             {
@@ -545,11 +549,11 @@ Shader "Sigilbound/CharacterPainted"
                 // 47508595181: Odo's club and Brega's armour went pale all over, the rim covering whole parts).
                 rim *= lerp(kRimFacing, 1.0, smoothstep(0.2, 0.6, 1.0 - saturate(dot(n0, v))));
                 float darkEdge = darkness * edgeOnly;
-                col += _RimColor.rgb * _Rim * rim * kRimGain * (1.0 + (kDarkRim + kBattleDarkRim * (1.0 - studio)) * darkEdge) * brightEase * calm;
+                col += _RimColor.rgb * _Rim * HollowAtNight(kHollowNightEdge) * rim * kRimGain * (1.0 + (kDarkRim + kBattleDarkRim * (1.0 - studio)) * darkEdge) * brightEase * calm;
                 // Black paint keeps the edge light it had before (the wider band on the detailed normal), where it was the stronger one.
                 float rimOld = smoothstep(0.5 + rf, 0.95 + rf * 0.14, 1.0 - saturate(dot(n, v))) * (0.45 + 0.55 * saturate(n.y + 0.4)) * rimSoft * thin;
                 float rimNow = rim * kRimGain * (1.0 + (kDarkRim + kBattleDarkRim * (1.0 - studio)) * darkEdge) * brightEase;
-                col += _RimColor.rgb * _Rim * max(rimOld * kOldRim - rimNow, 0.0) * black * calm;
+                col += _RimColor.rgb * _Rim * HollowAtNight(kHollowNightEdge) * max(rimOld * kOldRim - rimNow, 0.0) * black * calm;
                 // The studio kicker: App.HeroCamera scales its colour by the studio share and sets it black at 0, so it is off in battle.
                 if (studio > 0.0)
                 {
@@ -591,14 +595,14 @@ Shader "Sigilbound/CharacterPainted"
                 if (_SigilNightRim > 0.0)
                 {
                     float cavity = smoothstep(kCavityLo, kCavityHi, ao);
-                    col += _RimColor.rgb * (_SigilNightRim * (1.0 - studio) * smoothstep(0.3 + rf - edgeAA, 0.9 + edgeAA, 1.0 - nv) * calm * rimSoft * cavity * thin);
+                    col += _RimColor.rgb * (_SigilNightRim * HollowAtNight(kHollowNight) * (1.0 - studio) * smoothstep(0.3 + rf - edgeAA, 0.9 + edgeAA, 1.0 - nv) * calm * rimSoft * cavity * thin);
                 }
                 // key-side edge light (Core/BattleLight _SigilEdge, main): the sun's colour on the lit edge of the silhouette, on the
                 // detailed normal as in the look before this upgrade; it starts at the hero's rim start (RimFromEdgeTests).
                 if (_SigilEdge > 0.0)
                 {
                     float nvKey = saturate(dot(n, v));
-                    col += light.color * (_SigilEdge * 0.6 * smoothstep(0.45 + rf, 0.95, 1.0 - nvKey) * saturate(dot(n, light.direction) + 0.35) * calm);
+                    col += light.color * (_SigilEdge * 0.6 * smoothstep(0.45 + rf, 0.95, 1.0 - nvKey) * saturate(dot(n, light.direction) + 0.35) * calm) * HollowAtNight(kHollowNightEdge);
                 }
 
                 col += GlowOf(mask.b, i.uv, i.positionWS);   // the Titan: its seam ramp (TitanSeam)
@@ -768,12 +772,12 @@ Shader "Sigilbound/CharacterPainted"
                 float nv = saturate(dot(n, v));
                 col += albedo * _Sheen * (1.0 - metal) * pow(1.0 - nv, 3.0) * 0.6 * light.color;
                 float rim = smoothstep(_RimFrom, 0.95 + max(0.0, _RimFrom - 0.5) * 0.14, 1.0 - nv) * (0.45 + 0.55 * saturate(n.y + 0.4));
-                col += _RimColor.rgb * _Rim * rim;
-                col += _RimColor.rgb * (_SigilNightRim * smoothstep(_RimFrom - 0.2, 0.9, 1.0 - nv));
+                col += _RimColor.rgb * _Rim * HollowAtNight(kHollowNightEdge) * rim;
+                col += _RimColor.rgb * (_SigilNightRim * HollowAtNight(kHollowNight) * smoothstep(_RimFrom - 0.2, 0.9, 1.0 - nv));
                 // key-side edge light: the sun's colour on the lit edge of the silhouette, added so it shows on black cloth.
                 // It starts later on a hero with a narrower rim (HeroModels.RimOf, L391: Ilsabet's black plate); at the default
                 // _RimFrom 0.5 the start is exactly 0.45, as before, for every other hero (Tests~/RimFromEdgeTests).
-                col += light.color * (_SigilEdge * 0.6 * smoothstep(0.45 + max(0.0, _RimFrom - 0.5), 0.95, 1.0 - nv) * saturate(dot(n, light.direction) + 0.35));
+                col += light.color * (_SigilEdge * 0.6 * smoothstep(0.45 + max(0.0, _RimFrom - 0.5), 0.95, 1.0 - nv) * saturate(dot(n, light.direction) + 0.35)) * HollowAtNight(kHollowNightEdge);
 
                 col += GlowOf(mask.b, i.uv, i.positionWS);
                 col += _RidgeColor.rgb * mask.r;   // the Titan's crystal ridges (black on every other hero: their mask R is 0)
