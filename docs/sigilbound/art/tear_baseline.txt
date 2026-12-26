@@ -145,7 +145,7 @@ edric area=834 loose=0 still=51 sunk=11 float=0 holes=6436
 elowen area=89 loose=0 still=232 sunk=19 float=0 holes=11477
 ember area=81 loose=0 still=20 sunk=17 float=220 holes=5731
 emeric area=332 loose=0 still=147 sunk=14 float=46 holes=7237
-fabian area=520 loose=0 still=0 sunk=20 float=0 holes=4897
+fabian area=92 loose=0 still=0 sunk=76 float=732 holes=0
 faelan area=451 loose=0 still=0 sunk=1 float=0 holes=13918
 fennick area=31 loose=0 still=0 sunk=99 float=15 holes=16
 gideon area=1019 loose=0 still=0 sunk=13 float=0 holes=9265
@@ -161,7 +161,7 @@ hettie area=96 loose=0 still=0 sunk=15 float=0 holes=3178
 hilde area=565 loose=0 still=0 sunk=25 float=40 holes=9470
 hobb area=336 loose=0 still=0 sunk=14 float=0 holes=6294
 hollis area=1029 loose=0 still=44 sunk=14 float=44 holes=7247
-holt area=5350 loose=39 still=0 sunk=100 float=535 holes=2972
+holt area=562 loose=0 still=0 sunk=72 float=0 holes=6
 ignis area=3185 loose=0 still=0 sunk=24 float=0 holes=6344
 # ilsabet: REGENERATED 2026-12-11 (route b, claude/regen-a-ilsabet; owner GO on build 48860433320; repacked onto main 2026-12-13): the old
 # line (345, the old coat flap in Death01) was the old model's. Offline tear_check with her own clips: area 9, nothing loose, still or floating.
@@ -177,7 +177,7 @@ kaija area=321 loose=0 still=0 sunk=22 float=0 holes=10415
 kaito area=332 loose=0 still=149 sunk=16 float=0 holes=7466
 kasimir area=735 loose=0 still=0 sunk=11 float=0 holes=17103
 kestrel area=168 loose=0 still=20 sunk=23 float=83 holes=10316
-kettle area=626 loose=0 still=41 sunk=18 float=0 holes=6411
+kettle area=113 loose=0 still=0 sunk=66 float=0 holes=0
 kharra area=1015 loose=0 still=0 sunk=33 float=11 holes=1344
 lazlo area=14440 loose=0 still=0 sunk=22 float=92 holes=2178
 leofric area=606 loose=0 still=0 sunk=16 float=0 holes=9912
@@ -186,7 +186,7 @@ liora area=3066 loose=0 still=0 sunk=17 float=0 holes=5709
 loam area=767 loose=0 still=44 sunk=20 float=22 holes=2521
 lucan area=548 loose=0 still=0 sunk=14 float=0 holes=9487
 lumen area=724 loose=0 still=0 sunk=17 float=16 holes=5199
-lune area=9813 loose=0 still=0 sunk=76 float=0 holes=2939
+lune area=10435 loose=0 still=0 sunk=98 float=127 holes=3552
 lyra area=1071 loose=0 still=0 sunk=18 float=0 holes=5146
 # mabon 2026-12-14 (PR #234, back hourglass): still 508 accepted after looking (real build 49193536282 OVER still 508>0; tear_check --prepared
 # reproduces it). Not the prop: the 508 are his old chest-front piece (spine_02/spine_01 0.48 each) moving 2.00 cm in Jog_Fwd_Loop f5, at the
@@ -200,12 +200,13 @@ marrow area=1546 loose=0 still=0 sunk=70 float=0 holes=0
 merrit area=312 loose=0 still=50 sunk=14 float=0 holes=4392
 mira area=30 loose=19 still=289 sunk=19 float=88 holes=13948
 morag area=96 loose=0 still=0 sunk=15 float=143 holes=3153
-morvoren area=2856 loose=89 still=0 sunk=54 float=40 holes=1767
+morvoren area=2875 loose=229 still=0 sunk=54 float=146 holes=1767
 morwenna area=0 loose=0 still=0 sunk=21 float=0 holes=0
 mungo area=900 loose=0 still=56 sunk=23 float=102 holes=2793
 nell area=170 loose=0 still=0 sunk=93 float=279 holes=2104
 nerys area=96 loose=0 still=0 sunk=15 float=0 holes=3159
-nettle area=7292 loose=188 still=0 sunk=79 float=158 holes=3017
+# nettle 2026-12-26: remade from his card (body, pack, daggers and tail as separate parts, forearm twist bones): torn area 7292 -> 15.
+nettle area=15 loose=0 still=0 sunk=68 float=0 holes=6
 neve area=3076 loose=0 still=0 sunk=18 float=187 holes=885
 nocturne area=369 loose=0 still=51 sunk=13 float=14 holes=8345
 nyssa area=83 loose=0 still=0 sunk=47 float=43 holes=959
@@ -219,7 +220,7 @@ oswin area=464 loose=0 still=0 sunk=11 float=0 holes=6964
 ottavia area=334 loose=0 still=0 sunk=22 float=0 holes=3475
 pell area=559 loose=0 still=41 sunk=17 float=38 holes=3349
 pernille area=96 loose=0 still=0 sunk=13 float=0 holes=3154
-perpetua area=1759 loose=511 still=0 sunk=58 float=125 holes=709
+perpetua area=1792 loose=511 still=0 sunk=71 float=296 holes=997
 perrin area=411 loose=0 still=51 sunk=13 float=0 holes=8904
 pike area=365 loose=0 still=44 sunk=13 float=94 holes=7365
 poppy area=305 loose=0 still=0 sunk=31 float=0 holes=80
@@ -268,7 +269,7 @@ vex area=13270 loose=0 still=0 sunk=73 float=12 holes=847
 # vorgrim: body REGENERATED 2026-12-21 (one closed skin, fused plates): lowered from 585 / sunk 83 / holes 34 after the strips were looked at.
 vorgrim area=298 loose=0 still=0 sunk=41 float=0 holes=0
 wendel area=1172 loose=0 still=45 sunk=18 float=0 holes=10214
-wenna area=2426 loose=95 still=0 sunk=95 float=1534 holes=3181
+wenna area=3926 loose=0 still=0 sunk=87 float=0 holes=0
 wick area=566 loose=0 still=41 sunk=13 float=22 holes=3630
 wren area=940 loose=0 still=0 sunk=15 float=0 holes=6755
 wynn area=332 loose=0 still=146 sunk=14 float=0 holes=8297

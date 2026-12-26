@@ -21,6 +21,7 @@ namespace Sigilbound.Core
     public static class TopBarFit
     {
         public const int TextPx = 12;
+        public const float RoomyGap = 5;   // between a chip's picture and its amount, level 0: the coin sat on "5,000", a shard's spark on "262"
 
         // 1,234 -> "1.2k", 12,345 -> "12k", 1,234,567 -> "1.2M": never more than the player holds (rounded down).
         public static string Compact(long n)
@@ -57,7 +58,7 @@ namespace Sigilbound.Core
                     float tw = (float)measure(t, TextPx);
                     float w;
                     bool lv = firstIsLevel && i == 0;
-                    if (level == 0) w = lv ? Math.Max(56, t.Length * 7.4f + 30) : Math.Max(48, t.Length * 7.4f + 30); // the look before stage 13's fixes
+                    if (level == 0) w = lv ? Math.Max(56, t.Length * 7.4f + 30) : Math.Max(52, Math.Max(t.Length * 7.4f + 30, l.PadL + l.Icon + RoomyGap + tw + l.PadR + 2));
                     else if (lv) w = tw + 2 * (l.PadL + 2);                                                          // "Lv 5", no crown
                     else w = l.PadL + l.Icon + 2 + tw + l.PadR;
                     l.Texts[i] = t; l.Widths[i] = (float)Math.Ceiling(w);

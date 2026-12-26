@@ -39,7 +39,7 @@ namespace Sigilbound.Client
 
         void InitScene(System.Func<bool, AudioSource> src)
         {
-            _scatter = src(false);
+            _scatter = src(false); _critter = src(false);
             for (int i = 0; i < R.PointVoices; i++) _pt.Add(new PointVoice { S = src(true) });
             _nextScatter = Time.unscaledTime + R.ScatterMinGap;
         }
@@ -54,6 +54,7 @@ namespace Sigilbound.Client
             _a.volume = mus * _aFade; _b.volume = mus * _bFade;
             _amb.volume = amb * _ambIn; _ambOld.volume = amb * _ambOut;
             Scatter(amb);
+            Critters(amb);
             Points(amb);
         }
 
@@ -97,6 +98,31 @@ namespace Sigilbound.Client
             var set = Clips(s.Cue); if (set.Length == 0) return;
             _scatter.pitch = Random.Range(s.RateMin, s.RateMax); _scatter.panStereo = Random.Range(-0.7f, 0.7f);
             _scatter.PlayOneShot(set[Random.Range(0, set.Length)], s.Volume * amb);
+        }
+
+        // The arena's creatures call now and then from where they are (Core/CritterAudio): each kind on its own clock, and
+        // never two calls on top of each other. None on Low, which has no creatures.
+        AudioSource _critter; float _critterAny;
+        readonly Dictionary<CritterKind, float> _critterNext = new Dictionary<CritterKind, float>();
+        void Critters(float amb)
+        {
+            float now = Time.unscaledTime;
+            if (amb <= 0 || _bed == null || _critter == null || ArenaLifeView.Count == 0 || now < _critterAny) return;
+            _critterAny = now + 0.25f;   // look four times a second, not every frame
+            int n = 0, pickAt = Random.Range(0, ArenaLifeView.Count);
+            foreach (var c in ArenaLifeView.Now)
+            {
+                if (n++ != pickAt) continue;
+                var v = CritterAudio.Of(c.Kind); if (v == null) return;
+                if (!_critterNext.TryGetValue(c.Kind, out var next)) { _critterNext[c.Kind] = now + Random.Range(1f, v.Value.GapMin); return; }
+                if (now < next) return;
+                _critterNext[c.Kind] = now + Random.Range(v.Value.GapMin, v.Value.GapMax);
+                var set = Clips(v.Value.Cue); if (set.Length == 0) return;
+                _critterAny = now + CritterAudio.AnyGap;
+                _critter.pitch = Random.Range(0.94f, 1.06f); _critter.panStereo = PanOf(c.At);
+                _critter.PlayOneShot(set[Random.Range(0, set.Length)], v.Value.Gain * amb);
+                return;
+            }
         }
 
         // ---------------- music: equal-power crossfades; a sting over it (victory) ----------------

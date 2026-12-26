@@ -46,8 +46,7 @@ namespace Sigilbound.Client
         {
             bool on = !G.S.settings.autoClimb;
             AutoClimb.SetClimb(G.S.settings, on); App.Save();
-            App.Toast(on ? "Auto Climb on: after each win the next fight starts, until a loss" : "Auto Climb off");
-            if (!on) { if (_climbPending) StopClimb(ClimbStop.ByPlayer); return; }
+            if (!on) { App.Toast("Auto Climb off"); if (_climbPending) StopClimb(ClimbStop.ByPlayer); return; }
             // On at a victory screen: climb on from here (the next fight after this one).
             if (_finished && _b != null && _b.Result == BattleResult.Victory && !_climbPending && CanClimb && _climb == null)
             {
@@ -55,7 +54,9 @@ namespace Sigilbound.Client
                 var next = AutoClimb.NextTarget(G, area, IndexOf(_spec), _spec.Dungeon);
                 if (next.Ok) { _climb = new ClimbLog(area, _spec.Dungeon); StartClimbWait(next); }
                 else App.Toast(AutoClimb.StopText(next.Why, WhereOf(_spec)));
+                return;   // the countdown line says it: a message here covered that line and touched Stop climbing
             }
+            App.Toast("Auto Climb on: after each win the next fight starts, until a loss");
         }
 
         // Called by each Finish* once the result is booked. True when the climb took the result over (the summary
@@ -285,11 +286,16 @@ namespace Sigilbound.Client
             int left = Mathf.Max(1, Mathf.CeilToInt(_climbAt - Time.realtimeSinceStartup));
             string next = AutoClimb.Where(_climb?.Area ?? ClimbArea.Normal, _climbNext.Index, _spec.Dungeon, _climb?.Area == ClimbArea.Arena ? "the next rival" : null);
             string line = $"Climbing · {next} in {left}…   ({_climb?.Cleared ?? 0} cleared, {Ui.Fmt(_climb?.Gold ?? 0)} gold so far)";
-            var lr = new Rect(r.x, r.yMax - bh - 26, r.width, 22);
-            Icons.Draw(new Rect(lr.center.x - Ui.Label(12).CalcSize(new GUIContent(line)).x / 2 - 20, lr.y + 3, 16, 16), Icon.Climb, Palette.Gold);
-            Ui.Text(lr, line, 12, Palette.Hex("#e8d9b0"), FontStyle.Bold, TextAnchor.MiddleCenter);
-            float bw = Mathf.Min(260, r.width);
-            if (Ui.Button(new Rect(r.center.x - bw / 2, r.yMax - bh, bw, bh), "Stop climbing", Ui.Kind.Danger))
+            // Beside the button when they fit on one row: above it, the line ran across the bottom edge of the hero cards on a
+            // wide screen, whose footer is one row high (playthrough 2026-12-26).
+            float bw = Mathf.Min(260, r.width), lw = (float)Ui.MeasureText(line, 12) + 24;
+            bool beside = lw + 16 + bw <= r.width;
+            float x0 = beside ? r.center.x - (lw + 16 + bw) / 2 : r.center.x - lw / 2;
+            var lr = beside ? new Rect(x0, r.yMax - bh, lw, bh) : new Rect(r.x, r.yMax - bh - 26, r.width, 22);
+            Icons.Draw(new Rect(x0, lr.center.y - 8, 16, 16), Icon.Climb, Palette.Gold);
+            if (beside) { lr.x += 22; lr.width -= 22; }
+            Ui.Text(lr, line, 12, Palette.Hex("#e8d9b0"), FontStyle.Bold, beside ? TextAnchor.MiddleLeft : TextAnchor.MiddleCenter);
+            if (Ui.Button(new Rect(beside ? x0 + lw + 16 : r.center.x - bw / 2, r.yMax - bh, bw, bh), "Stop climbing", Ui.Kind.Danger))
             {
                 AutoClimb.SetClimb(G.S.settings, false); App.Save();
                 StopClimb(ClimbStop.ByPlayer);

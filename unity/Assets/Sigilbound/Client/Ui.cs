@@ -158,7 +158,7 @@ namespace Sigilbound.Client
             string t = n > 99 ? "99+" : n.ToString();
             float w = Mathf.Max(h, h / 2 + t.Length * (h * 0.4f));
             var b = new Rect(centre.x - w / 2, centre.y - h / 2, w, h);
-            Round(b, Palette.Bad, Palette.Hex("#2a0d0d"), Mathf.RoundToInt(h / 2));
+            Dot(b, Palette.Bad, Palette.Hex("#2a0d0d"));
             Text(b, t, 11, Color.white, FontStyle.Bold, TextAnchor.MiddleCenter);
         }
         // A one-line text's width in units at a size, for layout math in Core (TopBarFit): the real font when there is one.
@@ -179,7 +179,7 @@ namespace Sigilbound.Client
         public static void NeutralDot(Vector2 centre)
         {
             var b = new Rect(centre.x - 5, centre.y - 5, 10, 10);
-            Round(b, Palette.Hex("#d8ccb6"), Palette.Hex("#2a2620"), 5);
+            Dot(b, Palette.Hex("#d8ccb6"), Palette.Hex("#2a2620"));
         }
 
         // Press and hold an icon, chip or badge to see what it is (owner's choices, 2026-12-02): after HoldTime the text
@@ -311,7 +311,7 @@ namespace Sigilbound.Client
         }
 
         // Press feedback for drawn controls (UX review #8): a soft light overlay while held, and on hover with a mouse.
-        public static bool Held(Rect r) => GUI.enabled && (Motion.PretendIn(r) || Input.GetMouseButton(0) && r.Contains(Event.current.mousePosition) && !Scroller.WasDragging && !(Cover.HasValue && !OnTop && Cover.Value.Contains(Event.current.mousePosition)));
+        public static bool Held(Rect r) => GUI.enabled && (Motion.PretendIn(r) || Input.GetMouseButton(0) && r.Contains(Event.current.mousePosition) && !Scroller.WasDragging && !Covered(Event.current.mousePosition));
         static void PressOverlay(Rect r, bool held)
         {
             bool hover = !held && !NoHover && GUI.enabled && !Application.isMobilePlatform && !Input.GetMouseButton(0) && r.Contains(Event.current.mousePosition);
@@ -330,7 +330,7 @@ namespace Sigilbound.Client
 
         // Generated textures and styles, keyed by a UiKey struct (Core/UiCache.cs): no string building, boxing or
         // closures per call (performance review #5). Kinds:
-        const int KRound = 1, KGrad = 2, KSolid = 3, KGoldRule = 4, KLabel = 5, KRoundStyle = 6, KGradStyle = 7, KBox = 8, KCard = 9, KButton = 10, KField = 11, KPlain = 12;
+        const int KRound = 1, KGrad = 2, KSolid = 3, KGoldRule = 4, KLabel = 5, KRoundStyle = 6, KGradStyle = 7, KBox = 8, KCard = 9, KButton = 10, KField = 11, KPlain = 12, KDot = 13;
         static readonly Dictionary<UiKey, Texture2D> _tex = new Dictionary<UiKey, Texture2D>();
         static readonly Dictionary<UiKey, GUIStyle> _kstyles = new Dictionary<UiKey, GUIStyle>();
         static readonly Dictionary<string, GUIStyle> _styles = new Dictionary<string, GUIStyle>(); // Style(string, make) for other screens
@@ -352,6 +352,7 @@ namespace Sigilbound.Client
             W = fullWidth || !Landscape ? FullW : Mathf.Min(ColumnW, FullW);
             Offset = (FullW - W) / 2f;
             GUI.matrix = Matrix4x4.TRS(new Vector3(Offset * Scale, typing ? -SoftKeyboard.Lift * Scale : 0, 0), Quaternion.identity, new Vector3(Scale, Scale, 1));
+            NotePointer();
             if (_system == null) _system = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
             if (_font == null)
             {
@@ -470,6 +471,34 @@ namespace Sigilbound.Client
             var tex = RoundTex(fill, border, radius);
             if (Mathf.Min(r.width, r.height) <= radius * 2 + 6) { GUI.DrawTexture(r, tex); return; }
             SliceStyle(KRoundStyle, tex, radius).Draw(r, false, false, false, false);
+        }
+        // A small disc or pill (count badges, dots, the round battle buttons), its ends true half circles. Round() stretches one
+        // texture made at one texel per unit, whose corners are not half its side: a 10-unit dot came out as a little square and
+        // a badge as an octagon (played on a wide phone, 2026-12-26). This one is made for its own size at 4 texels a unit.
+        public static void Dot(Rect r, Color fill, Color? border = null)
+        {
+            if (Event.current.type != EventType.Repaint) return;
+            int w = Mathf.Clamp(Mathf.RoundToInt(r.width), 2, 64), h = Mathf.Clamp(Mathf.RoundToInt(r.height), 2, 64);
+            var key = new UiKey(KDot, Rgba(fill), Rgba(border), x: w, y: h << 1 | Has(border, 0));
+            if (!_tex.TryGetValue(key, out var t) || t == null)
+            {
+                const int K = 4;
+                int tw = w * K, th = h * K; float rad = Mathf.Min(tw, th) / 2f;
+                t = new Texture2D(tw, th, TextureFormat.RGBA32, true) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Trilinear };
+                var px = new Color[tw * th];
+                for (int y = 0; y < th; y++)
+                    for (int x = 0; x < tw; x++)
+                    {
+                        float cx = Mathf.Clamp(x + 0.5f, rad, tw - rad), cy = Mathf.Clamp(y + 0.5f, rad, th - rad);
+                        float d = Vector2.Distance(new Vector2(x + 0.5f, y + 0.5f), new Vector2(cx, cy));
+                        Color c = border.HasValue ? Color.Lerp(fill, border.Value, Mathf.Clamp01(d - (rad - 1.6f * K) + 0.5f)) : fill;
+                        c.a *= Mathf.Clamp01(rad - d + 0.5f);
+                        px[y * tw + x] = c;
+                    }
+                t.SetPixels(px); t.Apply();
+                _tex[key] = t;
+            }
+            GUI.DrawTexture(r, t);
         }
         // A texture drawn 9-sliced with radius+2 borders (Round, GradientBox).
         static GUIStyle SliceStyle(int kind, Texture2D tex, int radius)
@@ -615,6 +644,12 @@ namespace Sigilbound.Client
         // A label style at the player's text size (other screens measure text with it).
         public static GUIStyle Label(int size = 15, Color? color = null, FontStyle fs = FontStyle.Normal, TextAnchor align = TextAnchor.MiddleLeft, bool wrap = false, bool serif = false) =>
             RawLabel(Sized(size), color, fs, align, wrap, serif);
+        // The colour a text style is given for a colour that should be seen. On a computer the text shader takes the colour as
+        // linear light, so every word drew darker and more orange than its palette colour (Text #f1e9da measured 224,207,178 and
+        // gold #f2c45c 226,140,27 in build 2620's Windows pictures); on the owner's phone the same colours come out right. So
+        // only the desktop player and the editor are corrected.
+        static readonly bool _inkGamma = !Application.isMobilePlatform && QualitySettings.activeColorSpace == ColorSpace.Linear;
+        public static Color Ink(Color c) => _inkGamma ? c.gamma : c;
         // A label style at exactly px (already scaled).
         static GUIStyle RawLabel(int px, Color? color = null, FontStyle fs = FontStyle.Normal, TextAnchor align = TextAnchor.MiddleLeft, bool wrap = false, bool serif = false)
         {
@@ -625,7 +660,7 @@ namespace Sigilbound.Client
                 {
                     // Bold serif uses Cinzel's real bold face rather than a synthesized one.
                     fontSize = px, fontStyle = fs == FontStyle.Bold ? (serif ? FontStyle.Normal : BoldStyle) : fs, alignment = align, wordWrap = wrap, richText = true, clipping = TextClipping.Clip,
-                    normal = { textColor = c }, font = fs == FontStyle.Bold ? (serif ? _serifBold : _fontBold) : (serif ? _serif : _font),
+                    normal = { textColor = Ink(c) }, font = fs == FontStyle.Bold ? (serif ? _serifBold : _fontBold) : (serif ? _serif : _font),
                 };
             return s;
         }
@@ -875,8 +910,8 @@ namespace Sigilbound.Client
                 s.fontSize = size; s.fontStyle = display ? FontStyle.Normal : BoldStyle; s.alignment = TextAnchor.MiddleCenter; s.wordWrap = wrap; s.richText = true;
                 if (off) text = k == Kind.Ghost ? Palette.Dim : DisabledText;
                 // Pressed: the label darkens a touch on light plates and brightens on dark ones.
-                s.normal.textColor = s.hover.textColor = text;
-                s.active.textColor = k == Kind.Primary ? Color.Lerp(text, Color.black, 0.25f) : Color.Lerp(text, Color.white, 0.25f);
+                s.normal.textColor = s.hover.textColor = Ink(text);
+                s.active.textColor = Ink(k == Kind.Primary ? Color.Lerp(text, Color.black, 0.25f) : Color.Lerp(text, Color.white, 0.25f));
                 if (!painted && !noPlate) s.hover.background = s.normal.background;
                 // One padding (UX review #8: the painted plates' 18-unit side padding was set and then always
                 // overwritten; it would wrap labels on narrow buttons, so the plates keep 6 at the sides).
@@ -891,6 +926,20 @@ namespace Sigilbound.Client
         // While Cover is set, buttons under it ignore input unless they are drawn with OnTop.
         public static Rect? Cover;
         public static bool OnTop;
+        // The tutorial's card, drawn after every screen: buttons under it ignore input the same way. Its own rect, because the
+        // map and the battle set and clear Cover while they draw. On a wide phone the card's "Done" lay on Home's Achievements
+        // row, which took the tap, so the card could not be closed there (2026-12-26).
+        // The update banner is the second one: its close X also pressed Release on the Heroes page behind it.
+        // Both are in pixels, against the pointer noted by Begin: inside a scroll view the event's position is the view's own.
+        public static Rect? Shield, BannerShield;
+        static Vector2 _pointerPx;
+        static void NotePointer() { if (Event.current != null) _pointerPx = GUI.matrix.MultiplyPoint3x4(Event.current.mousePosition); }
+        public static Rect ToPixels(Rect r)
+        {
+            Vector2 a = GUI.matrix.MultiplyPoint3x4(r.min), b = GUI.matrix.MultiplyPoint3x4(r.max);
+            return Rect.MinMaxRect(a.x, a.y, b.x, b.y);
+        }
+        static bool Covered(Vector2 p) => !OnTop && (Cover.HasValue && Cover.Value.Contains(p) || Shield.HasValue && Shield.Value.Contains(_pointerPx) || BannerShield.HasValue && BannerShield.Value.Contains(_pointerPx));
 
         // Every button taps over at least Ui.Tap on each side (design rule 1): a smaller plate keeps its drawn size
         // and gets a larger, centred hit rect, so the ~45 hand-sized buttons on older screens all reach 48 dp.
@@ -917,7 +966,7 @@ namespace Sigilbound.Client
         {
             var hitR = HitRect(r);
             Solid(hitR);
-            bool covered = Cover.HasValue && !OnTop && Cover.Value.Contains(Event.current.mousePosition);
+            bool covered = Covered(Event.current.mousePosition);
             bool tail = TailIcon(ref text, out var tailIcon);
             text = Loc.Show(text);
             float iconS = tail ? Mathf.Min(16, r.height * 0.36f) : 0;
@@ -963,7 +1012,7 @@ namespace Sigilbound.Client
                     Sound.I?.Play(UiAudio.Deny, 0.8f, 1, 0.03f);
                 return false;
             }
-            var was = GUI.enabled; GUI.enabled = was && !covered;
+            var was = GUI.enabled;
             bool held = Held(hitR);
             if (Event.current.type == EventType.Repaint)
             {
@@ -983,6 +1032,9 @@ namespace Sigilbound.Client
                 if (!string.IsNullOrEmpty(text) && !(serif && LabelRuns(lr, r.height, text, k, px, false, held))) ButtonStyle(k, px, serif, false, true, !oneLine).Draw(lr, new GUIContent(text), false, held, false, false);
                 DrawTail();
             }
+            // Off only for the tap, not for the drawing above: IMGUI fades what it draws while off, so every button on the screen
+            // went pale while the last touch rested on the panel or card on top.
+            GUI.enabled = was && !covered;
             bool hit = GUI.Button(hitR, GUIContent.none, GUIStyle.none);
             if (k != Kind.Ghost && !held && Event.current.type == EventType.Repaint) PressOverlay(r, false); // hover only on plates (the press shows on the plate itself)
             GUI.enabled = was;
@@ -1073,7 +1125,7 @@ namespace Sigilbound.Client
             if (r.width >= 40 && r.height >= 24)
             {
                 var c = new Rect(r.xMax - 13, r.y - 4, 15, 15);
-                Round(c, Palette.Gold, Palette.Hex("#3d3020"), 7);
+                Dot(c, Palette.Gold, Palette.Hex("#3d3020"));
                 Icons.Draw(new Rect(c.x + 3, c.y + 3, 9, 9), Icon.Check, Palette.Hex("#1a1208"));
             }
         }
@@ -1222,8 +1274,8 @@ namespace Sigilbound.Client
                 _kstyles[key] = st = new GUIStyle(multiline ? GUI.skin.textArea : GUI.skin.textField)
                 {
                     fontSize = Sized(13), wordWrap = multiline, alignment = multiline ? TextAnchor.UpperLeft : TextAnchor.MiddleLeft, padding = new RectOffset(8, 8, 6, 6), font = _font,
-                    normal = { background = RoundTex(Palette.Well, Palette.Hex("#5c4a30"), 8), textColor = Palette.Text },
-                    focused = { background = RoundTex(Palette.WellFocus, Palette.Gold, 8), textColor = Palette.Text },
+                    normal = { background = RoundTex(Palette.Well, Palette.Hex("#5c4a30"), 8), textColor = Ink(Palette.Text) },
+                    focused = { background = RoundTex(Palette.WellFocus, Palette.Gold, 8), textColor = Ink(Palette.Text) },
                     border = new RectOffset(10, 10, 10, 10),
                 };
             st.font = BodyCanDraw(value) ? _font : _system;
@@ -1242,7 +1294,7 @@ namespace Sigilbound.Client
         public static string Stars(int n) => new string('★', Mathf.Clamp(n, 0, 6));
         // Counts read "12,345" up to 99,999 (the K step came at 10,000: UI/UX review #24), then "123.4K", "1.23M".
         public static string Fmt(long n) => n >= 1_000_000 ? (n / 1e6).ToString("0.00") + "M" : n >= 100_000 ? (n / 1e3).ToString("0.0") + "K" : n.ToString("N0");
-        public static string ColorTag(string s, Color c) => $"<color=#{ColorUtility.ToHtmlStringRGB(Readable(c))}>{s}</color>";
+        public static string ColorTag(string s, Color c) => $"<color=#{ColorUtility.ToHtmlStringRGB(Ink(Readable(c)))}>{s}</color>";
     }
 
     // Drag-to-scroll for touch screens (IMGUI scroll views only scroll by wheel/scrollbar).
@@ -1259,7 +1311,7 @@ namespace Sigilbound.Client
             if (_down && Input.GetMouseButton(0))
             {
                 Vector2 p = Input.mousePosition;
-                if (!_dragging && Mathf.Abs(p.y - _start.y) > 10 * Ui.Scale / 2) _dragging = true;
+                if (!_dragging && Mathf.Abs(p.y - _start.y) > UiLayout.TouchSlop(Ui.Tap) * Ui.Scale) _dragging = true;
                 if (_dragging) { Delta = (p.y - _last.y) / Ui.Scale; WasDragging = true; }
                 _last = p;
             }

@@ -18,7 +18,7 @@ namespace Sigilbound.Client
         int _slotPick;
         bool _rankTrain;                  // "Also train to cap with gold" (not saved: it can spend a lot)
         string _rankKey; RankAllPlan _rankPlan;
-        float _rankH = 900;
+        float _rankH = 900, _rankL, _rankR;   // the page's height, and its columns', measured on the previous frame
         int _powerShare = 100;            // percent of gold the Power-level food card may spend (not saved: it spends gold)
 
         // Hero screen → Rank Up panel, slots pre-filled by Auto-fill.
@@ -48,11 +48,23 @@ namespace Sigilbound.Client
             _rpScroll = Scroller.Begin(area, _rpScroll, _rankH);
             float y = 8;
             // The shared sub-screen header (Back returns where you came from: the hero or the list).
-            if (Ui.ScreenHeader(new Rect(Pad, y, RW, T), h != null ? "Rank Up" : "Rank Up All")) RosterBack();
-            y += T + 10;
-            if (h != null) y = DrawRankTarget(y, h);
-            y = DrawRankAll(y, h != null);
-            y = DrawPowerLevel(y);
+            if (Ui.ScreenHeader(new Rect(PX, y, RW, T), h != null ? "Rank Up" : "Rank Up All")) RosterBack();
+            y += T + 14;
+            // Wide: this hero on the left and the bulk tools on the right (or Rank Up All beside Power-level).
+            float y0 = y, end = y;
+            if (TwoCols)
+            {
+                PanelCol(0); PanelBack(y0, _rankL); y = h != null ? DrawRankTarget(y0, h) : DrawRankAll(y0, false); _rankL = y - y0; end = y;
+                PanelCol(1); PanelBack(y0, _rankR); y = h != null ? DrawRankAll(y0, true) : y0; y = DrawPowerLevel(y); _rankR = y - y0;
+                PanelCol(-1); y = Mathf.Max(y, end);
+            }
+            else
+            {
+                PanelBack(y0, _rankL);
+                if (h != null) y = DrawRankTarget(y, h);
+                y = DrawRankAll(y, h != null);
+                y = DrawPowerLevel(y); _rankL = y - y0;
+            }
             _rankH = y + 16;
             Scroller.End();
             if (_rankH > area.height + 1) ScrollFade(area, _rpScroll.y, _rankH);
@@ -64,7 +76,7 @@ namespace Sigilbound.Client
             var t = Hero(h.id);
             int cap = MaxLevelFor(h.stars); bool atCap = h.level >= cap, maxed = h.stars >= MaxStars;
             // Target card.
-            var c = new Rect(Pad, y, RW, 132);
+            var c = new Rect(PX, y, RW, 132);
             Ui.Card(c);
             HeroFace(new Rect(c.x + 14, c.y + 16, 80, 80), t);
             Ui.RarityTab(new Rect(c.x + 14, c.y + 16, 80, 80), t.Rarity, 16);
@@ -88,12 +100,12 @@ namespace Sigilbound.Client
 
             // Fodder slots.
             var slotWarn = _slots.Select(f => f == null ? null : G.ProtectWarning(f)).ToList();
-            Section(new Rect(Pad, y, RW, RosterLayout.LabelH), $"Fodder  ({h.stars} {(h.stars == 1 ? "hero" : "heroes")} at {h.stars}★)"); y += RosterLayout.LabelH + 2;
-            int cols = Mathf.Min(RosterLayout.SlotCols, h.stars); float sg = RosterLayout.SlotGap, sh = RosterLayout.SlotH;
+            Section(new Rect(PX, y, RW, RosterLayout.LabelH), $"Fodder  ({h.stars} {(h.stars == 1 ? "hero" : "heroes")} at {h.stars}★)"); y += RosterLayout.LabelH + 2;
+            int cols = Mathf.Min(TwoCols && h.stars == 4 ? 4 : RosterLayout.SlotCols, h.stars); float sg = RosterLayout.SlotGap, sh = RosterLayout.SlotH;
             float sw = (RW - (cols - 1) * sg) / cols;
             for (int i = 0; i < _slots.Count; i++)
             {
-                var r = new Rect(Pad + (i % cols) * (sw + sg), y + (i / cols) * (sh + sg), sw, sh);
+                var r = new Rect(PX + (i % cols) * (sw + sg), y + (i / cols) * (sh + sg), sw, sh);
                 var f = _slots[i];
                 if (f != null)
                 {
@@ -113,7 +125,7 @@ namespace Sigilbound.Client
             }
             y += ((_slots.Count + cols - 1) / cols) * (sh + sg) + 4;
 
-            if (Ui.Button(new Rect(Pad, y, RW, T), "Auto-fill (cheapest)", Ui.Kind.Secondary, 14))
+            if (Ui.Button(new Rect(PX, y, RW, T), "Auto-fill (cheapest)", Ui.Kind.Secondary, 14))
             {
                 FillSlots(h, false);
                 if (_slots.Any(s => s == null)) Toast($"Only {_slots.Count(s => s != null)} of {h.stars} safe fodder. Pick the rest by hand.");
@@ -122,24 +134,24 @@ namespace Sigilbound.Client
             // Measured at the column width (FTUE review: the third line was cut in portrait at a fixed 34).
             const string autoNote = "Picks the lowest rarity, then spare copies, then the lowest level. Never locked, team, saved-team, geared, Epic+ or last copies.";
             float autoH = Mathf.Max(34, TextH(autoNote, 12, RW));
-            Ui.Text(new Rect(Pad, y, RW, autoH), autoNote, 12, Palette.Dim, FontStyle.Normal, TextAnchor.UpperLeft, true);
+            Ui.Text(new Rect(PX, y, RW, autoH), autoNote, 12, Palette.Dim, FontStyle.Normal, TextAnchor.UpperLeft, true);
             y += autoH + 4;
 
             // Cost and the button.
             int gold = RankUpGold(h.stars);
-            Ui.Text(new Rect(Pad, y, RW, 24), $"Cost: {Ui.ColorTag(Ui.Fmt(gold) + " gold", G.S.gold >= gold ? Palette.Gold : Palette.Bad)}   (you have {Ui.Fmt(G.S.gold)})", 14, Palette.Text);
+            Ui.Text(new Rect(PX, y, RW, 24), $"Cost: {Ui.ColorTag(Ui.Fmt(gold) + " gold", G.S.gold >= gold ? Palette.Gold : Palette.Bad)}   (you have {Ui.Fmt(G.S.gold)})", 14, Palette.Text);
             y += 26;
             bool full = _slots.All(s => s != null);
             bool danger = slotWarn.Any(Game.Dangerous);
             if (slotWarn.Any(w => w != null))
             {
                 string names = string.Join(", ", Enumerable.Range(0, _slots.Count).Where(i => slotWarn[i] != null).Select(i => $"{Hero(_slots[i].id).ShortName} ({slotWarn[i]})"));
-                Ui.Text(new Rect(Pad, y, RW, 36), (danger ? "Careful, picked by hand: " : "Picked by hand: ") + names + (danger ? ". Hold the button to confirm." : ""), 12, danger ? Palette.Bad : Palette.Hex("#e8b45a"), FontStyle.Normal, TextAnchor.UpperLeft, true);
+                Ui.Text(new Rect(PX, y, RW, 36), (danger ? "Careful, picked by hand: " : "Picked by hand: ") + names + (danger ? ". Hold the button to confirm." : ""), 12, danger ? Palette.Bad : Palette.Hex("#e8b45a"), FontStyle.Normal, TextAnchor.UpperLeft, true);
                 y += 38;
             }
             bool can = full && atCap && G.S.gold >= gold;
-            var br = new Rect(Pad, y, RW, Mathf.Max(T, 48));
-            string label = $"Rank Up to {Ui.Stars(h.stars + 1)}";
+            var br = new Rect(PX, y, RW, Mathf.Max(T, 48));
+            string label = $"Rank Up to {h.stars + 1}★";   // as on the hero page: a row of stars lost its last one to the button's tail icon
             bool go = danger ? HoldButton(br, "Hold: " + label, "rankup", can) : Ui.Button(br, label, Ui.Kind.Primary, 16, can);
             if (go) DoRankUp(h);
             y += br.height + 14;
@@ -149,17 +161,17 @@ namespace Sigilbound.Client
             {
                 int use = Mathf.Min(sig, h.stars); var rest = _slots.Where(x => x != null).Take(h.stars - use).ToList();
                 bool ok = rest.Count == h.stars - use && G.CanRankUpWithSigils(h);
-                var sr = new Rect(Pad, y, RW, Mathf.Max(T, 48));
+                var sr = new Rect(PX, y, RW, Mathf.Max(T, 48));
                 if (Ui.Button(sr, use == h.stars ? $"Rank Up with {use} Hunt Sigils" : $"Rank Up with {use} Hunt Sigils + {h.stars - use} heroes", Ui.Kind.Primary, 15, ok))
                 {
                     if (G.RankUpWithSigils(h, rest, use)) { Save(); Toast(Loc.F("hunt.sigil.toast", "{hero} is now {stars}★! (Hunt Sigils)", ("hero", Hero(h.id).ShortName), ("stars", h.stars))); Vfx.I?.Burst(new Vector3(0, 1.5f, 0.4f), Palette.Gold, true); FillSlots(h, true); }
                     else Toast("That rank-up isn't possible any more.");
                 }
                 y += sr.height + 4;
-                Ui.Text(new Rect(Pad, y, RW, 20), Loc.P("hunt.sigil.left", sig, "{n} Hunt Sigil left", "{n} Hunt Sigils left") + Loc.F("hunt.sigil.each", " · each counts as one {stars}★ hero", ("stars", h.stars)), 12, Palette.Dim);
+                Ui.Text(new Rect(PX, y, RW, 20), Loc.P("hunt.sigil.left", sig, "{n} Hunt Sigil left", "{n} Hunt Sigils left") + Loc.F("hunt.sigil.each", " · each counts as one {stars}★ hero", ("stars", h.stars)), 12, Palette.Dim);
                 y += 30;
             }
-            Ui.GoldRule(new Rect(Pad, y, RW, 1));
+            Ui.GoldRule(new Rect(PX, y, RW, 1));
             return y + 12;
         }
 
@@ -202,19 +214,21 @@ namespace Sigilbound.Client
             string note = list.Count == 0 ? $"No {h.stars}★ heroes can be used. Locked heroes and your team never can." : "Marked heroes are ones Auto-fill skips; you can still pick them. Locked heroes and your team can't be used.";
             float noteH = Mathf.Max(46, TextH(note, 12, RW));
             float top = 8 + T + 8 + noteH + 4;
-            float content = top + list.Count * (rh + 6) + 20;
+            int cols = TwoCols ? 2 : 1, rows = (list.Count + cols - 1) / cols; float cw = (RW - (cols - 1) * 10) / cols;
+            float content = top + rows * (rh + 6) + 20;
             _rpScroll = Scroller.Begin(area, _rpScroll, content);
             float y = 8;
-            if (Ui.ScreenHeader(new Rect(Pad, y, RW, T), $"Pick a {h.stars}-star hero")) OpenPanel(RosterPanel.RankUp);
+            if (Ui.ScreenHeader(new Rect(PX, y, RW, T), $"Pick a {h.stars}-star hero")) OpenPanel(RosterPanel.RankUp);
             y += T + 8;
-            Ui.Text(new Rect(Pad, y, RW, noteH), note, 12, Palette.Dim, FontStyle.Normal, TextAnchor.UpperLeft, true);
+            Ui.Round(new Rect(PX - 6, y - 4, RW + 12, noteH + 4), new Color(0.05f, 0.04f, 0.08f, 0.82f), null, 10);
+            Ui.Text(new Rect(PX + 4, y, RW - 8, noteH), note, 12, Palette.Hex("#d6c7a6"), FontStyle.Normal, TextAnchor.UpperLeft, true);
             y = top;
-            int first = Mathf.Max(0, Mathf.FloorToInt((_rpScroll.y - top) / (rh + 6)) - 1);
-            int last = Mathf.Min(list.Count - 1, Mathf.CeilToInt((_rpScroll.y + area.height - top) / (rh + 6)) + 1);
+            int first = Mathf.Max(0, Mathf.FloorToInt((_rpScroll.y - top) / (rh + 6)) - 1) * cols;
+            int last = Mathf.Min(list.Count - 1, (Mathf.CeilToInt((_rpScroll.y + area.height - top) / (rh + 6)) + 2) * cols - 1);
             for (int i = first; i <= last; i++)
             {
                 var f = list[i]; var t = Hero(f.id);
-                var r = new Rect(Pad, top + i * (rh + 6), RW, rh);
+                var r = new Rect(PX + i % cols * (cw + 10), top + i / cols * (rh + 6), cw, rh);
                 string warn = G.ProtectWarning(f); bool danger = Game.Dangerous(warn);
                 Ui.SmallCard(r, Palette.Panel, danger ? Palette.Bad : warn != null ? Palette.Hex("#e8b45a") : Palette.Rarity(t.Rarity), 12);
                 HeroFace(new Rect(r.x + 10, r.y + (rh - 42) / 2, 42, 42), t);
@@ -245,24 +259,25 @@ namespace Sigilbound.Client
         {
             float T = RosterLayout.Tap, G6 = RosterLayout.Gap;
             var prefs = G.S.roster;
-            if (sub) { Ui.Heading(new Rect(Pad, y, RW, 28), "Rank Up All", 18); y += 30; }
-            Ui.Text(new Rect(Pad, y, RW, 34), "Promote every eligible hero at max level, cheapest safe fodder first. Your team goes first, then saved teams, then the rest.", 12, Palette.Dim, FontStyle.Normal, TextAnchor.UpperLeft, true);
-            y += 38;
-            Section(new Rect(Pad, y, RW, RosterLayout.LabelH), "Target"); y += RosterLayout.LabelH;
-            string[] labels = { "Next ★", "2★", "3★", "4★", "5★", "6★" };
+            if (sub) { Ui.Heading(new Rect(PX, y, RW, 28), "Rank Up All", 18); y += 30; }
+            y = PanelNote(y, "Promote every eligible hero at max level, cheapest safe fodder first. Your team goes first, then saved teams, then the rest.");
+            Section(new Rect(PX, y, RW, RosterLayout.LabelH), "Target stars"); y += RosterLayout.LabelH;
             int[] vals = { 0, 2, 3, 4, 5, 6 };
             // "Next ★" takes a wider chip than the five star counts (it was cut to "N…" at an even sixth at every shape: SBFIT,
             // build 1854; L368), never leaving them under RankChipMinW.
             var (w0, w) = UiLayout.RankTargetChips(RW - 5 * G6);
+            // The number alone where a number and a star don't both fit: the star used to win, so five chips all read "★".
+            string st = w < StarChipMin ? "" : "★";
+            string[] labels = { "Next ★", "2" + st, "3" + st, "4" + st, "5" + st, "6" + st };
             for (int i = 0; i < labels.Length; i++)
             {
-                float cx = Pad + (i == 0 ? 0 : w0 + G6 + (i - 1) * (w + G6)), cw = i == 0 ? w0 : w;
+                float cx = PX + (i == 0 ? 0 : w0 + G6 + (i - 1) * (w + G6)), cw = i == 0 ? w0 : w;
                 if (Chip(new Rect(cx, y, cw, T), labels[i], prefs.rankAllTarget == vals[i], Ui.FitSize(labels[i], cw - 10, 13, 9, true)) && prefs.rankAllTarget != vals[i]) { prefs.rankAllTarget = vals[i]; Save(); }
             }
             y += T + 6;
-            bool team = CheckRow(new Rect(Pad, y, RW, T), prefs.rankAllTeamOnly, "Team heroes only"); y += T;
+            bool team = CheckRow(new Rect(PX, y, RW, T), prefs.rankAllTeamOnly, "Team heroes only"); y += T;
             if (team != prefs.rankAllTeamOnly) { prefs.rankAllTeamOnly = team; Save(); }
-            _rankTrain = CheckRow(new Rect(Pad, y, RW, T), _rankTrain, "Also train to cap with gold"); y += T + 6;
+            _rankTrain = CheckRow(new Rect(PX, y, RW, T), _rankTrain, "Also train to cap with gold"); y += T + 6;
 
             var plan = RankPlan();
             string preview;
@@ -275,9 +290,9 @@ namespace Sigilbound.Client
                     + "\n" + string.Join(", ", each.Take(4)) + (each.Count > 4 ? $" +{each.Count - 4} more" : "")
                     + (plan.GoldShort ? Ui.ColorTag("  · gold runs out", Palette.Bad) : "");
             }
-            Ui.Text(new Rect(Pad, y, RW, 54), preview, 12, Palette.Text, FontStyle.Normal, TextAnchor.UpperLeft, true);
+            Ui.Text(new Rect(PX, y, RW, 54), preview, 12, Palette.Text, FontStyle.Normal, TextAnchor.UpperLeft, true);
             y += 58;
-            if (Ui.Button(new Rect(Pad, y, RW, Mathf.Max(T, 48)), "Rank Up All \u25B6", Ui.Kind.Primary, 15, plan.Steps.Count > 0)) AskRankAll(plan);
+            if (Ui.Button(new Rect(PX, y, RW, Mathf.Max(T, 48)), "Rank Up All \u25B6", Ui.Kind.Primary, 15, plan.Steps.Count > 0)) AskRankAll(plan);
             return y + Mathf.Max(T, 48) + 8;
         }
 
@@ -285,7 +300,7 @@ namespace Sigilbound.Client
         float DrawPowerLevel(float y)
         {
             float T = RosterLayout.Tap, G6 = RosterLayout.Gap, B = Mathf.Max(T, 48);
-            var c = new Rect(Pad, y, RW, 8 + 22 + 6 + 48 + 6 + T + 8 + 40 + 6 + B + 12);
+            var c = new Rect(PX, y, RW, 8 + 22 + 6 + 48 + 6 + T + 8 + 40 + 6 + B + 12);
             Ui.Card(c);
             float x = c.x + 14, w = c.width - 28, cy = c.y + 8;
             Ui.Text(new Rect(x, cy, w, 22), Loc.T("power.title", "Power-level food"), 14, Palette.Text, FontStyle.Bold); cy += 28;
@@ -340,7 +355,7 @@ namespace Sigilbound.Client
             if (_prepKey != key) { _prepPlan = G.PlanFodder(h); _prepKey = key; }
             var plan = _prepPlan;
             float T = RosterLayout.Tap;
-            var c = new Rect(Pad, y, RW, 92 + T);
+            var c = new Rect(PX, y, RW, 92 + T);
             Ui.Card(c);
             Ui.Text(new Rect(c.x + 14, c.y + 8, c.width - 28, 22), Loc.F("rankup.prepare.ready", "Safe fodder: {ready} of {need} ready", ("ready", ready), ("need", h.stars)), 14, Palette.Text, FontStyle.Bold);
             int makes = h.stars - ready - plan.Short;

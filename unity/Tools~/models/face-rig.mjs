@@ -165,7 +165,8 @@ export function buildMorphs(pos, idx, L) {
     // JawOpen: lower face turned down about the pivot
     const below = by !== null ? smooth(-0.004 * s, 0.004 * s, by) : lip ? (lipSide[i] < 0 ? 1 - smooth(0.30 * mw, 0.49 * mw, Math.abs(x - mx)) : 0) : smooth(my + 0.0015 * s, my - 0.008 * s, y);      // 0 at the lips' line, 1 just under it
     const neck = 1 - smooth(chin + 0.012 * s, chin - 0.05 * s, y);  // fades out from the chin down the neck (no fold)
-    const side = 1 - smooth(0.03 * s, 0.075 * s, Math.abs(x - mx));   // fades toward the jaw corners and ears
+    const [js0, js1] = L.jawSide || [0.03, 0.075];   // optional per hero: a jaw that meets a hood or collar close to the mouth (Nettle)
+    const side = 1 - smooth(js0 * s, js1 * s, Math.abs(x - mx));   // fades toward the jaw corners and ears
     const wj = below * neck * side;
     if (wj > 0) {
       const py = y - jawPivot[1], pz = z - jawPivot[2], a = th * wj;
