@@ -196,76 +196,74 @@ namespace Sigilbound.Client
             var mid = head.position + up * ((float)BattleFx.EyeUp * span) + fwd * ((float)BattleFx.EyeForward * span);
             var root = new GameObject("HollowEyes").transform;
             root.SetParent(head, true);
-            root.position = mid;
-            var eyes = root.gameObject.AddComponent<FaceCamera>();
-            eyes.FaceLocal = head.InverseTransformDirection(fwd);
-            eyes.Pull = (float)BattleFx.EyePull * bodyScale;
-            float size = (float)BattleFx.EyeSize * span;
-            for (int s = -1; s <= 1; s += 2)
-            {
-                var at = mid + right * (s * (float)BattleFx.EyeApart * span);
-                eyes.Add(EyeQuad(root, at, size * (float)BattleFx.EyeHalo, _eyeHalo));
-                eyes.Add(EyeQuad(root, at, size, _eyeCore));
-            }
-        }
-
-        static Renderer EyeQuad(Transform root, Vector3 at, float metres, Material mat)
-        {
-            var q = GameObject.CreatePrimitive(PrimitiveType.Quad); Object.Destroy(q.GetComponent<Collider>());
-            q.name = "Eye"; q.transform.SetParent(root, true);
-            q.transform.position = at;
-            q.transform.localScale = Vector3.one * metres / Mathf.Max(1e-3f, root.lossyScale.x);
-            var r = q.GetComponent<Renderer>(); r.sharedMaterial = mat;
+            root.SetPositionAndRotation(mid, Quaternion.LookRotation(fwd, up));
+            root.localScale = Vector3.one * ((float)BattleFx.EyeApart * span) / Mathf.Max(1e-3f, head.lossyScale.x);   // one unit is an eye's distance from the middle
+            root.gameObject.AddComponent<MeshFilter>().sharedMesh = EyePair();
+            var r = root.gameObject.AddComponent<MeshRenderer>(); r.sharedMaterial = _eyeMat;
             r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; r.receiveShadows = false;
-            return r;
+            var eyes = root.gameObject.AddComponent<EyeFade>();
+            eyes.FaceLocal = head.InverseTransformDirection(fwd); eyes.R = r;
         }
 
-        // The eyes' core and halo materials, re-coloured when the tier changes. False without the shader: no eyes, never magenta ones.
-        static Material _eyeCore, _eyeHalo; static int _eyeFor = -1;
+        // Both eyes in one mesh and one draw: each vertex sits at its eye's middle, the shader spreads it to the camera by its uv.
+        static Mesh _eyePair;
+        static Mesh EyePair()
+        {
+            if (_eyePair != null) return _eyePair;
+            var v = new Vector3[8]; var uv = new Vector2[8]; var tri = new int[12];
+            for (int e = 0; e < 2; e++)
+            {
+                for (int i = 0; i < 4; i++) { v[e * 4 + i] = new Vector3(e * 2 - 1, 0, 0); uv[e * 4 + i] = new Vector2(i & 1, i >> 1); }
+                int o = e * 4, k = e * 6; tri[k] = o; tri[k + 1] = o + 2; tri[k + 2] = o + 1; tri[k + 3] = o + 1; tri[k + 4] = o + 2; tri[k + 5] = o + 3;
+            }
+            _eyePair = new Mesh { name = "HollowEyes", vertices = v, uv = uv, triangles = tri, bounds = new Bounds(Vector3.zero, Vector3.one * 10f) };
+            return _eyePair;
+        }
+
+        // The eyes' one material, re-coloured when the tier changes. False without the shader: no eyes, never magenta ones.
+        // Its texture holds the halo in red and the core, at its own smaller size, in green.
+        static Material _eyeMat; static int _eyeFor = -1;
         static bool EyeMaterials()
         {
-            if (_eyeCore == null)
+            if (_eyeMat == null)
             {
                 var sh = Shader.Find("Sigilbound/HollowEye");
                 if (sh == null || !sh.isSupported) return false;
-                _eyeCore = new Material(sh) { name = "HollowEyeCore", mainTexture = Dot("EyeDot", 32, d => { float a = Mathf.Clamp01(1 - d); return Mathf.Max(a * a * (0.6f + 0.4f * Mathf.Clamp01(1 - d * 2.2f)), Mathf.Clamp01(1 - d * 2.6f)); }) };
-                _eyeHalo = new Material(sh) { name = "HollowEyeHalo", mainTexture = Dot("EyeHalo", 64, d => Mathf.Exp(-d * d * 5f) * Mathf.Clamp01((1 - d) * 4f)), renderQueue = sh.renderQueue - 1 };
+                float Core(float d) { float a = Mathf.Clamp01(1 - d); return Mathf.Max(a * a * (0.6f + 0.4f * Mathf.Clamp01(1 - d * 2.2f)), Mathf.Clamp01(1 - d * 2.6f)); }
+                _eyeMat = new Material(sh) { name = "HollowEyes", mainTexture = Dot("HollowEye", 64, d => Mathf.Exp(-d * d * 5f) * Mathf.Clamp01((1 - d) * 4f), d => Core(d * (float)BattleFx.EyeHalo)) };
+                _eyeMat.SetFloat("_Size", (float)(BattleFx.EyeSize * BattleFx.EyeHalo / BattleFx.EyeApart));
+                _eyeMat.SetFloat("_Pull", (float)(BattleFx.EyePull / (BattleFx.EyeApart * 0.24)));
             }
             int tier = TierNow; if (_eyeFor == tier) return true;
             _eyeFor = tier;
             Color C(double[] c, double k) => new Color((float)(c[0] * k), (float)(c[1] * k), (float)(c[2] * k), 1);
-            _eyeCore.SetColor("_Color", C(BattleFx.EyeCore, BattleFx.EyeGain(tier)));
-            _eyeHalo.SetColor("_Color", C(BattleFx.EyeHaloRed, BattleFx.EyeHaloGain));
+            _eyeMat.SetColor("_Color", C(BattleFx.EyeCore, BattleFx.EyeGain(tier)));
+            _eyeMat.SetColor("_Halo", C(BattleFx.EyeHaloRed, BattleFx.EyeHaloGain));
             return true;
         }
-        static Texture2D Dot(string name, int n, System.Func<float, float> alpha)
+        static Texture2D Dot(string name, int n, System.Func<float, float> red, System.Func<float, float> green)
         {
-            var t = new Texture2D(n, n, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, name = name };
+            var t = new Texture2D(n, n, TextureFormat.RGBA32, false, true) { wrapMode = TextureWrapMode.Clamp, name = name };
             var mid = new Vector2(n / 2f - 0.5f, n / 2f - 0.5f);
-            for (int y = 0; y < n; y++) for (int x = 0; x < n; x++) t.SetPixel(x, y, new Color(1, 1, 1, alpha(Vector2.Distance(new Vector2(x, y), mid) / (n / 2f))));
+            for (int y = 0; y < n; y++) for (int x = 0; x < n; x++) { float d = Vector2.Distance(new Vector2(x, y), mid) / (n / 2f); t.SetPixel(x, y, new Color(red(d), green(d), 0, 1)); }
             t.Apply(false, true);
             return t;
         }
 
-        // Keeps the eye quads turned to the camera, and fades them for the way the face is turned (BattleFx.EyeFade).
-        sealed class FaceCamera : MonoBehaviour
+        // Fades the eyes for the way the face is turned (BattleFx.EyeFade).
+        sealed class EyeFade : MonoBehaviour
         {
-            readonly List<Renderer> _quads = new List<Renderer>();
-            public Vector3 FaceLocal = Vector3.forward; public float Pull;
+            public Vector3 FaceLocal = Vector3.forward; public Renderer R;
             MaterialPropertyBlock _mpb; float _last = -1;
-            public void Add(Renderer r) => _quads.Add(r);
             void LateUpdate()
             {
-                var cam = Camera.main; if (cam == null) return;
-                var rot = cam.transform.rotation;
-                foreach (var q in _quads) if (q != null) q.transform.rotation = rot;
+                var cam = Camera.main; if (cam == null || R == null) return;
                 Vector3 face = transform.parent != null ? transform.parent.TransformDirection(FaceLocal) : FaceLocal, to = cam.transform.position - transform.position;
                 face.y = 0; to.y = 0;
                 float fade = (float)BattleFx.EyeFade(face.sqrMagnitude > 1e-6f && to.sqrMagnitude > 1e-6f ? Vector3.Dot(face.normalized, to.normalized) : 1f);
                 if (Mathf.Abs(fade - _last) < 0.01f) return;
                 _last = fade; _mpb ??= new MaterialPropertyBlock();
-                _mpb.SetFloat("_Fade", fade); _mpb.SetFloat("_Pull", Pull);
-                foreach (var q in _quads) if (q != null) { q.SetPropertyBlock(_mpb); q.enabled = fade > 0.001f; }
+                _mpb.SetFloat("_Fade", fade); R.SetPropertyBlock(_mpb); R.enabled = fade > 0.001f;
             }
         }
     }

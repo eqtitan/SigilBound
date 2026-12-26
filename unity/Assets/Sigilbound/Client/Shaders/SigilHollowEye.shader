@@ -1,22 +1,24 @@
-// Hollow enemies' glowing eyes (owner choice 2026-12-04, "bigger glowing eyes first"). Client/HollowLook.cs puts, per eye, a
-// hot core quad and a larger soft halo quad on the face, both with this shader:
+// Hollow enemies' glowing eyes (owner choice 2026-12-04, "bigger glowing eyes first"). Client/HollowLook.cs puts one
+// mesh on the face with a quad per eye, each a hot core inside a larger soft halo: one draw per Hollow.
 //   - additive and HDR: the core is over the bloom threshold on High and Ultra, so the bloom adds a second glow; the halo
-//     quad is the glow on Low and Medium (no bloom there)
-//   - pulled toward the camera by _Pull metres in the vertex shader, so the head's own surface (the brow, the hair, the
+//     is the glow on Low and Medium (no bloom there)
+//   - turned to the camera and pulled toward it by _Pull (in eye distances, so it scales with the figure) in the vertex shader, so the head's own surface (the brow, the hair, the
 //     cheek of a head turned three-quarter) never hides the eye; the depth test still runs, so another unit or a pillar in
 //     front hides it as it should
-//   - _Fade (a MaterialPropertyBlock per eye, HollowLook.FaceCamera): 1 facing the camera or three-quarter, down to 0 for a
+//   - _Fade (a MaterialPropertyBlock per Hollow, HollowLook.EyeFade): 1 facing the camera or three-quarter, down to 0 for a
 //     head turned away, so no eyes shine through the back of a head
 // Steady: no flicker or pulse, so Settings > Flash effects has nothing to dim. No lighting, no fog, no keywords: Low keeps it.
-// URP forward, mobile budget: one texture sample, no branches, half precision out; four small quads per Hollow.
+// URP forward, mobile budget: one texture sample, no branches, half precision out; two small quads per Hollow.
 Shader "Sigilbound/HollowEye"
 {
     Properties
     {
-        _MainTex ("Dot (alpha)", 2D) = "white" {}
-        [HDR] _Color ("Colour", Color) = (3, 0.4, 0.3, 1)
-        _Pull ("Pull toward the camera (m)", Float) = 0.14
-        _Fade ("Fade (per eye)", Range(0, 1)) = 1
+        _MainTex ("Halo (red), core (green)", 2D) = "white" {}
+        [HDR] _Color ("Core", Color) = (3, 0.4, 0.3, 1)
+        [HDR] _Halo ("Halo", Color) = (0.5, 0.02, 0.04, 1)
+        _Size ("Halo size (eye distances)", Float) = 4
+        _Pull ("Pull toward the camera (eye distances)", Float) = 2.4
+        _Fade ("Fade (per Hollow)", Range(0, 1)) = 1
     }
 
     SubShader
@@ -39,8 +41,9 @@ Shader "Sigilbound/HollowEye"
 
             TEXTURE2D(_MainTex); SAMPLER(sampler_MainTex);
             CBUFFER_START(UnityPerMaterial)
-                float4 _MainTex_ST;
                 float4 _Color;
+                float4 _Halo;
+                float _Size;
                 float _Pull;
                 float _Fade;
             CBUFFER_END
@@ -52,16 +55,19 @@ Shader "Sigilbound/HollowEye"
             {
                 Varyings o;
                 float3 ws = TransformObjectToWorld(input.positionOS.xyz);
-                ws += normalize(_WorldSpaceCameraPos - ws) * _Pull;   // in front of the face it sits on
+                float unit = length(float3(UNITY_MATRIX_M._m00, UNITY_MATRIX_M._m10, UNITY_MATRIX_M._m20));   // an eye distance, in metres
+                float2 corner = (input.uv - 0.5) * _Size * unit;
+                ws += UNITY_MATRIX_I_V._m00_m10_m20 * corner.x + UNITY_MATRIX_I_V._m01_m11_m21 * corner.y;
+                ws += normalize(_WorldSpaceCameraPos - ws) * _Pull * unit;   // in front of the face it sits on
                 o.positionCS = TransformWorldToHClip(ws);
-                o.uv = TRANSFORM_TEX(input.uv, _MainTex);
+                o.uv = input.uv;
                 return o;
             }
 
             half4 Frag(Varyings i) : SV_Target
             {
-                half a = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, i.uv).a * _Fade;
-                return half4(_Color.rgb * a, 0);
+                half2 a = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, i.uv).rg * _Fade;
+                return half4(_Halo.rgb * a.r + _Color.rgb * a.g, 0);
             }
             ENDHLSL
         }
