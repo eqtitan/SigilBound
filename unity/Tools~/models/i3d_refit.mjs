@@ -85,6 +85,7 @@ for (const h of ["hask", "pell", "ysolde", "wren", "kettle", "mira"]) FITS[h] = 
 for (const h of ["wenna", "fennick", "lune", "marrow", "astrid", "caspian"]) FITS[h] = { restLike: ["pelvis"], joints: {}, keepWeights: true, minIsland: 40 };
 // Ysolde: skirt-side chips (45-270 vertices) cut loose by the T-pose tear showed as dark shards by her knees and fists
 FITS.ysolde.minIsland = 300;
+FITS.nettle = { restLike: ["pelvis"], joints: {}, keepWeights: true, minIsland: 40 };   // chips under 40 vertices the tear step cut loose (belt bits riding the arms)
 // Corran was re-rigged the same way (step 132): the staff is one rigid part on hand_r.
 // Nettle was re-rigged the same way (2026-12-03, arms torn at the T-pose: landmarks 10 cm off his body).
 FITS.corran = { restLike: ["pelvis"], joints: {}, keepWeights: true, minIsland: 1, rigid: ["hand_r"], rigidWeighted: true, turn: { bone: "hand_r", up: [0.735, 0.600, 0.315], grip: true } };

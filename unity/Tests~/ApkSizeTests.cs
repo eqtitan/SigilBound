@@ -32,7 +32,8 @@ static class ApkSizeTests
         // Textures per hero after compress-textures.py: about 0.28 MB (albedo 0.19, normal 0.085, glow 0.006).
         // These are the SOURCE maps in Tools~/models/heroes_hd. Since step 124 the APK ships them as KTX2 (counted, as
         // shipped, by ModelPackTests' "apk budget" line), so this line is a source budget, not the APK's texture size.
-        check(tex <= heroes * 340_000L, $"apk size: texture sources (JPEG/PNG, not shipped) {tex / 1048576.0:0.0} MB for {heroes} heroes (budget 0.34 MB each; run models/compress-textures.py)");
+        // 0.34 -> 0.35 MB on 2026-12-26: Nettle and Holt remade from their cards bring normal and AO maps their old models never had.
+        check(tex <= heroes * 350_000L, $"apk size: texture sources (JPEG/PNG, not shipped) {tex / 1048576.0:0.0} MB for {heroes} heroes (budget 0.35 MB each; run models/compress-textures.py)");
         var unmarked = files.Where(f => f.EndsWith("_albedo.jpg") || f.EndsWith("_normal.jpg")).Where(f => !HasMark(f)).Select(Path.GetFileName).ToList();
         check(unmarked.Count == 0, "apk size: every albedo/normal went through compress-textures.py" + (unmarked.Count > 0 ? " — not: " + string.Join(", ", unmarked.Take(4)) : ""));
         var pngMaps = files.Where(f => f.EndsWith("_albedo.png") || f.EndsWith("_normal.png")).Select(Path.GetFileName).ToList();

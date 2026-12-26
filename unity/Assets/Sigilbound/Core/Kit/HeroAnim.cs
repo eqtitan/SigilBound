@@ -105,7 +105,8 @@ namespace Sigilbound.Core
             // On the back Wenna's shell tears open, Nettle's pack and tail break up, Tansy's legs and Odo's whole body stay in the air and
             // Holt and Crusk go halfway through the floor (filmed 2026-12-24); face down all six lie well.
             ["wenna"] = new ClipOverride { Death = new[] { "Defeat_Slump", "Death01" } },
-            ["nettle"] = new ClipOverride { Death = new[] { "Defeat_Slump", "Death01" } },
+            // remade from his card: upright between turns so his face shows under the hood, and he slashes and stabs (the punches' guard put both blades through his head)
+            ["nettle"] = new ClipOverride { Idle = "Idle_Loop", Strike = new[] { "Sword_Attack", "Spear_Thrust" }, BigHit = new[] { "Hit_Head" }, Death = new[] { "Defeat_Slump", "Death01" } },
             ["tansy"] = new ClipOverride { Death = new[] { "Defeat_Slump", "Death01" } },
             ["holt"] = new ClipOverride { Death = new[] { "Defeat_Slump", "Death01" } },
             ["crusk"] = new ClipOverride { Death = new[] { "Defeat_Slump", "Death01" } },

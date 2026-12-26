@@ -799,7 +799,8 @@ static class SpringTests
             // the end of Defeat_Slump instead of rearing up; standing it moves as before (tail-through-cape frames 51 main -> 46, gear-system/augustin)
             // ansel:skirt (gear-physics 2026-12-22, his floor-length robe, decision ansel-long-robe): the gown recipe's HoldThighR/HoldCalfR keep
             // the robe outside his legs (gear_sim Walk/Run/BigHit/Death/Defeat front, back, both sides: no leg through; L526)
-            var optIn = new HashSet<string> { "ysolde:chain", "bastian:chain", "leofric:cape", "pyrrhus:cape", "stormbearer:cape", "ulfgar:cape", "ansel:skirt", "augustin:cape" };   // GravityLie, UnderAlong, Wrap, Bow (L454)
+            // nettle:tail (2026-12-26, remade from his card): GravityLie lays his fox tail on his legs in Defeat_Slump, where it stood straight up (GravityFrom out of reach: never on while he stands)
+            var optIn = new HashSet<string> { "ysolde:chain", "nettle:tail", "bastian:chain", "leofric:cape", "pyrrhus:cape", "stormbearer:cape", "ulfgar:cape", "ansel:skirt", "augustin:cape" };   // GravityLie, UnderAlong, Wrap, Bow (L454)
             bool Uses(SpringRig r) => r.GravityLie != 0f || r.SpinCarry != 0f || r.FloorGrip != 0f || r.HoldThighR != 0f || r.HoldCalfR != 0f || r.UnderAlong != 0f || r.Wrap != 0f || r.Bow != 0f;
             var kinds = Enum.GetValues(typeof(ChainKind)).Cast<ChainKind>().Where(k => Uses(ChainKinds.Defaults(k))).Select(k => k.ToString()).ToList();
             var wrong = SpringRigs.ById.Where(kv => Uses(kv.Value) != optIn.Contains(kv.Key)).Select(kv => kv.Key).ToList();
