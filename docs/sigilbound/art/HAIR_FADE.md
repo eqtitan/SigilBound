@@ -14,8 +14,10 @@ Character TD makes the data (hair branches); the hero-shading session owns the l
   shader uses vertex colour for face shadow, dark cloth and calm cloth, so the hair data moved (nothing else reads UV2).
 - Heroes without a layer carry neither attribute: absent = no hair. The layer is skinned like the scalp; face-rig
   morph targets copy the source vertex's deltas (TEXCOORD_1 / TEXCOORD_2 are not in the targets).
-- Heroes (14): kasimir corwin nocturne kaito; lumen emeric abel vaelith ivo wick oswin amber merrit aurelia. Faelan,
-  Ansel and Bastian were remodelled with hair of their own before this landed, so they have no layer. Hobb stays bald; Mabon is balding by design; Pell is remodelled in wave 1.
+- Heroes (13): kasimir corwin nocturne kaito; lumen emeric abel vaelith wick oswin amber merrit aurelia. Faelan,
+  Ansel and Bastian were remodelled with hair of their own before this landed, so they have no layer.
+  Ivo is left out: his cap sits so low at the nape that only a patchy strip of the layer shows (real build 51997816043).
+  Lumen, Emeric, Abel and Wick also get `models/brow_fill.mjs`: the forehead continues up under the hair, no gap to look through. Hobb stays bald; Mabon is balding by design; Pell is remodelled in wave 1.
 
 ## Shared assets (this branch)
 - `unity/Assets/Resources/HairFadeTile.bytes`: a 256x256 RGBA PNG under a .bytes name, so Unity does not import it as an sRGB colour texture; Client/HairFade.cs decodes it linear, wrap Repeat, mips on (no .meta needed).
@@ -39,5 +41,5 @@ The rest of the lighting is the hero shader's own. The offline previews (hair-fa
 use exactly this rule.
 
 ## APK
-One tile (~25-45 KB as KTX2) plus TEXCOORD_1 (8 B) and TEXCOORD_2 (4 B) per vertex on the 17 heroes, mostly zeros that
+One tile (~25-45 KB as KTX2) plus TEXCOORD_1 (8 B) and TEXCOORD_2 (4 B) per vertex on the 13 heroes, mostly zeros that
 gzip away; measured on the first build.

@@ -10,7 +10,6 @@ lumen a5a36b 0.88
 emeric 322f2c 0.89
 abel a3a295 0.90
 vaelith 8f4d32 0.66
-ivo aaa975 0.89
 wick a1894f 0.85
 oswin 737161 0.21
 amber 816f3c 0.35
