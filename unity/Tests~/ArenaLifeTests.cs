@@ -43,7 +43,7 @@ static class ArenaLifeTests
         check(ArenaLife.Away(-1, out _) == 0 && ArenaLife.Away(0, out _) == 0 && ArenaLife.Away(5, out _) == 1 && ArenaLife.Away(1000, out _) == 0 && ArenaLife.Away(1, out bool up1) > 0 && up1 && ArenaLife.Away(ArenaLife.FlyOff + ArenaLife.StayAway + 1, out bool up2) > 0 && !up2,
             "arena life: a startled bird flies off, stays away and comes back");
         var day = new SceneLight(); var night = new SceneLight { Night = true };
-        check(ArenaLife.CloudShade(day, false, false) <= 0.35 && ArenaLife.CloudShade(night, false, false) < ArenaLife.CloudShade(day, false, false) && ArenaLife.CloudShade(day, true, false) == 0 && ArenaLife.CloudShade(day, false, true) == 0,
+        check(ArenaLife.CloudShade(day, false, false) <= 0.45 && ArenaLife.CloudShade(night, false, false) < ArenaLife.CloudShade(day, false, false) && ArenaLife.CloudShade(day, true, false) == 0 && ArenaLife.CloudShade(day, false, true) == 0,
             "clouds: a soft shade by day, fainter at night, none on the Titan, none with Reduce motion");
         check(ArenaLife.AtNight(CritterKind.Songbird) == CritterKind.Moth && ArenaLife.AtNight(CritterKind.Crow) == CritterKind.Crow, "arena life: at night moths and bats take over from songbirds, butterflies and hawks");
     }

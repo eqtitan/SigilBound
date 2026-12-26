@@ -168,6 +168,7 @@ namespace Sigilbound.Client
                         break;
                     }
                 }
+                if (s.Way == CritterWay.Flutter) size *= 1.6f; else if (s.Kind == CritterKind.Lizard || s.Kind == CritterKind.Frog || s.Kind == CritterKind.Crab) size *= 1.25f;   // read on a phone
                 c.Now = p;
                 Write(c, p, look, bank, pitch, size, inner, outer, fold, wag, legs);
             }
@@ -270,10 +271,10 @@ namespace Sigilbound.Client
             switch (s.Kind)
             {
                 case CritterKind.Songbird:
-                    return pick == 0 ? Bird(0.2f, "#6b5138", "#d9772f", "#6b5138", "#59432f", "#3d2e22", "#3a3026", 0.23f, 0.13f, 0.13f)
-                         : pick == 1 ? Bird(0.2f, "#4a7fb8", "#e8c39a", "#3f6fa6", "#3f6a9a", "#28405e", "#3a3026", 0.23f, 0.13f, 0.13f)
-                                     : Bird(0.2f, "#8a7a3e", "#e9cf5a", "#a08c3c", "#6b6032", "#3c3622", "#3a3026", 0.23f, 0.13f, 0.13f);
-                case CritterKind.Crow: return Bird(0.34f, "#20222c", "#191a22", "#262833", "#23252f", "#14151b", "#3c3a38", 0.52f, 0.27f, 0.24f);
+                    return pick == 0 ? Bird(0.3f, "#6b5138", "#d9772f", "#6b5138", "#59432f", "#3d2e22", "#3a3026", 0.34f, 0.19f, 0.19f)
+                         : pick == 1 ? Bird(0.3f, "#4a7fb8", "#e8c39a", "#3f6fa6", "#3f6a9a", "#28405e", "#3a3026", 0.34f, 0.19f, 0.19f)
+                                     : Bird(0.3f, "#8a7a3e", "#e9cf5a", "#a08c3c", "#6b6032", "#3c3622", "#3a3026", 0.34f, 0.19f, 0.19f);
+                case CritterKind.Crow: return Bird(0.42f, "#3d4258", "#2a2c3a", "#474c66", "#454b63", "#23263a", "#8a8478", 0.64f, 0.33f, 0.3f);
                 case CritterKind.Gull: return Bird(0.36f, "#e8e9e6", "#ffffff", "#ffffff", "#aeb6be", "#2f3338", "#e8a22c", 0.72f, 0.24f, 0.28f);
                 case CritterKind.Hawk: return Bird(0.42f, "#7a5634", "#d8bd93", "#8f6a42", "#83603c", "#3a2a1c", "#d9a53a", 0.86f, 0.36f, 0.36f);
                 case CritterKind.Bat:
