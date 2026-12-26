@@ -791,7 +791,7 @@ def storm_guard(breath=0.0):
     reset(); legs(0.32, 0.3, 0.1 + breath, 0.0, wide=0.13); twist(14); lean(6)
     arm_to("l", V(0.25, -0.75, -0.6), V(-0.35, -0.9, 0.15))                   # shield forward, across the chest
     face_shield(V(0.25, -1, 0.1))
-    arm_to("r", V(-0.35, 0.05, -1), V(-0.15, -0.8, 0.3)); point_weapon("r", V(-0.1, -0.5, 0.85))
+    arm_to("r", V(-0.6, 0.1, -0.85), V(-0.5, -0.65, 0.25)); point_weapon("r", V(-0.5, -0.4, 0.77))   # spear tipped out: upright, the shaft crossed his face in the ultimate's close-up (real build 51990677607)
     nod(-4); finish_pose(weapon_l=True)
 
 # ---- Gale Bash (strike): the shield pulled in to his chest, then driven out face-first with a step, the forearm across
@@ -829,7 +829,7 @@ reset(); legs(0.75, 0.48, 0.21, 0.37, wide=0.13); twist(18); lean(13)
 arm_to("r", V(-0.15, -1, 0.02), V(-0.05, -1, 0.02)); point_weapon("r", V(0, -1, 0.02)); arm_to("l", V(0.4, -0.6, -0.65), V(-0.3, -0.9, 0.2)); face_shield(V(0.2, -1, 0.1))
 finish_pose(weapon_l=True); key(14)
 reset(); legs(0.45, 0.4, 0.12, 0.12, wide=0.13); twist(14); lean(8)
-arm_to("r", V(-0.45, 0.3, -0.85), V(-0.15, -0.85, 0.35)); point_weapon("r", V(-0.05, -0.6, 0.8)); arm_to("l", V(0.25, -0.75, -0.6), V(-0.35, -0.9, 0.15)); face_shield(V(0.25, -1, 0.1))
+arm_to("r", V(-0.6, 0.25, -0.85), V(-0.5, -0.7, 0.3)); point_weapon("r", V(-0.55, -0.5, 0.67)); arm_to("l", V(0.25, -0.75, -0.6), V(-0.35, -0.9, 0.15)); face_shield(V(0.25, -1, 0.1))
 finish_pose(weapon_l=True); key(21)
 storm_guard(); key(30)
 finish()
@@ -881,7 +881,7 @@ arm_to("r", V(-0.15, -0.9, -0.1), V(-0.05, -0.6, -0.6)); point_weapon("r", V(0, 
 arm_to("l", V(0.8, -0.1, -0.7), V(0.6, -0.5, -0.6)); face_shield(V(0.6, -1, 0.0))   # out over his left knee, below the halo
 finish_pose(weapon_l=True); key(22)                                                                       # impact
 key(28)
-reset(); legs(0.45, 0.4, 0.16, 0.08, wide=0.14); lean(12); arm_to("r", V(-0.4, -0.2, -0.9), V(-0.2, -0.7, 0.3)); point_weapon("r", V(-0.1, -0.5, 0.8))
+reset(); legs(0.45, 0.4, 0.16, 0.08, wide=0.14); lean(12); arm_to("r", V(-0.6, -0.1, -0.85), V(-0.5, -0.65, 0.25)); point_weapon("r", V(-0.55, -0.45, 0.7))
 arm_to("l", V(0.4, -0.6, -0.75), V(0.0, -0.9, -0.1)); finish_pose(weapon_l=True); key(35)
 storm_guard(); key(42)
 finish()
