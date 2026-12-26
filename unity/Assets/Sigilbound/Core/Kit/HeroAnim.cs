@@ -38,8 +38,10 @@ namespace Sigilbound.Core
         public sealed class ClipOverride { public string Idle, Run, Walk, Support, Win, Cast, Defeat, Block; public string[] Hit, BigHit, Strike, Fidget, Death; }
         public static readonly Dictionary<string, ClipOverride> HdOverrides = new Dictionary<string, ClipOverride>
         {
-            // full gown: the jog's knees and the kneel's trailing leg cut through the skirt; a formal walk and a head hit stay inside it
-            ["kaelith"] = new ClipOverride { Run = "Walk_Formal_Loop", BigHit = new[] { "Hit_Head" } },
+            // full gown (first found on Kaelith, whose own action set now glides): the jog's knees and the kneel's trailing leg cut
+            // through the skirt; a formal walk and a head hit stay inside it
+            // Seraphine (own action set for the rest): her legs pushed through the skirt in the jog, and the kneel sank the gown (real build 51990677607)
+            ["seraphine"] = new ClipOverride { Run = "Walk_Gown_Loop", Walk = "Walk_Gown_Loop", Hit = new[] { "Hit_Chest_Gown" }, BigHit = new[] { "Hit_Head_Gown" }, Death = new[] { "Death01_Gown" }, Defeat = "Defeat_Slump_Gown" },
             // the same for the other full-gown kit heroes checked frame by frame (roster batch 1)
             // Solenne's hammer strike (Sword_Attack) lunges both legs out through the gown front and back; Punch_Cross/Jab,
             // Ult_Overhead and Ult_GroundPound still push a knee or boot through it. Her cast clip keeps them inside on every
