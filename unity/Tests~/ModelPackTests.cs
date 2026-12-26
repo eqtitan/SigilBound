@@ -1,4 +1,4 @@
-// APK size (performance review #6, QA #9): the packed model container (Core/ModelPack.cs) is lossless,
+// APK size (performance review #6, QA #9): the packed model containers (Core/ModelPack.cs, Core/MeshCodec.cs) are lossless,
 // what prepare-models.mjs ships decodes to valid GLBs within the snapping tolerance, and the prepared
 // StreamingAssets fit the APK budget. On CI the budget check must run: a missing prepared folder fails.
 using System;
@@ -17,14 +17,13 @@ static class ModelPackTests
     // base module 500 MB, each asset pack 1.5 GB; over 200 MB Play only shows a non-blocking mobile-data note at install.
     public const long ApkBudget = 220_000_000;
     // Everything in the APK besides StreamingAssets/Models and the landmarks (IL2CPP, engine, Resources, dex, the
-    // KTX for Unity native plugin). Recalibrated from build 1894 (main fbd1d7f2, run 50143329615), where the old 50.0 MB
-    // (build 278 plus 0.5 MB headroom) estimated 183,549,959 bytes against the real 185,352,649 (1.8 MB low; the build
-    // digest flags over 1 MB): real APK 185,352,649 minus that run's StreamingAssets/Models 129,193,443 (the
-    // sigilbound-prepared-models artifact) minus landmarks 3,107,977 minus the audio estimate 8,634,139, plus build 848's
-    // measured audio 7,385,600 (ApkBaselineNoAudio takes it off again) = 51,802,690, so the estimate meets that APK exactly.
+    // KTX for Unity native plugin). Recalibrated from build 2618 (main a1261d85), where the build 1894 number (51.8 MB) read 6.8 MB
+    // low: the menu and battle paintings and the effects since then are in Resources, which nothing here counts. Real APK 215,851,796
+    // minus its StreamingAssets/Models 142,558,315, landmarks 6,141,418, battlefield surfaces 6,889,168 and the audio estimate
+    // 9,063,740, plus build 848's measured audio 7,385,600 (ApkBaselineNoAudio takes it off again) = 58,584,755.
     // Recalibrate it from the next real APK after any engine, plugin or format change, or when the digest flags it (L080).
     // The android job checks the real APK and warns above ApkWarn.
-    const long ApkBaseline = 51_802_690;
+    const long ApkBaseline = 58_584_755;
     // Audio moves with the clips (Core/AudioSize, L194): the rest without audio is ApkBaseline minus build 848's 7,385,600 bytes
     // of audio streams, and the audio is estimated from Resources/Audio's lengths at the import qualities.
     const long ApkBaselineNoAudio = ApkBaseline - AudioSize.MeasuredBuild848;
@@ -40,6 +39,7 @@ static class ModelPackTests
         var packed = ModelPack.Pack(glb);
         check(ModelPack.IsPacked(packed) && ModelPack.Regions(glb).Count == 2 && ModelPack.Unpack(packed).SequenceEqual(glb), "model pack: a packed GLB unpacks to the exact same bytes");
         check(ReferenceEquals(ModelPack.Unpack(glb), glb), "model pack: a plain GLB passes through untouched");
+        check(ModelPack.Open(packed).SequenceEqual(glb) && ReferenceEquals(ModelPack.Open(glb), glb) && MeshCodec.Crc32(Encoding.ASCII.GetBytes("123456789")) == 0xCBF43926u, "model pack: Open takes a packed and a plain file, and the checksum is the standard CRC-32");
         bool threw = false;
         var broken = (byte[])packed.Clone(); BitConverter.GetBytes(int.MaxValue).CopyTo(broken, 12);
         try { ModelPack.Unpack(broken); } catch (FormatException) { threw = true; }
@@ -98,7 +98,7 @@ static class ModelPackTests
             var src = Path.Combine(hdSrc ?? "", name.Substring(0, name.Length - 1));
             try
             {
-                var plain = ModelPack.Unpack(Gunzip(File.ReadAllBytes(z)));
+                var plain = ModelPack.Open(File.ReadAllBytes(z));
                 bool header = Encoding.ASCII.GetString(plain, 0, 4) == "glTF" && BitConverter.ToInt32(plain, 8) == plain.Length;
                 var (pos, w, idx) = Attributes(plain);
                 bool same = true;
@@ -156,10 +156,29 @@ static class ModelPackTests
             int bigger = 0, seen = 0;
             foreach (var z in Directory.GetFiles(hdOut, "*_HD.glbz").OrderBy(f => f).Where((f, i) => i % 8 == 0))
             {
-                var zb = File.ReadAllBytes(z); var plain = ModelPack.Unpack(Gunzip(zb)); seen++;
+                var zb = File.ReadAllBytes(z); var plain = ModelPack.Open(zb); seen++;
                 if (zb.Length > Gz(plain) * 1.02) bigger++; // .NET's and zlib's level 9 differ by a little
             }
             check(seen > 0 && bigger == 0, $"model pack: each shipped .glbz is the smaller of packed and plain ({seen} sampled, {bigger} larger than plain gzip)");
+        }
+
+        // The tighter packing (Core/MeshCodec.cs, Tools~/models/mesh-codec.mjs): used for nearly every hero, well under gzip, and a
+        // damaged or cut file is an error, never a garbled model. That each one opens to the exact GLB is its CRC-32 (checked in Open).
+        {
+            var hd = Directory.GetFiles(hdOut, "*_HD.glbz").OrderBy(f => f).ToList(); var lods = Directory.GetFiles(hdOut, "*.sbl").OrderBy(f => f).ToList();
+            int mesh = hd.Count(f => MeshCodec.IsPacked(File.ReadAllBytes(f))), lod = lods.Count(f => MeshCodec.IsPacked(File.ReadAllBytes(f)));
+            check(mesh * 20 >= hd.Count * 19 && lod == lods.Count, $"mesh codec: {mesh} of {hd.Count} hero models and {lod} of {lods.Count} LOD files ship in the tighter packing");
+            long now = 0, gz = 0; int caught = 0, tried = 0; double ms = 0, worst = 0; string slow = "";
+            foreach (var f in hd.Where((f, i) => i % 8 == 0).Concat(lods.Where((f, i) => i % 40 == 0)).Concat(Directory.GetFiles(hdOut, "*_CU.glbz")))
+            {
+                var b = File.ReadAllBytes(f); if (!MeshCodec.IsPacked(b)) continue;
+                var sw = System.Diagnostics.Stopwatch.StartNew(); var plain = ModelPack.Open(b); double t = sw.Elapsed.TotalMilliseconds; ms += t; if (t > worst) { worst = t; slow = Path.GetFileName(f); }
+                now += b.Length; gz += Math.Min(Gz(plain), Gz(ModelPack.Pack(plain)));
+                var flipped = (byte[])b.Clone(); flipped[b.Length - b.Length / 5] ^= 0x10;
+                foreach (var bad2 in new[] { flipped, b.Take(b.Length * 2 / 3).ToArray(), b.Take(40).ToArray() }) { tried++; try { ModelPack.Open(bad2); } catch (FormatException) { caught++; } }
+            }
+            check(now * 100 < gz * 75, $"mesh codec: the sampled files are {100.0 * now / Math.Max(1, gz):0}% of their gzip form (unpacked in {ms:0} ms here, slowest {slow} {worst:0} ms)");
+            check(tried > 0 && caught == tried, $"mesh codec: every damaged or cut file is refused ({caught} of {tried})");
         }
 
         long models = Directory.GetFiles(sa, "*", SearchOption.AllDirectories).Where(f => !f.EndsWith(".meta")).Sum(f => new FileInfo(f).Length);
@@ -213,11 +232,6 @@ static class ModelPackTests
         using var ms = new MemoryStream();
         using (var gz = new GZipStream(ms, CompressionLevel.SmallestSize, true)) gz.Write(b, 0, b.Length);
         return ms.Length;
-    }
-    static byte[] Gunzip(byte[] b)
-    {
-        using var src = new MemoryStream(b); using var gz = new GZipStream(src, CompressionMode.Decompress); using var dst = new MemoryStream();
-        gz.CopyTo(dst); return dst.ToArray();
     }
 
     // POSITION and WEIGHTS_0 of the first primitive as floats, and its indices.

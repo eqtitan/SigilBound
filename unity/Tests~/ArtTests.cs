@@ -14,8 +14,7 @@ static class ArtTests
     static byte[] ReadModel(string glb)
     {
         if (File.Exists(glb)) return File.ReadAllBytes(glb);
-        using (var gz = new System.IO.Compression.GZipStream(File.OpenRead(glb + "z"), System.IO.Compression.CompressionMode.Decompress))
-        using (var ms = new MemoryStream()) { gz.CopyTo(ms); return ModelPack.Unpack(ms.ToArray()); }
+        return ModelPack.Open(File.ReadAllBytes(glb + "z"));
     }
 
     static List<(string, int)> Chain(params (string Name, string Parent)[] bones)
