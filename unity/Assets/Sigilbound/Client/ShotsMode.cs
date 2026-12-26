@@ -531,6 +531,7 @@ namespace Sigilbound.Client
             yield return ShadeTour(); ShotLog(Took("shade"));
             yield return LodTour(); ShotLog(Took("lod"));
             yield return FaceTour(); ShotLog(Took("faces"));
+            yield return HairFadeTour(); ShotLog(Took("hair fade"));
             yield return LowTierPass(); ShotLog(Took("lowtier"));
         }
 
@@ -588,6 +589,7 @@ namespace Sigilbound.Client
             LogBudget("battle-mid");
             Battle.End(ScreenId.Home);
 
+            if (_clipExplicit) yield return HairFadeTour();
             yield return LoadHeights();
             yield return ClipCheckTour();
             ShotLog($"DONE {_shotCount}");
@@ -1826,6 +1828,43 @@ namespace Sigilbound.Client
                     Time.captureFramerate = 0;
                 }
             }
+        }
+
+        // Fine hair fade proof (Shaders/SigilHairFade.hlsl): the head from the front, the side-back and behind, close enough for
+        // the tile's single hairs (no other tour shot gets that close to the hairline from behind). A run told which heroes it is
+        // about (-sbClipHeroes) shoots those, else one dark head and one white-haired one. High only (one shader on every tier).
+        static readonly string[] HairFadeHeroes = { "kasimir", "abel" };
+        IEnumerator HairFadeTour()
+        {
+            ShotLog("hair fade tour on");
+            var ids = ClipCheckHeroes(); ids = _clipExplicit ? ids.Where(h => h != "titan").Distinct().ToList() : HairFadeHeroes.ToList();
+            if (Battle.InProgress) Battle.End(ScreenId.Home);   // L037
+            CloseModal();
+            _shotLineup = new System.Collections.Generic.List<string>(); _shotNoUi = true;
+            PinTier("High", "hair fade tour");
+            Go(ScreenId.Home);
+            yield return new WaitForSecondsRealtime(1f);
+            foreach (var id in ids)
+            {
+                var def = GameData.Hero(id);
+                if (def == null) { ShotLog($"hairfade {id}: no such hero"); continue; }
+                var v = CharacterView.Create(new Unit { Template = def, Name = def.Name, El = def.Element, Ally = true, Key = "K0" }, Vector3.zero, 0f, 1f);
+                float wait = Time.realtimeSinceStartup + 40f;
+                while (Time.realtimeSinceStartup < wait && (v == null || v.Hero == null)) yield return null;
+                if (v == null || v.Hero == null) { ShotLog($"hairfade {id}: model did not load"); if (v) Destroy(v.gameObject); continue; }
+                yield return new WaitForSecondsRealtime(0.5f);
+                var m = v.Hero; var idle = m.Style.Idle ?? m.Style.Ready;
+                const float H = 2.3f;
+                yield return FaceFrame(m, idle, 25f, 6f, -1f, H * 0.32f, $"hairfade-{id}-front");
+                yield return FaceFrame(m, idle, 120f, 6f, -1f, H * 0.32f, $"hairfade-{id}-side");
+                yield return FaceFrame(m, idle, 180f, 10f, -1f, H * 0.32f, $"hairfade-{id}-back");
+                yield return FaceFrame(m, idle, 120f, 6f, -1f, H * 0.16f, $"hairfade-{id}-side-near");
+                Arena.ClearOverride();
+                Destroy(v.gameObject);
+                yield return null;
+            }
+            PinTier(TierArg("High"), "back after the hair fade tour");
+            _shotLineup = null; _shotNoUi = false; _lineupKey = "";
         }
 
         IEnumerator FaceFrame(HeroModel m, string idle, float azDeg, float elDeg, float lookY, float dist, string name)

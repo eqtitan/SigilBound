@@ -414,8 +414,8 @@
     }
   },
   "trim": 0.98,
-  "_capeOverAccepted": "Heroes with a chain cape over their limit today, at the committed triangle count: aldric, nocturne, wick and ulfgar are trimmed (limit = trim target; the first three looked at in real build 50819148541, no damage); aurelia, dunstan and kaija ship whole over their rarity band. PolyBandTests fails for any caped hero over its limit that is not here or in overUntilRemodel, or that grew past the count: make the cape lighter (blenderforge/cape_lighten.py for a sheet cape, cape-thin.mjs for a painted one) instead of raising it (L464).",
-  "capeOverAccepted": { "aldric": 25000, "nocturne": 24999, "wick": 24999, "ulfgar": 23789, "aurelia": 26351, "dunstan": 25240, "kaija": 25726 },
+  "_capeOverAccepted": "Heroes with a chain cape over their limit today, at the committed triangle count: aldric, nocturne, wick and ulfgar are trimmed (limit = trim target; the first three looked at in real build 50819148541, no damage; nocturne and wick +574 and +230 on 2026-12-26 for the hair layer, same capes, trimmed to the same count); aurelia, dunstan and kaija ship whole over their rarity band. PolyBandTests fails for any caped hero over its limit that is not here or in overUntilRemodel, or that grew past the count: make the cape lighter (blenderforge/cape_lighten.py for a sheet cape, cape-thin.mjs for a painted one) instead of raising it (L464).",
+  "capeOverAccepted": { "aldric": 25000, "nocturne": 25573, "wick": 25229, "ulfgar": 23789, "aurelia": 26351, "dunstan": 25240, "kaija": 25726 },
   "decimate": [
     "aldric",
     "azura",

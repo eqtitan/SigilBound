@@ -296,6 +296,8 @@ text of a licence a credit names. Add a row when you ship a new kind of file.
 | `Resources/TwoSided.txt` | Generated hero data (project-made) | Sigilbound (project art) |
 | `StreamingAssets/Models/heroes_hd/index*.txt` | Generated hero data (project-made) | Sigilbound (project art) |
 | `StreamingAssets/Models/heroes_hd/body.json` | Generated hero data (project-made) | Sigilbound (project art) |
+| `Resources/HairFadeTile.bytes` | Fine hair fade (project-made, 2026-12-05) | Sigilbound (project art) |
+| `Resources/HairTint.txt` | Fine hair fade (project-made, 2026-12-05) | Sigilbound (project art) |
 | `Resources/GoldMapped.txt` | Generated hero data (project-made) | Sigilbound (project art) |
 | `StreamingAssets/Models/heroes_hd/titan.json` | Generated hero data (project-made) | Sigilbound (project art) |
 | `StreamingAssets/Models/heroes_hd/titan_clips.json` | Titan and creature clips (project-made) | Sigilbound (project art) |
@@ -352,3 +354,9 @@ and paint. Prompts, images and notes are in `unity/Tools~/artgen/sources/ansel/v
 The five battle mode cards (`unity/Assets/Resources/Skin/mode_*.jpg`) and the Titan page's backdrop (`bg_titan.jpg`) were
 generated with Google's Gemini image model (Nano Banana 3) from project-written prompts, in the style of the project's own
 menu paintings, and picked by the owner. Cropping, scaling and shading are done in code.
+
+## Fine hair fade (project-made, 2026-12-05)
+
+`unity/Assets/Resources/HairFadeTile.bytes` (a 256 px tile of short hairs, made procedurally by
+`unity/Tools~/blenderforge/hair_fade_tile.py`) and `unity/Assets/Resources/HairTint.txt` (per-hero hair colours) are the
+project's own work (docs/sigilbound/art/HAIR_FADE.md).

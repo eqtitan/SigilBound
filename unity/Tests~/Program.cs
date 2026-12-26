@@ -254,6 +254,7 @@ static class Program
         ClipCoverageTests.Run(Check);
         SaveFixtureTests.Run(Check);
         HeroTextureLodTests.Run(Check);
+        HairFadeTests.Run(Check);
         PolyBandTests.Run(Check);
         FaceRigTests.Run(Check);
         DigitigradeTests.Run(Check);
