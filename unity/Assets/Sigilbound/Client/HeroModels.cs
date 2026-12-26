@@ -356,9 +356,9 @@ namespace Sigilbound.Client
         // of the load says what it got.
         static void Trace(string msg) => Debug.Log("SBMODEL " + msg);
 
-        // GLBs ship packed and gzipped (prepare-models.mjs writes NAME.glbz; a ".gz" name is un-gzipped by Android's packaging): Unity stores every
+        // GLBs ship packed (prepare-models.mjs writes NAME.glbz; a ".gz" name is un-gzipped by Android's packaging): Unity stores every
         // StreamingAssets file uncompressed in the APK, so this cuts the models' share of the download to about a third.
-        // A .glb read tries the .glbz first and unzips it, then falls back to a plain .glb.
+        // A .glb read tries the .glbz first and unpacks it (ModelPack.Open), then falls back to a plain .glb.
         static IEnumerator ReadBytes(string file, Action<byte[]> done)
         {
             if (file.EndsWith(".glb", StringComparison.OrdinalIgnoreCase))
@@ -367,27 +367,17 @@ namespace Sigilbound.Client
                 yield return ReadRaw(file + "z", b => gz = b, false);
                 if (gz != null)
                 {
-                    // Inflate and unpack on a worker thread (plain byte work, about 1.4 MB out per hero): on the
+                    // Unpack on a worker thread (plain byte work, about 1.4 MB out per hero): on the
                     // main thread it was one of the steps behind the team-screen hitches (performance review #4).
-                    byte[] plain = null;
-                    var job = System.Threading.Tasks.Task.Run(() => Inflate(gz));
+                    byte[] plain = null; double ms = 0;
+                    var job = System.Threading.Tasks.Task.Run(() => { var sw = System.Diagnostics.Stopwatch.StartNew(); var o = ModelPack.Open(gz); ms = sw.Elapsed.TotalMilliseconds; return o; });
                     while (!job.IsCompleted) yield return null;
-                    if (job.IsFaulted) Debug.LogWarning($"Sigilbound: couldn't unzip {file}z: {job.Exception?.GetBaseException().Message}");
+                    if (job.IsFaulted) Debug.LogWarning($"Sigilbound: couldn't unpack {file}z: {job.Exception?.GetBaseException().Message}");
                     else plain = job.Result;
-                    if (plain != null) { Trace($"read {file}z: {gz.Length} -> {plain.Length} bytes"); done(plain); yield break; }
+                    if (plain != null) { Trace($"read {file}z: {gz.Length} -> {plain.Length} bytes, unpacked in {ms:0} ms on a worker"); done(plain); yield break; }
                 }
             }
             yield return ReadRaw(file, done, true);
-        }
-
-        static byte[] Inflate(byte[] gz)
-        {
-            byte[] plain;
-            using (var src = new MemoryStream(gz))
-            using (var unzip = new System.IO.Compression.GZipStream(src, System.IO.Compression.CompressionMode.Decompress))
-            using (var dst = new MemoryStream(gz.Length * 3))
-            { unzip.CopyTo(dst); plain = dst.ToArray(); }
-            return ModelPack.Unpack(plain); // "SBZ1" byte-transposed buffers (prepare-models.mjs): back to the exact GLB
         }
 
         // At most one heavy main-thread step (an image decode or a texture upload) per frame across every
@@ -1221,7 +1211,7 @@ namespace Sigilbound.Client
                 HdLod lod = null;
                 if (lodb != null)
                 {
-                    var job = System.Threading.Tasks.Task.Run(() => HdLod.Parse(Inflate(lodb)));
+                    var job = System.Threading.Tasks.Task.Run(() => HdLod.Parse(ModelPack.Open(lodb)));
                     while (!job.IsCompleted) yield return null;
                     if (job.IsFaulted) Debug.LogWarning($"Sigilbound: LOD1 of {id} unreadable, using the full mesh: {job.Exception?.GetBaseException().Message}");
                     else lod = job.Result;

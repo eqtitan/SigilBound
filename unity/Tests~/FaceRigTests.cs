@@ -66,7 +66,7 @@ static class FaceRigTests
         var missing = rigged.Where(id =>
         {
             var p = Path.Combine(hdOut, $"SB_Hero_{id}_HD.glbz"); if (!File.Exists(p)) return true;
-            var b = ModelPack.Unpack(Gunzip(File.ReadAllBytes(p))); int len = BitConverter.ToInt32(b, 12);
+            var b = ModelPack.Open(File.ReadAllBytes(p)); int len = BitConverter.ToInt32(b, 12);
             var json = Encoding.UTF8.GetString(b, 20, len);
             return !FaceExpressions.Shapes.All(s => json.Contains("\"" + s + "\"")) || !json.Contains("\"targets\"");
         }).ToList();
@@ -74,8 +74,4 @@ static class FaceRigTests
             + (missing.Count > 0 ? " — lost: " + string.Join(", ", missing) : ""));
     }
 
-    static byte[] Gunzip(byte[] b)
-    {
-        using var i = new GZipStream(new MemoryStream(b), CompressionMode.Decompress); using var o = new MemoryStream(); i.CopyTo(o); return o.ToArray();
-    }
 }

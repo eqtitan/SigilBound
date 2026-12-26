@@ -84,8 +84,7 @@ namespace Sigilbound.EditorTools
             var dst = Path.Combine(stage, ArtSpec.HeroFileName("brannoc", 0));
             if (File.Exists(src)) File.Copy(src, dst);
             else if (File.Exists(src + "z"))   // shipped gzipped and packed (prepare-models): unpack to a plain GLB for the importer
-                using (var gz = new System.IO.Compression.GZipStream(File.OpenRead(src + "z"), System.IO.Compression.CompressionMode.Decompress))
-                using (var ms = new MemoryStream()) { gz.CopyTo(ms); File.WriteAllBytes(dst, Sigilbound.Core.ModelPack.Unpack(ms.ToArray())); }
+                File.WriteAllBytes(dst, Sigilbound.Core.ModelPack.Open(File.ReadAllBytes(src + "z")));
             else { Debug.LogError("Sigilbound art self-test: " + src + " missing (run unity/Tools~/models first)"); return false; }
             var report = Run(stage, new Options { OutputPrefabDir = TestRoot + "/Prefabs", GeneratedDir = TestRoot + "/Generated", KeepFailing = true, Quiet = quiet, ReportName = "SelfTest" }, TestRoot + "/Incoming");
             var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(TestRoot + "/Prefabs/brannoc.prefab");

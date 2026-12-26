@@ -116,7 +116,7 @@ static class PolyBandTests
             string rar = id == "titan" ? "Titan" : byId.TryGetValue(id, out var h) ? h.Rarity.ToString() : null;
             string lf = Path.Combine(hd, $"SB_Hero_{id}_HD_LOD1.sbl");
             if (rar == null || !bands.TryGetValue(rar, out var band) || !File.Exists(lf)) continue; // the Titan has no LOD1 (full mesh only)
-            var d = Gunzip(File.ReadAllBytes(lf));
+            var d = ModelPack.Open(File.ReadAllBytes(lf));
             int tris = BitConverter.ToInt32(d, 12) / 3;
             measured++;
             if (!per.ContainsKey(rar)) per[rar] = new int[3];
@@ -179,9 +179,4 @@ static class PolyBandTests
         return null;
     }
 
-    static byte[] Gunzip(byte[] b)
-    {
-        using var i = new GZipStream(new MemoryStream(b), CompressionMode.Decompress);
-        using var o = new MemoryStream(); i.CopyTo(o); return o.ToArray();
-    }
 }

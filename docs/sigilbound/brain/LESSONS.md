@@ -1934,7 +1934,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Symptom: the APK size plan (182.6 of 190 MB) needed wins, and the 66.5 MB of hero meshes looked like the obvious target for EXT_meshopt_compression (glTFast can decode it).
 - Cause: prepare-models already packs each GLB as SBZ1 (vertex and index buffers byte-transposed, then gzip, Core/ModelPack.cs). That gets most of meshopt's gain. Meshopt without quantization (we keep POSITION and WEIGHTS as floats) then adds headers and gzips worse.
 - Fix: measured on 20 heroes (every 8th): plain gzip 12.0 MB, meshopt + gzip 11.0 MB, shipped SBZ1 8.1 MB. Meshopt comes out 36 % bigger than what ships. Not adopted. Bigger mesh savings come from triangle counts (rarity bands, -19.1 MB).
-- Prevention: before proposing a new compression format, encode a sample both ways against the bytes that actually ship (the .glbz), not against the source GLB. PERF_BUDGETS.md section 2b lists the measured and rejected wins.
+- Prevention: before proposing a new compression format, encode a sample both ways against the bytes that actually ship (the .glbz), not against the source GLB. PERF_BUDGETS.md section 2b lists the measured and rejected wins. **What did work (2026-12-26):** a packer that knows it is a mesh (mesh-codec.mjs, Core/MeshCodec.cs), 40 % under SBZ1 and lossless. Its own round trip in JavaScript passed while the C# reader failed on every hero (a bit history kept as a plain number outgrew 2^53, so both JS sides were wrong the same way): a codec is proven only when the game's reader opens the shipped files.
 - Related: L074, L080, L094
 - Evidence: scratchpad meshopt-measure.mjs run 2026-12-05 on main 7b8c148f; docs/sigilbound/standards/PERF_BUDGETS.md 2b
 

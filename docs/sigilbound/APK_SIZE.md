@@ -11,6 +11,29 @@ packs, 4 GB for the base plus install-time packs, 30 GB for fast-follow and on-d
 non-blocking "large app on mobile data" note at install; it is not a limit (support.google.com/googleplay/android-developer/
 answer/9859372, checked 2026-12-05). The side-loaded tester APK has no Play limit; 220 MB is the owner's ceiling.
 
+## Hero meshes in a tighter lossless packing (2026-12-26)
+
+Measured from build 2618 (main a1261d85, **215,851,796 bytes**, 4.1 MB under the gate). `assets/Models` is 142.6 MB of it:
+
+| Part of build 2618 | MB | Now |
+|---|---|---|
+| Hero and clip GLBs (`.glbz`) | 72.1 | **46.8** |
+| LOD1 + LOD2 (`.sbl`) | 9.2 | **4.6** |
+| Hero textures (`.ktx2`) | 60.9 | 60.9 (LZMA on top saves nothing: they are packed already) |
+| `Resources` and engine data (menu and battle paintings, surfaces, landmarks, shaders) | 32 | same |
+| Audio | 9.5 | same |
+| Native code, dex | 28 | same |
+
+- `Tools~/models/mesh-codec.mjs` writes, `Core/MeshCodec.cs` reads. It predicts each number from the mesh around it (the next triangle
+  from the last edges, a position or UV from the neighbouring triangle, a normal from the faces, skin from the neighbour) and range-codes
+  the miss. Every file carries the CRC-32 of the original; the packer unpacks each one to check, and what doesn't fit ships as gzip as
+  before (today only Aelira, whose normals and UVs are floats).
+- **Lossless.** All 989 prepared files compared before and after: the same bytes, but for 19,179 position and weight numbers in 145
+  heroes that went from -0 to 0.
+- **Cost:** unpacking takes about 30 ms a hero on a 4-core cloud machine (gzip: about 10), 0.6 s for Ashmira's close-up, on a worker thread.
+  The game logs it per file ("SBMODEL read ... unpacked in N ms"). Not yet measured on a phone.
+- Estimate: **186.0 MB** (ModelPackTests, recalibrated from build 2618; the old constant read 6.8 MB low).
+
 ## Measured: build 296 (step 133 branch, run 46545008011, 2026-12-01)
 
 - Real APK: **176,738,397 bytes (176.7 MB)**, 13.3 MB under the gate and back under the 180 MB warning line. Main build 294

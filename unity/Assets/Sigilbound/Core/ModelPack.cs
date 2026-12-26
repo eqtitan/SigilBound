@@ -5,8 +5,12 @@
 // bytes, so glTFast still reads plain float POSITION / WEIGHTS_0 (never quantized: glTFast left skinned
 // heroes in their bind pose when those were quantized). HeroModels.ReadBytes unzips, then Unpack.
 // Data that doesn't start with "SBZ1" (a plain GLB) is returned as it is.
+// Since 2026-12 most hero files ship as "SBZ2"/"SBL2" instead (Core/MeshCodec.cs, about 40% smaller); this form is what is left for
+// models that one doesn't fit (clips, the base bodies). Open reads any of them.
 using System;
 using System.Collections.Generic;
+using System.IO;
+using System.IO.Compression;
 using System.Text;
 
 namespace Sigilbound.Core
@@ -17,6 +21,16 @@ namespace Sigilbound.Core
         public const int Version = 1;
 
         public static bool IsPacked(byte[] d) => d != null && d.Length >= 12 && d[0] == Magic[0] && d[1] == Magic[1] && d[2] == Magic[2] && d[3] == Magic[3];
+
+        // Any shipped model file (.glbz, .sbl) to its plain bytes: MeshCodec's packing, or gzip (of an SBZ1 or a plain file).
+        public static byte[] Open(byte[] d)
+        {
+            if (MeshCodec.IsPacked(d)) return MeshCodec.Unpack(d);
+            if (d == null || d.Length < 2 || d[0] != 0x1F || d[1] != 0x8B) return Unpack(d);
+            using (var src = new MemoryStream(d))
+            using (var unzip = new GZipStream(src, CompressionMode.Decompress))
+            using (var dst = new MemoryStream(d.Length * 3)) { unzip.CopyTo(dst); return Unpack(dst.ToArray()); }
+        }
 
         public static byte[] Unpack(byte[] d)
         {
