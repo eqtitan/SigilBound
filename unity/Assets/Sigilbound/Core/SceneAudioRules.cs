@@ -47,6 +47,11 @@ namespace Sigilbound.Core
             { "marsh", new Scatter("lairDrip", 0.16f, 0.9f, 1.1f) }, { "fen", new Scatter("lairDrip", 0.18f, 0.8f, 1.0f) },
             { "crystal", new Scatter("lairChime", 0.10f, 1.2f, 1.4f) }, { "glass", new Scatter("lairChime", 0.08f, 0.85f, 1.0f) },
             { "ruins", new Scatter("lairBell", 0.06f, 0.55f, 0.65f) }, { "harbor", new Scatter("lairBell", 0.05f, 1.3f, 1.5f) },
+            // far voices over the lands that had none (Tools~/audio/make_life.py); they play on every quality setting
+            { "forest", new Scatter("life_crow", 0.5f, 0.92f, 1.05f) }, { "moor", new Scatter("life_crow", 0.55f, 0.85f, 0.98f) },
+            { "meadow", new Scatter("life_bird", 0.45f, 0.92f, 1.06f) }, { "canyon", new Scatter("life_hawk", 0.55f, 0.92f, 1.04f) },
+            { "shore", new Scatter("life_gull", 0.4f, 0.9f, 1.0f) }, { "forest_night", new Scatter("life_owl", 0.5f, 0.92f, 1.05f) },
+            { "meadow_night", new Scatter("life_owl", 0.45f, 0.95f, 1.08f) },
         };
 
         // Crossfades (equal-power, seconds): incoming / outgoing per transition.

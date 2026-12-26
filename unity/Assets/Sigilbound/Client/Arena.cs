@@ -117,6 +117,7 @@ namespace Sigilbound.Client
                 if (pitch > max) rot = Quaternion.AngleAxis((pitch - max) * _ovW, rot * Vector3.right) * rot;
             }
             SurfaceKit.Wind(!Access.ReduceMotion);
+            SurfaceKit.Clouds((float)ArenaLife.CloudShade(Layout?.Light, Layout == null || Layout.Titan, Access.ReduceMotion));
             Cam.transform.position = pos + Vfx.ShakeOffset * shakeK; Cam.transform.rotation = rot; Cam.fieldOfView = fov;
         }
 
@@ -608,6 +609,8 @@ namespace Sigilbound.Client
             // lights have read their sources' own bounds (Scenery.MergeLow, SceneGen.MergeGroup, L429).
             int lowMerged = tier == 0 && !titan ? Scenery.MergeLow(_scenery.transform) : 0;
             StaticBatch(_scenery);
+            // The land's small creatures (Core/ArenaLife; none on Low, on the Titan or behind the menus) and the clouds' shadows.
+            if (menuKey == null && !titan) ArenaLifeView.Build(_scenery.transform, Layout);
             double msBatch = PerfLog.Ms(tBatch);
             // The visible sun or moon, along the light (after the static batch: it follows the camera every frame).
             Sky = titan ? null : SkyDisc.Build(_scenery.transform, li, skyH != default ? skyH : bottom, Scenery.Stormy(chapter, false));

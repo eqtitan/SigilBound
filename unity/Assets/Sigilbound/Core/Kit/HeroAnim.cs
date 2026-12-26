@@ -35,11 +35,13 @@ namespace Sigilbound.Core
         };
         // Per-hero clip overrides (character TD pilot 2026-11-28): where a hero's gown, robe or prop can't follow a shared
         // clip on every frame, that hero plays a gentler one. Run replaces the move clip (alias "Run"/"Run_Back").
-        public sealed class ClipOverride { public string Idle, Run, Walk, Support, Win, Cast, Defeat; public string[] Hit, BigHit, Strike, Fidget, Death; }
+        public sealed class ClipOverride { public string Idle, Run, Walk, Support, Win, Cast, Defeat, Block; public string[] Hit, BigHit, Strike, Fidget, Death; }
         public static readonly Dictionary<string, ClipOverride> HdOverrides = new Dictionary<string, ClipOverride>
         {
-            // full gown: the jog's knees and the kneel's trailing leg cut through the skirt; a formal walk and a head hit stay inside it
-            ["kaelith"] = new ClipOverride { Run = "Walk_Formal_Loop", BigHit = new[] { "Hit_Head" } },
+            // full gown (first found on Kaelith, whose own action set now glides): the jog's knees and the kneel's trailing leg cut
+            // through the skirt; a formal walk and a head hit stay inside it
+            // Seraphine (own action set for the rest): her legs pushed through the skirt in the jog, and the kneel sank the gown (real build 51990677607)
+            ["seraphine"] = new ClipOverride { Run = "Walk_Gown_Loop", Walk = "Walk_Gown_Loop", Hit = new[] { "Hit_Chest_Gown" }, BigHit = new[] { "Hit_Head_Gown" }, Death = new[] { "Death01_Gown" }, Defeat = "Defeat_Slump_Gown" },
             // the same for the other full-gown kit heroes checked frame by frame (roster batch 1)
             // Solenne's hammer strike (Sword_Attack) lunges both legs out through the gown front and back; Punch_Cross/Jab,
             // Ult_Overhead and Ult_GroundPound still push a knee or boot through it. Her cast clip keeps them inside on every
@@ -104,10 +106,17 @@ namespace Sigilbound.Core
             ["merrit"] = new ClipOverride { Death = new[] { "Defeat_Slump", "Death01" }, Fidget = new[] { "Idle_Loop" } },
             // On the back Wenna's shell tears open, Nettle's pack and tail break up, Tansy's legs and Odo's whole body stay in the air and
             // Holt and Crusk go halfway through the floor (filmed 2026-12-24); face down all six lie well.
-            ["wenna"] = new ClipOverride { Death = new[] { "Defeat_Slump", "Death01" } },
-            ["nettle"] = new ClipOverride { Death = new[] { "Defeat_Slump", "Death01" } },
+            // remade from his card: upright between turns so his face shows under the hood, and he slashes and stabs (the punches' guard put both blades through his head)
+            ["nettle"] = new ClipOverride { Idle = "Idle_Loop", Strike = new[] { "Sword_Attack", "Spear_Thrust" }, BigHit = new[] { "Hit_Head" }, Death = new[] { "Defeat_Slump", "Death01" } },
+            // remade from his card, a coat to the calf: the jog's heel kick comes up through its back, the walk stays inside. Two long hooks: the
+            // guard, talk and cast folded a blade into his coat or face. Idle, ready and strike are his own clips (HeroActions)
+            ["kettle"] = new ClipOverride { Run = "Walk_Loop", Cast = "Sig_Kettle_HookSlash", BigHit = new[] { "Hit_Head" }, Fidget = new[] { "Sig_Kettle_Idle" } },
+            // remade from her card: Sword_Attack swings the club up through the top of the shell, Punch_Enter (the guard) folds it into her back,
+            // the jog brings its head to her beak, the kneel sinks her short legs and the talk rests it through the shell rim
+            ["wenna"] = new ClipOverride { Run = "Walk_Loop", Strike = new[] { "Spear_Thrust" }, Block = "Spell_Simple_Enter", BigHit = new[] { "Hit_Head" }, Fidget = new[] { "Idle_Loop", "Interact" }, Death = new[] { "Defeat_Slump", "Death01" } },
             ["tansy"] = new ClipOverride { Death = new[] { "Defeat_Slump", "Death01" } },
-            ["holt"] = new ClipOverride { Death = new[] { "Defeat_Slump", "Death01" } },
+            // remade from his card: in the jog his ladle went into his head and the pot hit his legs, the talking clip put the ladle through the helmet
+            ["holt"] = new ClipOverride { Run = "Walk_Loop", Block = "Spell_Simple_Idle_Loop", Fidget = new[] { "Idle_Loop" }, BigHit = new[] { "Hit_Head" }, Win = "Spell_Simple_Enter", Death = new[] { "Defeat_Slump", "Death01" } },
             ["crusk"] = new ClipOverride { Death = new[] { "Defeat_Slump", "Death01" } },
             // Vorgrim (rebuild 2026-12-13, L314): Idle_Talking_Loop raises his sword hand to the chest, which stands the 1.15 m
             // greatsword straight up behind his head; he fidgets with Idle_Loop only.
@@ -142,7 +151,7 @@ namespace Sigilbound.Core
         {
             if (OwnFists.Contains(heroId)) return false;
             string p = Looks.Of(heroId).Prop;
-            return !SmallFocus.Contains(p) && !Brawlers.Contains(heroId);
+            return !SmallFocus.Contains(p) && (!Brawlers.Contains(heroId) || heroId == "kettle");   // Kettle holds two hooks: his hands close on them
         }
         // Per weapon family (MECHANICS.md 3.2, free clips only) and per role (section 5).
         public static AnimStyle Hd(string heroId) => Hd(heroId, 1);
@@ -196,6 +205,7 @@ namespace Sigilbound.Core
                 if (ov.Cast != null) { if (st.Ult == st.Cast) st.Ult = ov.Cast; st.Cast = ov.Cast; }
                 if (ov.Defeat != null) { st.Defeat = ov.Defeat; st.DefeatSpeed = 1f; }   // a death clip as the defeat plays at its own speed (Ysabeau, L365)
                 if (ov.Win != null) st.Win = ov.Win;
+                if (ov.Block != null) st.Block = ov.Block;
                 if (ov.Support != null) { if (st.Win == st.Support) st.Win = ov.Support; st.Support = ov.Support; }
                 if (ov.Fidget != null) { if (System.Array.IndexOf(st.Fidget, st.Win) >= 0 && System.Array.IndexOf(ov.Fidget, st.Win) < 0) st.Win = ov.Fidget[0]; st.Fidget = ov.Fidget; }
             }

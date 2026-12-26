@@ -329,8 +329,10 @@ namespace Sigilbound.Client
                     Icons.Cur.MysticShard => $"{rw.Mystic} Mystic", Icons.Cur.RadiantShard => $"{rw.Radiant} Radiant",
                     Icons.Cur.Tome => $"{rw.Tome} {TomeName(rw.Tome)}", _ => $"{rw.Essence} essence",
                 };
-                Icons.Currency(new Rect(inner.x, ly + 2, 14, 14), cur);
-                Ui.Text(new Rect(inner.x + 17, ly, inner.width - 17, 18), word, 11, locked ? Palette.Dim : Palette.Text);
+                // Centred as a pair: at the card's edge the picture sat on its frame.
+                float pw = Mathf.Min(inner.width, 18 + Ui.Label(11).CalcSize(new GUIContent(word)).x + 1), px = inner.center.x - pw / 2;
+                Icons.Currency(new Rect(px, ly + 2, 14, 14), cur);
+                Ui.Text(new Rect(px + 18, ly, pw - 18 + 2, 18), word, 11, locked ? Palette.Dim : Palette.Text);
                 ly += 19;
             }
             float bh = Mathf.Max(44, Ui.Tap);

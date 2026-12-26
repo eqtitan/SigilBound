@@ -125,6 +125,11 @@ whooshes), Kenney RPG Audio and Impact Sounds, and the CC0 campfire of the ambie
 recording of an actor. Model Kokoro-82M v1.0 by hexgrad, voice `af_heart`, https://huggingface.co/hexgrad/Kokoro-82M (revision
 f3ff3571791e39611d31c381e3a41a3af07b4987), Apache License 2.0. Edited for the game: a harder first line, the other three turned into a whisper.
 
+## Arena life sounds (2026-12-26, `unity/Tools~/audio/make_life.py`)
+
+The `sfx_life_*` calls (gulls, a far hawk, crab clicks, frogs, an ember salamander's hiss, crows, songbirds and an owl) are
+synthesized from scratch in numpy/scipy with `make_summon.py`'s helpers. No samples or third-party material: project work.
+
 ## Coverage (checked by `Tests~/CreditsTests.cs`)
 
 Every shipped sound falls under a row (the rules are in `public/game/models/CREDITS.md`, "Coverage"): Files are paths
@@ -166,6 +171,7 @@ under `unity/Assets/`, Section a heading of this file, Credit the line on the in
 | `Resources/Audio/sfx_confirm*.ogg` | Procedural sounds and music (made for Sigilbound) | Sigilbound (project music and sound) |
 | `Resources/Audio/sfx_reward*.ogg` | Procedural sounds and music (made for Sigilbound) | Sigilbound (project music and sound) |
 | `Resources/Audio/sfx_summon_*.ogg` | Procedural sounds and music (made for Sigilbound) | Sigilbound (project music and sound) |
+| `Resources/Audio/sfx_life_*.ogg` | Arena life sounds (2026-12-26, `unity/Tools~/audio/make_life.py`) | Sigilbound (project music and sound) |
 | `Resources/Audio/sfx_reveal_*.ogg` | Summon reveal fanfares (2026-12-05, `unity/Tools~/audio/make_summon.py`) | Sigilbound (project music and sound) |
 | `Resources/Audio/sfx_ui_*.ogg` | UI sound family (2026-12-05, `unity/Tools~/audio/make_ui.py`) | Sigilbound (project music and sound) |
 | `Resources/Audio/sfx_hells_puzzle.ogg` | Procedural sounds and music (made for Sigilbound) | Sigilbound (project music and sound) |

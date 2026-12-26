@@ -5,6 +5,57 @@
 # A merged branch's entry goes ON TOP with the merge date, never at the date it was written: the game only shows
 # entries above the last one a player saw (ChangelogTests checks this against Tests~/fixtures/changelog-released.txt).
 
+## 2026-12-27 | A clear view in the fish market
+fix: The market stalls in Saltreach Harbor no longer stand behind the Pause, Auto and speed buttons.
+## 2026-12-27 | The Hollow, up close
+new: Hollow enemies take shape out of drifting embers at the start of a wave, and crumble away into embers when they fall.
+change: Their eyes glow bigger and brighter, so you can feel them watching you even on a small screen.
+new: On Medium quality and above, corruption smolders in slow glowing veins across a Hollow's body.
+## 2026-12-27 | A smoother start and wider menus
+new: Choosing your first hero now shows all three as big portraits.
+change: The tutorial is a small box beside the button it talks about, so it no longer covers buttons or heroes, and its own buttons never press what is behind them.
+change: The gear page, Release Heroes, Rank Up and the Ember Orchard use the whole width of a wide screen.
+change: Release Heroes, Rank Up and team setup have dark backing behind words that were hard to read over the paintings.
+fix: Training or upgrading several times in a row no longer piles messages up over the buttons.
+change: Selling Superior or better gear, upgraded gear, or all your Worn and Fine gear now asks first.
+fix: A tap still counts when your finger slides a little.
+fix: Gear stays in place while you upgrade it, so tapping Up again upgrades the same piece.
+fix: The Auto Climb countdown after a win is easy to read: no message or hero card covers it.
+fix: In battle, an enemy's health bar no longer covers the name of the skill being used.
+fix: The star buttons in Release Heroes and Rank Up All show their numbers again.
+fix: Amounts at the top of the screen no longer touch their icons, and dots and badges are properly round.
+fix: Text on PC shows its true, brighter colors.
+fix: Closing the update message no longer also presses the button behind it.
+## 2026-12-27 | Listen to the lands
+new: The creatures of each land have voices: gulls, crows, songbirds, frogs, crabs and ember salamanders call from where they are on screen.
+new: More lands sound alive from afar, with crows over the forest, songbirds over the meadows, a hawk over the canyon and an owl at night.
+## 2026-12-27 | The lands come alive
+new: Every land has its own small creatures: songbirds and crows, gulls, crabs, frogs, dragonflies, lizards and more. A big blow sends the birds flying.
+new: Cloud shadows drift across the battlefield. Both show on Medium quality and above; Low stays as light as it was.
+## 2026-12-27 | Holt, remade
+new: Holt is rebuilt from his card: a big shaggy brown bear under a sooty iron pot helmet, with his eyes and muzzle clear to see.
+new: His coal pot hangs from its handle in his fist and swings as he moves, and his ladle sits properly in his grip.
+## 2026-12-27 | Wenna, remade
+new: Wenna is rebuilt from her card: a big mossy shell, a golden belly, crossed leather straps and scaled arms and legs.
+new: She carries a long driftwood club crowned with red coral, and thrusts with it instead of swinging it through her shell.
+fix: Her shell stays one hard piece when she moves, and her arms and legs stay whole.
+## 2026-12-27 | Kettle, remade
+new: Kettle is rebuilt from his card: a gaunt scowling gravedigger in a crooked top hat and a long ragged coat, with a grave hook in each fist.
+new: He has his own stance with both hooks ready, and a sweeping hook strike.
+## 2026-12-27 | Fabian, remade
+new: Fabian is rebuilt from his card: a bearded gnome astronomer in a blue coat trimmed with gold, his glowing orrery floating by his shoulder.
+## 2026-12-27 | Nettle, remade
+new: Nettle is rebuilt from his card: a boy grinning out of a fox hood, daggers in his fists, his pack and satchel, and a fox tail that swings.
+fix: His arms and legs stay whole when he strikes, and he slashes and stabs with both daggers instead of punching.
+## 2026-12-27 | Rocks look like rocks
+fix: Rocks shaken loose by big blows no longer look like pale pink balls on Low quality.
+## 2026-12-27 | Darker nights for the Hollow
+fix: Hollow enemies stay dark and sinister in night battles instead of glowing pink all over.
+## 2026-12-27 | Four Legendaries fight their own way
+new: Zephyrine, Seraphine, Stormbearer and Kaelith have moves of their own: how they stand, attack, cast, celebrate, and their ultimates.
+new: Zephyrine cuts with both blades and ends Thousand Winds with a spinning leap. Stormbearer bashes with his shield, then follows with the spear.
+new: Seraphine rings her bell in every spell, and Kaelith glides into battle with her staff held high.
+fix: Seraphine's gown stays in one piece when she waits, runs or is hit, and no longer splits open when she falls.
 ## 2026-12-26 | A smaller download
 change: The game is about 30 MB smaller to download. Every hero looks exactly the same: their models are just packed tighter.
 ## 2026-12-25 | A new hero: Edda Ashoath

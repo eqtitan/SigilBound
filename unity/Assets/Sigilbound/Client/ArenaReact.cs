@@ -402,7 +402,7 @@ namespace Sigilbound.Client
             }
         }
         // Falling rocks against a dark sky read as black blobs (round 4, the Titan lair): their own copy of the ramp, lifted
-        // (BattleFx.RockLift) and with a faint ember glow in the arena's mote colour, so they show as lit stone. One material.
+        // (BattleFx.RockLift) and with a faint glow (BattleFx.RockGlowOf: embers over fire, a hint elsewhere), so they show as lit stone. One material.
         Material _rockMat;
         Material RockMat()
         {
@@ -413,7 +413,8 @@ namespace Sigilbound.Client
             if (_rockMat.HasProperty("_EmissionColor"))
             {
                 _rockMat.EnableKeyword("_EMISSION");
-                _rockMat.SetColor("_EmissionColor", Color.Lerp(Tint, new Color(0.9f, 0.25f, 0.08f), 0.5f) * (float)BattleFx.RockGlow);
+                var glow = BattleFx.RockGlowOf(Tint.r, Tint.g, Tint.b);
+                _rockMat.SetColor("_EmissionColor", new Color((float)glow[0], (float)glow[1], (float)glow[2]));
             }
             return _rockMat;
         }

@@ -397,6 +397,7 @@ def main():
 
     # "soften": (everywhere, shoulders, hips) radii in metres - the weights spread by surface distance (armpits.py)
     if L.get("soften"): armpits.soften(body, L["soften"], J)
+    if L.get("settle_fur"): armpits.settle_fur(body, *L["settle_fur"])   # (sigma, (z0, z1, x1))
     # "layers": (region, radius) - a shell and its lining move as one (Seraphine's hood)
     if L.get("layers"): armpits.layers(body, *L["layers"])
     # "rigid_after": [(bone, test)] - hard parts bound again after soften and layers, which spread the neighbours' weights into

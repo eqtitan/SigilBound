@@ -56,6 +56,16 @@ Shader "Sigilbound/Scenery"
 
         TEXTURE2D(_LeafMap); SAMPLER(sampler_LeafMap);
         float _SBWind;   // global (Client/SurfaceKit): 1 = the wind blows, 0 = still
+        float _SBCloud;  // global (Client/SurfaceKit): how much light a cloud's shadow takes, 0 = no clouds
+
+        // Clouds' shadows, 8 to 20 m across, drifting with the wind at about a metre a second. Sines only: no texture, no branch.
+        float CloudLight(float2 p)
+        {
+            float2 q = p * 0.16 - _Time.y * float2(0.15, 0.09);
+            q += float2(sin(q.y * 1.31 + 1.7), sin(q.x * 1.13 + 0.4)) * 0.9;
+            float c = sin(q.x * 1.27) * sin(q.y * 1.09 + 0.8) + 0.35 * sin(q.x * 2.9 + q.y * 1.7);
+            return 1.0 - _SBCloud * smoothstep(-0.05, 0.75, c);
+        }
 
         // The wind: a slow lean that rolls across the field and a quick flutter, both growing with the card's own sway (0 at a root).
         float3 Wind(float3 ws, float sway)
@@ -215,7 +225,7 @@ Shader "Sigilbound/Scenery"
             #endif
             #endif
                 }
-                albedo *= value;
+                albedo *= value * CloudLight(i.positionWS.xz);
 
                 InputData input = (InputData)0;
                 input.positionWS = i.positionWS;
