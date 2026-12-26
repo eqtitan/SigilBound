@@ -619,21 +619,23 @@ Shader "Sigilbound/CharacterPainted"
             }
 
             // What glows on a Hollow: veins of corruption in broken patches, a slow pulse climbing the body (never a flash), and the
-            // hot edge of a crumbling one. uvPx: how far the UVs move across one pixel, so a vein is never thinner than a pixel.
-            float3 HollowGlow(float2 uv, float3 posWS, float uvPx)
+            // hot edge of a crumbling one. The veins are the same size on every piece: cells per UV follow how many metres the piece's
+            // UVs span here (a skirt's small island and a face's big one alike), in steps of two so they never slide.
+            float3 HollowGlow(float2 uv, float3 posWS, float3 dp1, float3 dp2, float2 duv1, float2 duv2)
             {
                 float3 c = 0;
                 if (_HollowVein > 0.0)
                 {
-                    float2 p = uv * 11.0;
+                    float metres = sqrt(length(cross(dp1, dp2)) / max(abs(duv1.x * duv2.y - duv1.y * duv2.x), 1e-12));   // per UV unit
+                    float cells = exp2(round(log2(clamp(metres * 6.0, 2.0, 512.0))));
+                    float2 p = uv * cells;
                     p += (HNoise(p * 0.7 + 3.7) - 0.5) * 1.6;
-                    float px = uvPx * 11.0 * 1.6;
-                    float d = abs(HNoise(p) - 0.5);
-                    float fine = saturate(1.6 - px * 4.0);                       // far away the veins would crowd into specks: they fade out instead
-                    float vein = 1.0 - smoothstep(0.012, 0.03 + px, d);
-                    float area = smoothstep(0.46, 0.66, HNoise(uv * 4.3 + 19.0));   // about a third of the body
+                    float px = max(length(duv1), length(duv2)) * cells;         // cells across one pixel: a vein is never thinner than a pixel
+                    float fine = saturate(1.7 - px * 3.0);                       // far away the veins would crowd into specks: they fade out instead
+                    float vein = 1.0 - smoothstep(0.01, 0.035 + px, abs(HNoise(p) - 0.5));
+                    float area = smoothstep(0.42, 0.62, HNoise(uv * cells * 0.33 + 19.0));   // under half of the body
                     float pulse = 0.65 + 0.35 * sin(_Time.y * 1.5 - posWS.y * 2.6 + posWS.x * 0.8);
-                    c += float3(0.85, 0.045, 0.10) * (vein * area * pulse * fine * _HollowVein);
+                    c += float3(1.1, 0.06, 0.13) * (vein * area * pulse * fine * _HollowVein);
                 }
                 if (_Dissolve > 0.0) c += _DissolveColor.rgb * (1.0 - saturate(CrumbleLeft(uv) / 0.08));
                 return c;
@@ -719,7 +721,7 @@ Shader "Sigilbound/CharacterPainted"
                     }
                     if (abs(_SigilDebugView - 9.0) < 0.5) blur = albedo;
                     float3 shaded = ShadeHero(i, base, mask, nRaw, n0, t, b, v, albedo, blur, metal, smooth, ao, texelsPerPixel, edgeAA, thinPx, light);
-                    if (_Hollow > 0.5) shaded += HollowGlow(i.uv, i.positionWS, max(length(duv1), length(duv2)));
+                    if (_Hollow > 0.5) shaded += HollowGlow(i.uv, i.positionWS, dp1, dp2, duv1, duv2);
                     return half4(abs(_SigilDebugView - 6.0) < 0.5 ? shaded : MixFog(shaded, i.fogFactor), 1.0);
                 }
                 // ---- before the 2026-12-04 shading upgrade (kept for the tour's A/B frames) ----

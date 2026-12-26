@@ -222,7 +222,7 @@ namespace Sigilbound.Client
             if (Unit != null && !Unit.Ally && !Unit.Rival && !Unit.Titan)
             {
                 _hollow = holder; bool hd = HeroModels.IsHd(holder);
-                if (hd && !_dead) StartCoroutine(HollowLook.Arrive(holder, transform, true, Random.value * (float)BattleFx.ArriveStagger, () => this != null && !_dead));
+                if (hd && !_dead) StartCoroutine(HollowLook.Arrive(holder, transform, _shadow, true, Random.value * (float)BattleFx.ArriveStagger, () => this != null && !_dead));
                 else HollowLook.Apply(holder, transform, hd);
             }
             ArmL = ArmR = null;
@@ -1161,7 +1161,7 @@ namespace Sigilbound.Client
             if (_animator != null) _animator.SetTrigger("Die");
             if (_model != null && _model.Die()) StartCoroutine(SinkAfterDeath());
             else StartCoroutine(DieRoutine());
-            if (_hollow != null) StartCoroutine(HollowLook.FadeOut(_hollow, () => this != null && _dead));   // fallen heroes stay where they fell
+            if (_hollow != null) StartCoroutine(HollowLook.FadeOut(_hollow, _shadow, () => this != null && _dead));   // fallen heroes stay where they fell
         }
         IEnumerator DieRoutine()
         {

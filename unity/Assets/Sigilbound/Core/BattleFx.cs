@@ -55,12 +55,12 @@ namespace Sigilbound.Core
         // Glowing eyes (owner choice 2026-12-04, "bigger glowing eyes first"; first built in #91): per eye a hot core quad and a
         // soft halo quad (Shaders/SigilHollowEye), pulled EyePull metres toward the camera so the brow and hair never hide
         // them, and faded out only for a head turned away (EyeFade). Sizes are x the head's span.
-        public const double EyeUp = 0.38, EyeForward = 0.55, EyeApart = 0.21, EyeSize = 0.62, EyeHalo = 2.4;
+        public const double EyeUp = 0.38, EyeForward = 0.55, EyeApart = 0.24, EyeSize = 0.46, EyeHalo = 2.1;
         public const double EyePull = 0.14;   // metres on a 1.85 m figure, scaled with it
         public static readonly double[] EyeCore = { 1.0, 0.2, 0.12 }, EyeHaloRed = { 0.95, 0.05, 0.08 };
         // Over the bloom threshold on High and Ultra; on Low nothing blooms and a channel over 1 clips, so the core stops at 1.
         public static double EyeGain(int tier) => new[] { 1.0, 1.6, 2.2, 2.2 }[Clamp(tier)];
-        public const double EyeHaloGain = 0.75;
+        public const double EyeHaloGain = 0.5;
         // facing: the face's forward against the way to the camera, on the ground plane (1 facing, 0 profile, -1 away).
         public static double EyeFade(double facing) { double x = Math.Min(1, Math.Max(0, (facing + 0.35) / 0.45)); return x * x * (3 - 2 * x); }
         // The core quad in pixels on a figure this many pixels tall (a head span of 0.24 m on 1.85 m).

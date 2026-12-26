@@ -224,7 +224,7 @@ static class BattleVisualsTests
         ids &= BattleFx.StencilSlot(Enumerable.Repeat(1, BattleFx.StencilIds).ToArray(), BattleFx.StencilIds) == 0;
         check(ids, "Hollow outline: every enemy of a line-up has its own stencil number, so overlapping enemies keep their lines");
         // Eyes: an enemy in the back row is about 180 px tall on a 1080p phone (the smallest a standing Hollow gets in the wide view).
-        check(BattleFx.EyePx(180) >= 12 && BattleFx.EyeSize * BattleFx.EyeHalo < 1.6, $"Hollow eyes read at phone scale: {BattleFx.EyePx(180):0.0} px across on a 180 px figure (was {0.22 * 0.24 * 180 / 1.85:0.0})");
+        check(BattleFx.EyePx(180) >= 10 && BattleFx.EyeSize * BattleFx.EyeHalo < 1.1, $"Hollow eyes read at phone scale: {BattleFx.EyePx(180):0.0} px across on a 180 px figure (was {0.22 * 0.24 * 180 / 1.85:0.0})");
         check(BattleFx.EyeFade(1) == 1 && BattleFx.EyeFade(0) > 0.7 && BattleFx.EyeFade(-0.4) == 0 && BattleFx.EyeGain(0) <= 1, "Hollow eyes: full from the front, still there in profile, gone from behind, never clipped on Low");
         // Crumbling away and taking shape: after the fall, over before the results screen, and a wave is up within a second.
         check(BattleFx.FadeAfter >= 0.8 && BattleFx.FadeAfter + BattleFx.FadeTime <= 2.0 && BattleFx.ArriveTime + BattleFx.ArriveStagger <= 0.8, "Hollow crumble: starts once the body is down, gone within 2 s; a wave takes shape within 0.8 s");

@@ -117,27 +117,28 @@ namespace Sigilbound.Client
 
         // A new enemy takes shape out of embers, then puts on its outline and eyes. Run by CharacterView when the model is in;
         // alive: false once the enemy has fallen or is gone.
-        public static IEnumerator Arrive(Transform holder, Transform view, bool hd, float wait, System.Func<bool> alive)
+        public static IEnumerator Arrive(Transform holder, Transform view, Transform shadow, bool hd, float wait, System.Func<bool> alive)
         {
             if (holder == null) yield break;
-            var rends = Bodies(holder);
-            Show(rends, 0f);
+            var rends = Bodies(holder); var under = shadow != null ? shadow.localScale : Vector3.one;
+            Show(rends, 0f); Ground(shadow, under, 0f);
             for (float t = 0; t < wait; t += Time.deltaTime) { yield return null; if (holder == null) yield break; Show(rends, 0f); }
             var (mid, half) = Extent(rends, holder);
             SkillFx.I?.HollowEmbers(mid, half, (float)BattleFx.ArriveTime * 0.7f, true);
-            for (float t = 0; t < (float)BattleFx.ArriveTime && holder != null && alive(); t += Time.deltaTime) { Show(rends, t / (float)BattleFx.ArriveTime); yield return null; }
+            for (float t = 0; t < (float)BattleFx.ArriveTime && holder != null && alive(); t += Time.deltaTime) { float k = t / (float)BattleFx.ArriveTime; Show(rends, k); Ground(shadow, under, k); yield return null; }
+            Ground(shadow, under, 1f);
             if (holder == null) yield break;
             Show(rends, 1f);
             if (alive()) Apply(holder, view, hd);
         }
 
         // A fallen enemy crumbles away once its fall has landed. The view stays (its numbers, the wave's clean-up); only the model goes.
-        public static IEnumerator FadeOut(Transform holder, System.Func<bool> alive)
+        public static IEnumerator FadeOut(Transform holder, Transform shadow, System.Func<bool> alive)
         {
             for (float t = 0; t < (float)BattleFx.FadeAfter; t += Time.deltaTime) yield return null;
             if (holder == null || !alive()) yield break;
             Undress(holder);
-            var rends = Bodies(holder);
+            var rends = Bodies(holder); var under = shadow != null ? shadow.localScale : Vector3.one;
             // a piece whose shader can't crumble (glass, a glowing prop) goes out at the start instead of popping at the end
             foreach (var r in rends) if (r != null && !Crumbles(r)) r.enabled = false;
             var (mid, half) = Extent(rends, holder);
@@ -145,11 +146,15 @@ namespace Sigilbound.Client
             for (float t = 0; t < (float)BattleFx.FadeTime; t += Time.deltaTime)
             {
                 if (holder == null || !alive()) yield break;
-                Show(rends, 1f - t / (float)BattleFx.FadeTime);
+                float k = 1f - t / (float)BattleFx.FadeTime; Show(rends, k); Ground(shadow, under, k);
                 yield return null;
             }
+            Ground(shadow, under, 0f);
             if (holder != null) holder.gameObject.SetActive(false);
         }
+
+        // The soft shadow under its feet comes and goes with it.
+        static void Ground(Transform shadow, Vector3 full, float k) { if (shadow != null) shadow.localScale = full * Mathf.SmoothStep(0, 1, k); }
 
         static Renderer[] Bodies(Transform holder) => System.Array.FindAll(holder.GetComponentsInChildren<Renderer>(true), r => r is SkinnedMeshRenderer || r is MeshRenderer);
         static bool Crumbles(Renderer r) => System.Array.TrueForAll(r.sharedMaterials, m => m == null || m.HasProperty("_Dissolve"));
