@@ -5,6 +5,9 @@
 # A merged branch's entry goes ON TOP with the merge date, never at the date it was written: the game only shows
 # entries above the last one a player saw (ChangelogTests checks this against Tests~/fixtures/changelog-released.txt).
 
+## 2026-12-26 | Holt, remade
+new: Holt is rebuilt from his card: a big shaggy brown bear under a sooty iron pot helmet, with his eyes and muzzle clear to see.
+new: His coal pot hangs from its handle in his fist and swings as he moves, and his ladle sits properly in his grip.
 ## 2026-12-26 | Nettle, remade
 new: Nettle is rebuilt from his card: a boy grinning out of a fox hood, daggers in his fists, his pack and satchel, and a fox tail that swings.
 fix: His arms and legs stay whole when he strikes, and he slashes and stabs with both daggers instead of punching.

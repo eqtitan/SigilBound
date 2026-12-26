@@ -223,6 +223,38 @@
    }
   }
  ],
+ "holt": [
+  {
+   "op": "turn",
+   "note": "the ladle tipped 45 degrees forward in the fist: upright it swung through his head and shoulder in the run",
+   "sel": {
+    "bone": "hand_r"
+   },
+   "deg": -45,
+   "axis": [
+    0,
+    1,
+    0
+   ],
+   "pivot": [
+    -0.95,
+    1.39,
+    -0.08
+   ]
+  },
+  {
+   "op": "move",
+   "note": "the rod through the middle of the fist (it ran through the corner of his wrist, the ring end buried): 8 cm across, 5 cm back so the ring shows behind",
+   "sel": {
+    "bone": "hand_r"
+   },
+   "by": [
+    -0.025,
+    0.01,
+    -0.095
+   ]
+  }
+ ],
  "nettle": [
   {
    "op": "move",

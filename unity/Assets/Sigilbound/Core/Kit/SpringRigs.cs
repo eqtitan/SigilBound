@@ -80,6 +80,10 @@ namespace Sigilbound.Core
         // lying face down) stood it up as a sail or a fin (cape_measure.mjs: 53-100% of cape joints pointing up with nothing under them in
         // the roll). The swing limit is measured around the turned direction. Standing and running poses are untouched.
         public float Hang = 0f;
+        // HangItem 1: a held item on a handle (Holt's coal pot): its rest direction is straight down, not where the clip points the bone, so
+        // it hangs upright from the first frame, after a jump and on Low quality (no swing there) as well. The joint's local X is its
+        // handle's bar, kept across the forearm (SpringSolver.Orient).
+        public float HangItem = 0f;
         // > 0: neighbouring chains of one sheet (same anchor, roots within SheetLink at rest) are held together like cloth: a joint pair may
         // open to SheetStretch x its rest spacing and must keep SheetOrder of it across (no swapping sides); this share of the error is
         // corrected each step. At 0 every chain was free: one strand fell between the legs (fins), two were pushed apart round a leg (walls)
@@ -216,6 +220,10 @@ namespace Sigilbound.Core
             ["ysolde:chain"] = new SpringRig { Stiffness = 0.5f, Drag = 0.5f, Gravity = 0.6f, JointRadius = 0.02f, MaxAngle = 75f, FloorBand = 0.05f, LieHeight = 0.2f, GravityFrom = 0.5f, GravityFull = 0.7f, GravityLie = 0.3f, FloorGrip = 0.5f, Mask = 716, Inertia = 0.8f, LowHang = 1f },
             // pilot (2026-11-28): thigh and calf capsules only, at the pilot's radii
             ["jasper"] = new SpringRig { Stiffness = 1.5f, Drag = 0.45f, Gravity = 0f, JointRadius = 0.03f, ThighR = 0.09f, CalfR = 0.07f, Mask = 192, Inertia = 0.5f },
+            // Holt's coal pot (hang_piece.mjs, 2026-12-11): hangs from his fist on sb_64_0..2 and stays upright whatever the arm does.
+            // Gravity about twice the real pull so it settles between blows; JointRadius is the pot's own half-width (it rests on the
+            // floor and slides off his head, trunk and legs, and never swings past 60 degrees, so the coals stay in; Mask = head, neck, torso, hips, forearms, legs, ground).
+            ["holt:chain"] = new SpringRig { HangItem = 1f, MaxAngle = 60f, Stiffness = 0.1f, Drag = 0.12f, Gravity = 0.35f, JointRadius = 0.22f, ThighR = 0.23f, CalfR = 0.16f, Inflate = 0.10f, Mask = 751, Inertia = 0.4f },
             // Augustin's separate-parts cape (blenderforge/accessory_attach.py, 5 chains x 4 from spine_03, cape kind sb_20..24):
             // the cape kind's settings (ground + FloorBand, L043; colliders from BodyColliderData) plus a hip sphere that keeps
             // the cloth over his tail and seat. 2026-12-22: gravity once he lies (GravityLie): at 0 it reared up like a tent at the end of
