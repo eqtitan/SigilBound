@@ -352,6 +352,7 @@ namespace Sigilbound.Client
             W = fullWidth || !Landscape ? FullW : Mathf.Min(ColumnW, FullW);
             Offset = (FullW - W) / 2f;
             GUI.matrix = Matrix4x4.TRS(new Vector3(Offset * Scale, typing ? -SoftKeyboard.Lift * Scale : 0, 0), Quaternion.identity, new Vector3(Scale, Scale, 1));
+            NotePointer();
             if (_system == null) _system = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
             if (_font == null)
             {
@@ -928,8 +929,17 @@ namespace Sigilbound.Client
         // The tutorial's card, drawn after every screen: buttons under it ignore input the same way. Its own rect, because the
         // map and the battle set and clear Cover while they draw. On a wide phone the card's "Done" lay on Home's Achievements
         // row, which took the tap, so the card could not be closed there (2026-12-26).
-        public static Rect? Shield;
-        static bool Covered(Vector2 p) => !OnTop && (Cover.HasValue && Cover.Value.Contains(p) || Shield.HasValue && Shield.Value.Contains(p));
+        // The update banner is the second one: its close X also pressed Release on the Heroes page behind it.
+        // Both are in pixels, against the pointer noted by Begin: inside a scroll view the event's position is the view's own.
+        public static Rect? Shield, BannerShield;
+        static Vector2 _pointerPx;
+        static void NotePointer() { if (Event.current != null) _pointerPx = GUI.matrix.MultiplyPoint3x4(Event.current.mousePosition); }
+        public static Rect ToPixels(Rect r)
+        {
+            Vector2 a = GUI.matrix.MultiplyPoint3x4(r.min), b = GUI.matrix.MultiplyPoint3x4(r.max);
+            return Rect.MinMaxRect(a.x, a.y, b.x, b.y);
+        }
+        static bool Covered(Vector2 p) => !OnTop && (Cover.HasValue && Cover.Value.Contains(p) || Shield.HasValue && Shield.Value.Contains(_pointerPx) || BannerShield.HasValue && BannerShield.Value.Contains(_pointerPx));
 
         // Every button taps over at least Ui.Tap on each side (design rule 1): a smaller plate keeps its drawn size
         // and gets a larger, centred hit rect, so the ~45 hand-sized buttons on older screens all reach 48 dp.

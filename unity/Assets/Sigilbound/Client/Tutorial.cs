@@ -171,7 +171,7 @@ namespace Sigilbound.Client
             float textH = Mathf.Ceil(Ui.Label(14, null, FontStyle.Normal, TextAnchor.UpperLeft, true).CalcHeight(new GUIContent(text), tw));
             float h = UiLayout.CoachH(w, textH, tap, next);
             var r = Ui.ToRect(UiLayout.Coach(Ui.ToBox(lane), aim ? Ui.ToBox(target) : default, w, h));
-            if (Event.current.type == EventType.Repaint) Ui.Shield = r;
+            if (Event.current.type == EventType.Repaint) Ui.Shield = Ui.ToPixels(r);
             bool wasTop = Ui.OnTop, was = GUI.enabled;
             Ui.OnTop = true; GUI.enabled = true;
             try
