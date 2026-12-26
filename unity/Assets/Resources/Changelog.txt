@@ -32,6 +32,16 @@ new: More lands sound alive from afar, with crows over the forest, songbirds ove
 new: Every land has its own small creatures: songbirds and crows, gulls, crabs, frogs, dragonflies, lizards and more. A big blow sends the birds flying.
 new: Cloud shadows drift across the battlefield. Both show on Medium quality and above; Low stays as light as it was.
 ## 2026-12-27 | Holt, remade
+## 2026-12-26 | Wenna, remade
+new: Wenna is rebuilt from her card: a big mossy shell, a golden belly, crossed leather straps and scaled arms and legs.
+new: She carries a long driftwood club crowned with red coral, and thrusts with it instead of swinging it through her shell.
+fix: Her shell stays one hard piece when she moves, and her arms and legs stay whole.
+## 2026-12-26 | Kettle, remade
+new: Kettle is rebuilt from his card: a gaunt scowling gravedigger in a crooked top hat and a long ragged coat, with a grave hook in each fist.
+new: He has his own stance with both hooks ready, and a sweeping hook strike.
+## 2026-12-26 | Fabian, remade
+new: Fabian is rebuilt from his card: a bearded gnome astronomer in a blue coat trimmed with gold, his glowing orrery floating by his shoulder.
+## 2026-12-26 | Holt, remade
 new: Holt is rebuilt from his card: a big shaggy brown bear under a sooty iron pot helmet, with his eyes and muzzle clear to see.
 new: His coal pot hangs from its handle in his fist and swings as he moves, and his ladle sits properly in his grip.
 ## 2026-12-27 | Nettle, remade

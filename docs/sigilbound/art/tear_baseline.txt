@@ -145,7 +145,7 @@ edric area=834 loose=0 still=51 sunk=11 float=0 holes=6436
 elowen area=89 loose=0 still=232 sunk=19 float=0 holes=11477
 ember area=81 loose=0 still=20 sunk=17 float=220 holes=5731
 emeric area=332 loose=0 still=147 sunk=14 float=46 holes=7237
-fabian area=520 loose=0 still=0 sunk=20 float=0 holes=4897
+fabian area=92 loose=0 still=0 sunk=76 float=732 holes=0
 faelan area=451 loose=0 still=0 sunk=1 float=0 holes=13918
 fennick area=31 loose=0 still=0 sunk=99 float=15 holes=16
 gideon area=1019 loose=0 still=0 sunk=13 float=0 holes=9265
@@ -177,7 +177,7 @@ kaija area=321 loose=0 still=0 sunk=22 float=0 holes=10415
 kaito area=332 loose=0 still=149 sunk=16 float=0 holes=7466
 kasimir area=735 loose=0 still=0 sunk=11 float=0 holes=17103
 kestrel area=168 loose=0 still=20 sunk=23 float=83 holes=10316
-kettle area=626 loose=0 still=41 sunk=18 float=0 holes=6411
+kettle area=113 loose=0 still=0 sunk=66 float=0 holes=0
 kharra area=1015 loose=0 still=0 sunk=33 float=11 holes=1344
 lazlo area=14440 loose=0 still=0 sunk=22 float=92 holes=2178
 leofric area=606 loose=0 still=0 sunk=16 float=0 holes=9912
@@ -269,7 +269,7 @@ vex area=13270 loose=0 still=0 sunk=73 float=12 holes=847
 # vorgrim: body REGENERATED 2026-12-21 (one closed skin, fused plates): lowered from 585 / sunk 83 / holes 34 after the strips were looked at.
 vorgrim area=298 loose=0 still=0 sunk=41 float=0 holes=0
 wendel area=1172 loose=0 still=45 sunk=18 float=0 holes=10214
-wenna area=2426 loose=95 still=0 sunk=95 float=1534 holes=3181
+wenna area=3926 loose=0 still=0 sunk=87 float=0 holes=0
 wick area=566 loose=0 still=41 sunk=13 float=22 holes=3630
 wren area=940 loose=0 still=0 sunk=15 float=0 holes=6755
 wynn area=332 loose=0 still=146 sunk=14 float=0 holes=8297

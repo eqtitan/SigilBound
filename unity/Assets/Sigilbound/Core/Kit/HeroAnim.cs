@@ -104,9 +104,14 @@ namespace Sigilbound.Core
             ["merrit"] = new ClipOverride { Death = new[] { "Defeat_Slump", "Death01" }, Fidget = new[] { "Idle_Loop" } },
             // On the back Wenna's shell tears open, Nettle's pack and tail break up, Tansy's legs and Odo's whole body stay in the air and
             // Holt and Crusk go halfway through the floor (filmed 2026-12-24); face down all six lie well.
-            ["wenna"] = new ClipOverride { Death = new[] { "Defeat_Slump", "Death01" } },
             // remade from his card: upright between turns so his face shows under the hood, and he slashes and stabs (the punches' guard put both blades through his head)
             ["nettle"] = new ClipOverride { Idle = "Idle_Loop", Strike = new[] { "Sword_Attack", "Spear_Thrust" }, BigHit = new[] { "Hit_Head" }, Death = new[] { "Defeat_Slump", "Death01" } },
+            // remade from his card, a coat to the calf: the jog's heel kick comes up through its back, the walk stays inside. Two long hooks: the
+            // guard, talk and cast folded a blade into his coat or face. Idle, ready and strike are his own clips (HeroActions)
+            ["kettle"] = new ClipOverride { Run = "Walk_Loop", Cast = "Sig_Kettle_HookSlash", BigHit = new[] { "Hit_Head" }, Fidget = new[] { "Sig_Kettle_Idle" } },
+            // remade from her card: Sword_Attack swings the club up through the top of the shell, Punch_Enter (the guard) folds it into her back,
+            // the jog brings its head to her beak, the kneel sinks her short legs and the talk rests it through the shell rim
+            ["wenna"] = new ClipOverride { Run = "Walk_Loop", Strike = new[] { "Spear_Thrust" }, Block = "Spell_Simple_Enter", BigHit = new[] { "Hit_Head" }, Fidget = new[] { "Idle_Loop", "Interact" }, Death = new[] { "Defeat_Slump", "Death01" } },
             ["tansy"] = new ClipOverride { Death = new[] { "Defeat_Slump", "Death01" } },
             // remade from his card: in the jog his ladle went into his head and the pot hit his legs, the talking clip put the ladle through the helmet
             ["holt"] = new ClipOverride { Run = "Walk_Loop", Block = "Spell_Simple_Idle_Loop", Fidget = new[] { "Idle_Loop" }, BigHit = new[] { "Hit_Head" }, Win = "Spell_Simple_Enter", Death = new[] { "Defeat_Slump", "Death01" } },
@@ -144,7 +149,7 @@ namespace Sigilbound.Core
         {
             if (OwnFists.Contains(heroId)) return false;
             string p = Looks.Of(heroId).Prop;
-            return !SmallFocus.Contains(p) && !Brawlers.Contains(heroId);
+            return !SmallFocus.Contains(p) && (!Brawlers.Contains(heroId) || heroId == "kettle");   // Kettle holds two hooks: his hands close on them
         }
         // Per weapon family (MECHANICS.md 3.2, free clips only) and per role (section 5).
         public static AnimStyle Hd(string heroId) => Hd(heroId, 1);
