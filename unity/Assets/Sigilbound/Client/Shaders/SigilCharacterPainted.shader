@@ -632,10 +632,10 @@ Shader "Sigilbound/CharacterPainted"
                     p += (HNoise(p * 0.7 + 3.7) - 0.5) * 1.6;
                     float px = max(length(duv1), length(duv2)) * cells;         // cells across one pixel: a vein is never thinner than a pixel
                     float fine = saturate(1.7 - px * 3.0);                       // far away the veins would crowd into specks: they fade out instead
-                    float vein = 1.0 - smoothstep(0.01, 0.035 + px, abs(HNoise(p) - 0.5));
+                    float vein = 1.0 - smoothstep(0.004, 0.02 + px * 0.8, abs(HNoise(p) - 0.5));
                     float area = smoothstep(0.42, 0.62, HNoise(uv * cells * 0.33 + 19.0));   // under half of the body
                     float pulse = 0.65 + 0.35 * sin(_Time.y * 1.5 - posWS.y * 2.6 + posWS.x * 0.8);
-                    c += float3(1.1, 0.06, 0.13) * (vein * area * pulse * fine * _HollowVein);
+                    c += float3(1.35, 0.09, 0.09) * (vein * area * pulse * fine * _HollowVein);
                 }
                 if (_Dissolve > 0.0) c += _DissolveColor.rgb * (1.0 - saturate(CrumbleLeft(uv) / 0.08));
                 return c;
