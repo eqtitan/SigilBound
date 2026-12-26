@@ -48,6 +48,8 @@ new: His coal pot hangs from its handle in his fist and swings as he moves, and 
 ## 2026-12-27 | Nettle, remade
 new: Nettle is rebuilt from his card: a boy grinning out of a fox hood, daggers in his fists, his pack and satchel, and a fox tail that swings.
 fix: His arms and legs stay whole when he strikes, and he slashes and stabs with both daggers instead of punching.
+## 2026-12-27 | Rocks look like rocks
+fix: Rocks shaken loose by big blows no longer look like pale pink balls on Low quality.
 ## 2026-12-26 | A smaller download
 change: The game is about 30 MB smaller to download. Every hero looks exactly the same: their models are just packed tighter.
 ## 2026-12-25 | A new hero: Edda Ashoath
