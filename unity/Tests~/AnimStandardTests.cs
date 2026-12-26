@@ -24,7 +24,8 @@ static class AnimStandardTests
         // heroes' own strikes and melee ultimates (HeroActions, blenderforge/make_hero_clips.py)
         "Sig_Ashmira_SeedBlade", "Sig_Ashmira_RisingCut", "Sig_Ashmira_Pyre",
         "Sig_Ilsabet_CometLash", "Sig_Ilsabet_Starfall", "Sig_Ilsabet_Backswing",
-        "Sig_Zephyrine_WindEdge", "Sig_Zephyrine_TwinCut", "Sig_Zephyrine_ThousandWinds", "Sig_Stormbearer_GaleBash", "Sig_Stormbearer_StormThrust", "Sig_Kaelith_DuskReach", "Sig_Kettle_HookSlash" };
+        "Sig_Zephyrine_WindEdge", "Sig_Zephyrine_TwinCut", "Sig_Zephyrine_ThousandWinds", "Sig_Stormbearer_GaleBash", "Sig_Stormbearer_StormThrust", "Sig_Kaelith_DuskReach", "Sig_Kettle_HookSlash",
+        "Sig_Ulfgar_WallBash", "Sig_Ulfgar_AxeHew", "Sig_Ulfgar_Avalanche", "Sig_Azura_StarThrust", "Sig_Azura_AbyssalSpear", "Sig_Vaelith_PyreBrand", "Sig_Vaelith_Ashwake", "Sig_Vaelith_LastPyre", "Sig_Solenne_SunHammer" };
 
     public static void Run(Action<bool, string> check)
     {

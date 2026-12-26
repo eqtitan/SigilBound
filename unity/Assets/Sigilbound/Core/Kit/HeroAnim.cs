@@ -49,7 +49,7 @@ namespace Sigilbound.Core
             // That cast swung nothing (owner must-fix 2026-12-02: "her strike shows no action"): Ult_Uppercut is a planted
             // hammer swing (feet stay under the gown on every frame; low wind-up, then up and over; contact 0.383 s, inside
             // the strike window) - 2026-12-03.
-            ["solenne"] = new ClipOverride { Run = "Walk_Formal_Loop", BigHit = new[] { "Hit_Head" }, Strike = new[] { "Ult_Uppercut" } },
+            ["solenne"] = new ClipOverride { Run = "Walk_Gown_Loop", Walk = "Walk_Gown_Loop", Hit = new[] { "Hit_Chest_Gown" }, BigHit = new[] { "Hit_Head_Gown" }, Death = new[] { "Death01_Gown" }, Defeat = "Defeat_Slump_Gown" },
             // Hobb's fist stood open round his club in the shared cast, support, win and talk, and his shield tipped flat over his arm:
             // the same moves with the fists closed and the shield kept upright (blenderforge/hand/arm_clear.py)
             ["hobb"] = new ClipOverride { Cast = "Sig_Hobb_Cast", Support = "Sig_Hobb_Support", Win = "Sig_Hobb_Win", Fidget = new[] { "Sig_Hobb_Flourish" } },

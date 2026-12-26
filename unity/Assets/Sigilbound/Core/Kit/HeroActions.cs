@@ -79,6 +79,15 @@ namespace Sigilbound.Core
             // bury it), always inside her gown.
             ["kaelith"] = new ActionSet { Idle = "Sig_Kaelith_Idle", Ready = "Sig_Kaelith_Idle", Strike = new[] { "Sig_Kaelith_DuskReach" }, Cast = "Sig_Kaelith_ShadowOrb", Support = "Sig_Kaelith_Regalia", Win = "Sig_Kaelith_Win", Flourish = "Sig_Kaelith_Flourish",
                 Run = "Sig_Kaelith_Glide", Walk = "Sig_Kaelith_Glide", Hit = new[] { "Sig_Kaelith_Hit" }, BigHit = new[] { "Sig_Kaelith_BigHit" }, Defeat = "Sig_Kaelith_Defeat" },
+            // The second four Legendaries (free calendar heroes and first rate-ups).
+            // Ulfgar, long axe and round shield: a shield bash, then the axe; he beats axe on shield to hold the line, and leaps into Avalanche.
+            ["ulfgar"] = new ActionSet { Idle = "Sig_Ulfgar_Idle", Ready = "Sig_Ulfgar_Idle", Strike = new[] { "Sig_Ulfgar_WallBash", "Sig_Ulfgar_AxeHew" }, Support = "Sig_Ulfgar_HoldLine", Win = "Sig_Ulfgar_Win", Flourish = "Sig_Ulfgar_Flourish" },
+            // Azura, a star-headed spear: long thrusts and one full turn, in short steps under a calf-length skirt.
+            ["azura"] = new ActionSet { Idle = "Sig_Azura_Idle", Ready = "Sig_Azura_Idle", Strike = new[] { "Sig_Azura_StarThrust" }, Cast = "Sig_Azura_TidalCrash", Win = "Sig_Azura_Win", Flourish = "Sig_Azura_Flourish" },
+            // Vaelith, a burning sword and wings: a falling cut and the cut back out, and fire called down twice.
+            ["vaelith"] = new ActionSet { Idle = "Sig_Vaelith_Idle", Ready = "Sig_Vaelith_Idle", Strike = new[] { "Sig_Vaelith_PyreBrand", "Sig_Vaelith_Ashwake" }, Cast = "Sig_Vaelith_CinderRain", Win = "Sig_Vaelith_Win", Flourish = "Sig_Vaelith_Flourish" },
+            // Solenne, a long sun hammer: the swing is all back and arms; her feet stay under the gown.
+            ["solenne"] = new ActionSet { Idle = "Sig_Solenne_Idle", Ready = "Sig_Solenne_Idle", Strike = new[] { "Sig_Solenne_SunHammer" }, Support = "Sig_Solenne_DawnVigil", Win = "Sig_Solenne_Win", Flourish = "Sig_Solenne_Flourish" },
             // Legendary. Clemence Brightlens (built by hand from her card, 2026-12-23): the shared sword and shield moves with her arms turned so the
             // blade and the ring of her lens shield stay clear of her head, chest and legs, hands closed (blenderforge/hand/arm_clear.py)
             ["clemence"] = new ActionSet { Idle = "Sig_Clemence_Ready", Ready = "Sig_Clemence_Ready", Strike = new[] { "Sig_Clemence_Strike" }, Cast = "Sig_Clemence_Cast", Win = "Sig_Clemence_Win", Flourish = "Sig_Clemence_Flourish",
