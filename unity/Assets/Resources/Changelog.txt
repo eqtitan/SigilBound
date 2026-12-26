@@ -20,6 +20,9 @@ fix: The star buttons in Release Heroes and Rank Up All show their numbers again
 fix: Amounts at the top of the screen no longer touch their icons, and dots and badges are properly round.
 fix: Text on PC shows its true, brighter colors.
 fix: Closing the update message no longer also presses the button behind it.
+## 2026-12-27 | Listen to the lands
+new: The creatures of each land have voices: gulls, crows, songbirds, frogs, crabs and ember salamanders call from where they are on screen.
+new: More lands sound alive from afar, with crows over the forest, songbirds over the meadows, a hawk over the canyon and an owl at night.
 ## 2026-12-27 | The lands come alive
 new: Every land has its own small creatures: songbirds and crows, gulls, crabs, frogs, dragonflies, lizards and more. A big blow sends the birds flying.
 new: Cloud shadows drift across the battlefield. Both show on Medium quality and above; Low stays as light as it was.
