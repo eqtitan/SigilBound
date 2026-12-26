@@ -22,6 +22,7 @@ fix: A tap still counts when your finger slides a little.
 fix: Gear stays in place while you upgrade it, so tapping Up again upgrades the same piece.
 fix: The Auto Climb countdown after a win is easy to read: no message or hero card covers it.
 fix: In battle, an enemy's health bar no longer covers the name of the skill being used.
+fix: The fight now waits while you read a tip that opens in battle.
 fix: The star buttons in Release Heroes and Rank Up All show their numbers again.
 fix: Amounts at the top of the screen no longer touch their icons, and dots and badges are properly round.
 fix: Text on PC shows its true, brighter colors.

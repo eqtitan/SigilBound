@@ -408,6 +408,7 @@ namespace Sigilbound.Client
                     var tip = Tips.Next(G, Screen == ScreenId.Home, inBattle);
                     if (tip == null) break;
                     Save();
+                    if (inBattle) Battle.WaitForTip();   // Auto fought on behind the tip: turns the player never saw
                     // Height from the text (the tip box was about half empty: UI/UX review #18).
                     // (estimated here: this runs in Update, outside OnGUI, where text can't be measured)
                     int lines = Mathf.CeilToInt(tip.Body.Length * 6.8f * Ui.TextGrow / (ModalW - 32)) + tip.Body.Split('\n').Length;
