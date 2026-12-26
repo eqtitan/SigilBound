@@ -53,6 +53,27 @@ namespace Sigilbound.Core
         // the footer and its 8 gap, the note line, 6 to spare.
         public const float ResultsRowH = 56;
         public static float ResultsPortraitH(int heroes, float footH, bool note) => 72 + 10 + 16 + 48 + 10 + Math.Max(1, heroes) * (ResultsRowH + 6) - 6 + footH + 8 + (note ? 22 : 0) + 6;
+        // How far (units) a finger may slide up or down before a tap becomes a scroll: 8 dp, Android's own touch slop (a tap
+        // target is 48 dp). It was 5 units, so a slightly sliding tap did nothing (playthrough 2026-12-26).
+        public static float TouchSlop(float tap) => Math.Max(44, tap) / 6;
+        // Which message a toast is, without its numbers or the value after a colon: "Ysolde reached level 5." and "... level 6."
+        // are one kind, "Text size: Large" and "Text size: Small" too.
+        public static string ToastKind(string text)
+        {
+            text ??= "";
+            int colon = text.IndexOf(": ", StringComparison.Ordinal);
+            bool numbered = false; for (int i = 0; i < colon; i++) numbered |= char.IsDigit(text[i]);
+            if (numbered) return text;   // "Renown level 3: 2 shards" and "Renown level 4: ..." each name their own reward
+            if (colon > 0) text = text.Substring(0, colon);
+            var sb = new System.Text.StringBuilder(text.Length);
+            for (int i = 0; i < text.Length; i++)
+            {
+                char c = text[i];
+                bool separator = (c == ',' || c == '.') && i > 0 && i + 1 < text.Length && char.IsDigit(text[i - 1]) && char.IsDigit(text[i + 1]);
+                if (!char.IsDigit(c) && !separator) sb.Append(c);
+            }
+            return sb.ToString();
+        }
         public static float ToastWidth(float safeW) => Math.Max(0, Math.Min(safeW - 60, ToastMaxW));
 
         // ---------- on-screen keyboard ----------

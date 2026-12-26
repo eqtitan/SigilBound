@@ -1311,7 +1311,7 @@ namespace Sigilbound.Client
             if (_down && Input.GetMouseButton(0))
             {
                 Vector2 p = Input.mousePosition;
-                if (!_dragging && Mathf.Abs(p.y - _start.y) > 10 * Ui.Scale / 2) _dragging = true;
+                if (!_dragging && Mathf.Abs(p.y - _start.y) > UiLayout.TouchSlop(Ui.Tap) * Ui.Scale) _dragging = true;
                 if (_dragging) { Delta = (p.y - _last.y) / Ui.Scale; WasDragging = true; }
                 _last = p;
             }

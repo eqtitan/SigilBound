@@ -219,12 +219,20 @@ static class UxRulesTests
         check(ach.Contains("ready ? \"Claim\" : shortProg") && trials.Contains("y += 12;") && !trials.Contains("GUI.color = col"),
             "ux rule 5: a disabled Claim names its progress; the Trials footer sits below the cards' frames");
 
+        // ---------- gear page: a piece keeps its place while it is upgraded ----------
+        check(Method(Src("Screens.cs"), "void DrawEquip(Rect area)").Contains("OrderBy(g => _gearOrder[g.uid])") && Method(app, "public void Go(ScreenId s)").Contains("_gearOrder = null;"),
+            "gear page: the order is fixed while the page is open, so Up twice upgrades one piece");
         // ---------- rule 6: modals ----------
         var draw = Method(app, "void DrawModalAndToasts()");
         check(draw.Contains("Ui.Begin(true, ModalOpen);") && draw.Contains("UiLayout.ModalWidth(safe.width, _modalMaxW)") && draw.Contains("UiLayout.ToastWidth(safe.width)") && !draw.Contains("Ui.W - 16") && !draw.Contains("Ui.W - 60"),
             "ux rule 6: modal and toast widths come from the safe screen, not the screen behind");
         check(UiLayout.ModalWidth(1067, 560) == 560 && UiLayout.ModalWidth(390, 560) == 358 && UiLayout.ModalWidth(800, 900) == 768 && UiLayout.ToastWidth(1067) == 620,
             "ux rule 6: the same dialog is 560 wide on any screen at least 592 units wide (results 900)");
+        check(UiLayout.TouchSlop(48) == 8 && UiLayout.TouchSlop(0) > 7 && Src("Ui.cs").Contains("UiLayout.TouchSlop(Ui.Tap) * Ui.Scale"), "taps: a finger may slide 8 dp before a tap becomes a scroll (Android's touch slop)");
+        check(UiLayout.ToastKind("Ysolde reached level 5.") == UiLayout.ToastKind("Ysolde reached level 16.") && UiLayout.ToastKind("Ysolde reached level 5.") != UiLayout.ToastKind("Pell reached level 5.")
+                && UiLayout.ToastKind("Sold for 1,250 gold") == UiLayout.ToastKind("Sold for 90 gold") && UiLayout.ToastKind("Text size: Large") == UiLayout.ToastKind("Text size: Small")
+                && UiLayout.ToastKind("Renown level 3: 2 shards") != UiLayout.ToastKind("Renown level 4: 500 gold") && UiLayout.ToastKind(null) == "",
+            "toasts: a repeat of the same message is one kind (it replaces the old one); another hero's or another reward is not");
         check(draw.Contains("if (_modalClosable)") && draw.Contains("Icon.Close") && draw.Contains("!box.Contains(e.mousePosition)") && app.Contains("public void InfoModal(")
               && app.Contains("InfoModal(tip.Title") && screens.Contains("InfoModal(\"How to play\"") && Src("StatusIcons.cs").Contains("app.InfoModal(") && Src("WhatsNew.cs").Contains("InfoModal(title"),
             "ux rule 6: info modals (tips, help, status legend, What's New) have a 48 dp X and close on an outside tap");

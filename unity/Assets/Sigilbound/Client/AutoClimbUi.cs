@@ -46,8 +46,7 @@ namespace Sigilbound.Client
         {
             bool on = !G.S.settings.autoClimb;
             AutoClimb.SetClimb(G.S.settings, on); App.Save();
-            App.Toast(on ? "Auto Climb on: after each win the next fight starts, until a loss" : "Auto Climb off");
-            if (!on) { if (_climbPending) StopClimb(ClimbStop.ByPlayer); return; }
+            if (!on) { App.Toast("Auto Climb off"); if (_climbPending) StopClimb(ClimbStop.ByPlayer); return; }
             // On at a victory screen: climb on from here (the next fight after this one).
             if (_finished && _b != null && _b.Result == BattleResult.Victory && !_climbPending && CanClimb && _climb == null)
             {
@@ -55,7 +54,9 @@ namespace Sigilbound.Client
                 var next = AutoClimb.NextTarget(G, area, IndexOf(_spec), _spec.Dungeon);
                 if (next.Ok) { _climb = new ClimbLog(area, _spec.Dungeon); StartClimbWait(next); }
                 else App.Toast(AutoClimb.StopText(next.Why, WhereOf(_spec)));
+                return;   // the countdown line says it: a message here covered that line and touched Stop climbing
             }
+            App.Toast("Auto Climb on: after each win the next fight starts, until a loss");
         }
 
         // Called by each Finish* once the result is booked. True when the climb took the result over (the summary
