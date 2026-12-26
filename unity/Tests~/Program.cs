@@ -16,6 +16,7 @@ static class Program
         if (args.Length > 0 && args[0] == "lore") { LoreTests.Run(Check); BrainTests.Run(Check); Console.WriteLine(failures == 0 ? "All checks passed." : $"{failures} FAILED"); return failures == 0 ? 0 : 1; }
         if (args.Length > 0 && args[0] == "credits") { CreditsTests.Run(Check); BattleBranchTests.Run(Check); ClipCoverageTests.Run(Check); SaveFixtureTests.Run(Check); Console.WriteLine(failures == 0 ? "All checks passed." : $"{failures} FAILED"); return failures == 0 ? 0 : 1; }
         if (args.Length > 0 && args[0] == "models") { ModelPackTests.Run(Check); HeroTextureLodTests.Run(Check); PolyBandTests.Run(Check); ApkSizeTests.Run(Check); FaceRigTests.Run(Check); CloseUpModelTests.Run(Check); ClipCoverageTests.Run(Check); Console.WriteLine(failures == 0 ? "All checks passed." : $"{failures} FAILED"); return failures == 0 ? 0 : 1; }
+        if (args.Length > 0 && args[0] == "arenalife") { ArenaLifeTests.Run(Check); Console.WriteLine(failures == 0 ? "All checks passed." : $"{failures} FAILED"); return failures == 0 ? 0 : 1; }
         if (args.Length > 0 && args[0] == "propdrop") { PropDropTests.Run(Check); Console.WriteLine(failures == 0 ? "All checks passed." : $"{failures} FAILED"); return failures == 0 ? 0 : 1; }
         if (args.Length > 0 && args[0] == "idles")
         {
@@ -294,6 +295,7 @@ static class Program
         SimGateTests.Run(Check);
         FakeNullTests.Run(Check);
         PropDropTests.Run(Check);
+        ArenaLifeTests.Run(Check);
         LiveOpsTests.Run(Check);
         HuntTests.Run(Check);
         MarketTests.Run(Check);

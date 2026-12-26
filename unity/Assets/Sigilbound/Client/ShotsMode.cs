@@ -3586,6 +3586,7 @@ namespace Sigilbound.Client
                 if (_recDraws.Valid && used.Count < PerfBudgets.BudgetMinClean) { _budgetOver++; ShotLog($"SBOVER {name} clean render samples {used.Count} under {PerfBudgets.BudgetMinClean} (SBBUDGET-FRAMES)"); }
             }
             BudgetLog($"SBBUDGET {name} tier={(Quality.I != null ? Quality.I.TierName : "?")} unity={QualitySettings.names[QualitySettings.GetQualityLevel()]} ui={(Ui.MobileScale ? "phone" : "desktop")} renderers={renderers} tris={tris} skinned={skinned} particles={particles} systems={systems} lights={lights} audio={audio} scenery={scenery} draws={Rc(_bDraws)} batches={Rc(_bBatches)} setpass={Rc(_bSetPass)} frames={(used.Count > 0 ? string.Join(",", used) : "n/a")}");
+            if (ArenaLifeView.Count > 0) BudgetLog($"SBLIFE {name} tier={(Quality.I != null ? Quality.I.TierName : "?")} creatures={ArenaLifeView.Count} plants=0 animated=0 kinds=0 plantDraws=0");
             if (Quality.I != null && Quality.I.Tier == 0) ShotLog($"SBFXCAP {name} dropped={FxBudget.Dropped} kept={FxBudget.Kept} cap={PerfBudgets.LowFxRenderers}/{PerfBudgets.LowFxKeyRenderers} kept/dropped {FxBudget.Counts()}");
             FxBudget.Reset();
         }
