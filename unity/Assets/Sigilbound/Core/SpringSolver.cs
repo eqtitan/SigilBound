@@ -79,6 +79,8 @@ namespace Sigilbound.Core
         readonly bool[] _lay;                // joint laid flat this step (SpringRig.LayFlat)
         public readonly SQuat[] Local;       // output: local rotation per joint (relative to its parent)
         public readonly SpringRig Rig;
+        readonly SVec[] _bar;                // a hanging item's handle direction last frame (SpringRig.HangItem)
+        public SVec[] Arm;                   // per anchor, for SpringRig.HangItem: the anchor's place minus its parent joint's (hand minus elbow); null = none
         bool _started; float _acc;
         SQuat _spinR;                        // the first chain's anchor rotation last step (SpringRig.SpinCarry)
         float _rootY;                        // the first chain root's height last step (the fall carry of SpringRig.GravityLie)
@@ -113,7 +115,7 @@ namespace Sigilbound.Core
             int n = parent.Length;
             _parent = parent; _anchor = anchor; _lpos = lpos; _lrot = lrot; _axis = axis; Rig = rig ?? new SpringRig();
             _len = new float[n]; for (int i = 0; i < n; i++) _len[i] = Math.Max(1e-5f, axis[i].Length);
-            _cur = new SVec[n]; _prev = new SVec[n]; _head = new SVec[n]; _rot = new SQuat[n]; _flat = new bool[n]; _lie = new bool[n]; _arot = new SQuat[n]; Local = new SQuat[n]; Hit = new byte[n];
+            _cur = new SVec[n]; _prev = new SVec[n]; _head = new SVec[n]; _rot = new SQuat[n]; _flat = new bool[n]; _lie = new bool[n]; _arot = new SQuat[n]; _bar = new SVec[n]; Local = new SQuat[n]; Hit = new byte[n];
             for (int i = 0; i < n; i++) Local[i] = lrot[i];
             _out = new SVec[n]; _need = new float[n]; _root = new int[n]; var mid = new SVec(0, 0, 0); int roots = 0;
             for (int i = 0; i < n; i++) { _root[i] = parent[i] < 0 ? i : _root[parent[i]]; if (parent[i] < 0) { mid += lpos[i]; roots++; } }
@@ -492,7 +494,7 @@ namespace Sigilbound.Core
                 var restR = RestOf(pr, i);
                 float L = _len[i]; Hit[i] = 0;
                 if (band > 0) _arot[i] = ((_parent[i] < 0 ? anchorRot[_anchor[i]] : _arot[_parent[i]]) * _lrot[i]).Normalized;
-                var boneDir = restR.Rotate(_axis[i]); var restDir = boneDir;
+                var boneDir = restR.Rotate(_axis[i]); var restDir = Rig.HangItem > 0f ? new SVec(0, -L, 0) : boneDir;   // HangItem: a held item on its handle
                 // Lying on the floor (the floor = holder y 0, as ChainKinds.Ground; L043): a joint whose head is on the floor
                 // and whose rest direction points into it (or whose parent already lies flat) aims along the floor at
                 // joint-radius height, heading as the animation alone would point it (steady across neighbouring chains; the
@@ -636,7 +638,7 @@ namespace Sigilbound.Core
                     _prev[i] = _started ? _cur[i] + (next - _cur[i]) * grip : next;
                     _cur[i] = next;
                 }
-                var q = FloorRoll(i, (SQuat.FromTo(boneDir, next - head) * restR).Normalized, head, next, jr);
+                var q = FloorRoll(i, Orient(i, restR, boneDir, next - head), head, next, jr);
                 _rot[i] = q; _head[i] = head;
                 Local[i] = (pr.Inverse * q).Normalized;
             }
@@ -777,6 +779,29 @@ namespace Sigilbound.Core
             }
         }
 
+        // The joint's rotation with its bone along `dir`: the shortest turn from rest. A hanging item (SpringRig.HangItem) is then also turned about
+        // its own line so its handle (the joint's local X) lies across the forearm (Arm: the anchor seen from its parent joint; set by
+        // SpringBones): the shortest turn alone let Holt's pot spin until the handle ran along his arm and cut through the bracer.
+        // A handle has no front, so of the two headings the one nearer the last frame's is taken. Where the arm hangs straight down it has
+        // no heading of its own and the grip's is kept (faded between).
+        SQuat Orient(int i, SQuat restR, SVec boneDir, SVec dir)
+        {
+            var q = (SQuat.FromTo(boneDir, dir) * restR).Normalized;
+            if (Rig.HangItem <= 0f) return q;
+            var d = dir.Normalized; var x = new SVec(1, 0, 0);
+            var have = q.Rotate(x); have = (have - d * SVec.Dot(have, d)).Normalized;
+            var grip = restR.Rotate(x); grip = grip - d * SVec.Dot(grip, d); float g = grip.Length; if (g > 0.2f) grip = grip * (1f / g); else grip = have;
+            var arm = Arm != null && _anchor[i] >= 0 ? SVec.Cross(Arm[_anchor[i]].Normalized, d) : new SVec(0, 0, 0); float w = arm.Length;
+            var last = _started && _bar[i].Length > 0.5f ? _bar[i] : grip;
+            if (SVec.Dot(grip, last) < 0) grip = grip * -1f;
+            var want = grip;
+            if (w > 0.25f) { arm = arm * (1f / w); if (SVec.Dot(arm, last) < 0) arm = arm * -1f; float f = Math.Min(1f, (w - 0.25f) / 0.25f); want = (grip * (1f - f) + arm * f).Normalized; }
+            want = (want - d * SVec.Dot(want, d)).Normalized; if (want.Length < 0.5f) return q;
+            _bar[i] = want;
+            double h = 0.5 * Math.Atan2(SVec.Dot(SVec.Cross(have, want), d), SVec.Dot(have, want)); float sn = (float)Math.Sin(h);   // about `d` only: the shortest turn of a half circle could pick another axis and tip the pot over
+            return (new SQuat(d.X * sn, d.Y * sn, d.Z * sn, (float)Math.Cos(h)) * q).Normalized;
+        }
+
         // No step due this frame: keep the simulated tails, re-aim the bones from the parents' new pose.
         void Aim(SQuat[] anchorRot, SVec[] anchorPos)
         {
@@ -788,7 +813,7 @@ namespace Sigilbound.Core
                 var head = pp + pr.Rotate(_lpos[i]);
                 var restR = RestOf(pr, i);
                 var q = _lay[i] ? (_parent[i] < 0 ? LayRot(anchorRot[_anchor[i]], restR, i) : LayChild(restR, i, head))
-                                : (SQuat.FromTo(restR.Rotate(_axis[i]), _cur[i] - head) * restR).Normalized;
+                                : Orient(i, restR, restR.Rotate(_axis[i]), _cur[i] - head);
                 if (_lay[i]) _cur[i] = head + q.Rotate(_axis[i]);
                 _rot[i] = q; _head[i] = head; Local[i] = (pr.Inverse * q).Normalized;
             }
