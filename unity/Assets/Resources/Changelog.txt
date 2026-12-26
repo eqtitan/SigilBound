@@ -7,6 +7,10 @@
 
 ## 2026-12-26 | A clear view in the fish market
 fix: The market stalls in Saltreach Harbor no longer stand behind the Pause, Auto and speed buttons.
+## 2026-12-27 | The Hollow, up close
+new: Hollow enemies take shape out of drifting embers at the start of a wave, and crumble away into embers when they fall.
+change: Their eyes glow bigger and brighter, so you can feel them watching you even on a small screen.
+new: On Medium quality and above, corruption smolders in slow glowing veins across a Hollow's body.
 ## 2026-12-26 | A smaller download
 change: The game is about 30 MB smaller to download. Every hero looks exactly the same: their models are just packed tighter.
 ## 2026-12-25 | A new hero: Edda Ashoath
