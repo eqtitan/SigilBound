@@ -956,6 +956,7 @@ namespace Sigilbound.Client
             {
                 NormalMapOn(kv.Value.Mat);
                 if (!kv.Key.StartsWith("titan|") && kv.Value.Mat != null && kv.Value.Mat.HasProperty("_EnvStrength")) kv.Value.Mat.SetFloat("_EnvStrength", low ? 0f : EnvStrength);
+                if (kv.Key.Contains("|hollow") && kv.Value.Mat != null && kv.Value.Mat.HasProperty("_HollowVein")) kv.Value.Mat.SetFloat("_HollowVein", (float)BattleFx.HollowVein(Tier));
             }
         }
         const float EnvStrength = 2.2f; // checked in previews (scratchpad ctd/mat3): steel and gold props read as metal, wood and paint stay matte
@@ -1122,6 +1123,7 @@ namespace Sigilbound.Client
                 // The Hollow look (half desaturated, pulled halfway toward deep violet) is the shader's _Hollow switch: it used
                 // to be a 1M-pixel loop over a readable copy of the albedo, which a GPU-compressed map doesn't have.
                 if (mat.HasProperty("_Hollow")) mat.SetFloat("_Hollow", 1f);
+                if (mat.HasProperty("_HollowVein")) mat.SetFloat("_HollowVein", (float)BattleFx.HollowVein(Tier));
                 // The speckles (art review M2): the hero's glow mask and its normal map, recoloured red on a near-black
                 // body, broke into scattered pink pixels. A Hollow copy has no glow mask and smooth normals (so its red
                 // rim is one soft band); HollowLook adds the outline and eyes instead.

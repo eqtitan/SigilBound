@@ -103,6 +103,8 @@ namespace Sigilbound.Core
             ["faelan"] = new ActionSet { Idle = "Sig_Faelan_Ready", Ready = "Sig_Faelan_Ready", Strike = new[] { "Sig_Faelan_Strike" }, Cast = "Sig_Faelan_Cast", Win = "Sig_Faelan_Win", Flourish = "Sig_Faelan_Flourish",
                 Walk = "Sig_Faelan_Walk", Run = "Sig_Faelan_Run", Hit = new[] { "Sig_Faelan_Hit" }, BigHit = new[] { "Sig_Faelan_BigHit", "Sig_Faelan_HitHead" }, Defeat = "Sig_Faelan_Death", Death = "Sig_Faelan_Death",   // face down (Defeat_Slump) he hung over the ground and the haft went through him
                 Support = "Sig_Faelan_Support", Ult = "Sig_Faelan_Cast", Block = "Sig_Faelan_Block", Stun = "Sig_Faelan_Stun" },
+            // Kettle: the shared hunched idle hid his face under his hat, and the guard and slash put a hook behind his head
+            ["kettle"] = new ActionSet { ModelFix = true, Idle = "Sig_Kettle_Idle", Ready = "Sig_Kettle_Idle", Strike = new[] { "Sig_Kettle_HookSlash" } },
             // Hobb: only so his club and shield stay clear of him, his chin is up under the low helm and his shield hand is closed (arm_clear.py)
             ["hobb"] = new ActionSet { ModelFix = true, Idle = "Sig_Hobb_Ready", Ready = "Sig_Hobb_Ready", Strike = new[] { "Sig_Hobb_Strike" }, Walk = "Sig_Hobb_Walk", Run = "Sig_Hobb_Run", Hit = new[] { "Sig_Hobb_Hit" },
                 BigHit = new[] { "Sig_Hobb_BigHit", "Sig_Hobb_HitHead" }, Defeat = "Sig_Hobb_Defeat", Death = "Sig_Hobb_Death", Block = "Sig_Hobb_Block", Stun = "Sig_Hobb_Stun" },

@@ -19,7 +19,7 @@ namespace Sigilbound.Client
         public const float LabelH = 22;     // section label
         public const float BackW = UiLayout.BackW; // the shared Back button (Ui.BackButton)
         public const float CheckBox = 26;   // the box of a check row
-        public const float ReleaseFooterH = 112;
+        public const float ReleaseFooterH = 112, ReleaseFooterWideH = 66;
         public const float ReviewFooterH = 64;
         public const int ReviewCols = 4;
         public const float ReviewCardH = 104, ReviewCardGap = 8;
@@ -44,7 +44,27 @@ namespace Sigilbound.Client
             set { if (G.S.roster.heroSort == value || System.Array.IndexOf(RosterPrefs.Sorts, value) < 0) return; G.S.roster.heroSort = value; Save(); }
         }
 
-        float RW => Ui.W - Pad * 2; // the panels' inner width
+        // The panels' inner column: the whole page, or one of two side by side on a wide screen (PanelCol). Before 2026-12-26
+        // Release and Rank Up kept a phone-portrait column in the middle of a wide screen, with two thirds of it empty.
+        float _panX, _panW;
+        float PX => _panW > 0 ? _panX : Pad;
+        float RW => _panW > 0 ? _panW : Ui.W - Pad * 2;
+        bool TwoCols => Ui.Landscape && Ui.W >= UiLayout.TwoColMin;
+        // col 0 or 1: the left or right half (inside its dark backing); -1: the page again.
+        void PanelCol(int col)
+        {
+            if (col < 0 || !TwoCols) { _panW = 0; return; }
+            var b = UiLayout.HalfCol(Ui.W, Pad, col); _panX = b.X; _panW = b.W;
+        }
+        // A dark backing for settings and words that stood straight on the painting, h units tall (measured last frame).
+        void PanelBack(float y, float h) { if (h > 20) Ui.Round(new Rect(PX - 10, y - 6, RW + 20, h + 12), new Color(0.05f, 0.04f, 0.08f, 0.82f), Palette.Bronze, 12); }
+        // A line of help on that backing, as tall as its words.
+        float PanelNote(float y, string text)
+        {
+            float h = Mathf.Max(20, TextH(text, 12, RW));
+            Ui.Text(new Rect(PX, y, RW, h), text, 12, Palette.Hex("#d6c7a6"), FontStyle.Normal, TextAnchor.UpperLeft, true);
+            return y + h + 6;
+        }
 
         // ---------- hooks used by Screens.cs / App.cs ----------
         // Heroes list: sort chips, Release… and Rank up all, the Undo bar. Returns the y below them.
@@ -128,7 +148,7 @@ namespace Sigilbound.Client
 
         static void Badge(Rect r, int n)
         {
-            Ui.Round(r, Palette.Bad, null, (int)(r.height / 2));
+            Ui.Dot(r, Palette.Bad);
             Ui.Text(r, n > 99 ? "99" : n.ToString(), 11, Color.white, FontStyle.Bold, TextAnchor.MiddleCenter);
         }
 

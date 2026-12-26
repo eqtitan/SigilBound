@@ -18,3 +18,13 @@ through a runner that imports bpy first):
 4. `face_lock.py face_lock.json FIT DST nettle`, then `physics_rig.py DST.glb heroes_hd/SB_Hero_nettle_HD.glb nettle` (last)
 5. `node bake-maps.mjs nettle --force`, `node face-rig.mjs nettle`
 Keep the committed albedo (i3d_rig re-encodes its own copy; UVs are unchanged).
+
+# Regenerated 2026-12-05 (stage 17 art gate, lesson L240)
+
+The 12-03 mesh above was rebuilt from an already torn model (loose triangles), so his arms and torso stayed shards
+whatever the weights. He is now built from new parts made from his portrait (Gemini images, fal TRELLIS meshes):
+`nettle_body3.glb` (body without accessories: the fox hood pushed back like a cap so his face is open, closed fists), `nettle_pack.glb`,
+`nettle_dagger2.glb` (+ `nettle_dagger2_l.glb`, a copy for the left hand) and `nettle_tail.glb`; prompts and cut-outs
+beside them, concept picks in `nettle_options*.jpg`. Earlier bodies (a black visor over the face and open hands; then the
+hood's snout hiding his eyes) and the first dagger (its thin blade was lost in 3D) failed review and were dropped.
+Rebuild: `bash ../../../blenderforge/build_nettle_1205.sh` (run from unity/Tools~/blenderforge).

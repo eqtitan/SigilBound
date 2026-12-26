@@ -151,6 +151,8 @@ static class ExtrasTests
         tgm.AutoEquipTeam();
         Check(tgm.Team.All(h => Enum.GetValues(typeof(Slot)).Cast<Slot>().All(s => h.GetGear(s) == 0 || tgm.GearOwner(tgm.GearByUid(h.GetGear(s))) == h)), "auto-equip team leaves every piece on exactly one hero");
         var junk = tgm.MakeGear(1); var keep = tgm.MakeGear(2); keep.locked = true;
+        check(tgm.JunkGear().All(x => x.rarity <= 2 && !x.locked && tgm.GearOwner(x) == null), "sell Worn and Fine: only spare, unlocked pieces");
+        check(Game.AskBeforeSelling(new GearSave { rarity = 3 }) && Game.AskBeforeSelling(new GearSave { rarity = 1, level = 1 }) && !Game.AskBeforeSelling(new GearSave { rarity = 2 }), "selling good or upgraded gear asks first");
         tgm.SellJunk();
         Check(!tgm.S.gear.Contains(junk) && tgm.S.gear.Contains(keep), "sell junk skips locked gear");
 

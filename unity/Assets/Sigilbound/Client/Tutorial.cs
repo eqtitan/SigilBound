@@ -44,21 +44,25 @@ namespace Sigilbound.Client
         // Menus: called from App.OnGUI after the screen and nav are drawn (not under a modal).
         public static void Draw(App app, float navTop)
         {
-            if (!Active || app.ModalOpen) return;
+            if (Quiet(app)) return;
             var G = app.G; int heroes = G.S.heroes.Count;
             Rect Nav(int i) => App.NavCell(i, navTop); // the same cells the nav draws
+            var sc = Ui.SafeContent(8);
+            bool home = app.Screen == ScreenId.Home && App.HomeLane.width > 0;
+            float laneTop = app.TopBarBottom + 8;
+            var lane = home ? App.HomeLane : new Rect(sc.x + 4, laneTop, sc.width - 8, navTop - 8 - laneTop);
             switch (Step)
             {
                 case 1:
                     if (app.Screen == ScreenId.Summon) { Step = 2; _heroCount = heroes; break; }
-                    Coach(app, "Summon heroes", "Your first team is ready. Shards call new heroes: tap Summon below.", Nav(3), false); break;
+                    Coach("Summon heroes", "Your first team is ready. Shards call new heroes: tap Summon below.", Nav(3), lane, false); break;
                 case 2:
                     if (_heroCount < 0) _heroCount = heroes;
                     if (heroes > _heroCount || app.Screen != ScreenId.Summon) { Step = 3; break; }
-                    Coach(app, "Call a hero", "Pick a banner and summon with your shards. Rarer shards call rarer heroes.", Rect.zero, true); break;
+                    Coach("Call a hero", "Press a gold Summon button to spend a shard. Rarer shards call rarer heroes.", Rect.zero, lane, false); break;   // no Next: a summon, or leaving the page, moves on
                 case 3:
                     if (app.Screen == ScreenId.Heroes || app.Screen == ScreenId.Hero) { Step = 4; break; }
-                    Coach(app, "Your heroes", "Tap Heroes to see everyone you have.", Nav(2), false); break;
+                    Coach("Your heroes", "Tap Heroes to see everyone you have.", Nav(2), lane, false); break;
                 case 4:
                 {
                     if (app.Screen != ScreenId.Heroes && app.Screen != ScreenId.Hero) { Step = 5; break; }
@@ -69,46 +73,72 @@ namespace Sigilbound.Client
                     {
                         if (_trainLevelAt < 0) _trainLevelAt = th.level;
                         if (th.level > _trainLevelAt) { Step = 5; _trainLevelAt = -1; break; }
-                        Coach(app, "Level up", "Gold buys levels: tap Train. Your starting gold is enough for several levels.", train, true);
+                        Coach("Level up", "Gold buys levels: tap Train. Your starting gold is enough for several levels.", train, lane, true);
                     }
-                    else Coach(app, "Team and levels", "Tap a hero to train it with gold and equip gear. Up to four heroes fight as your team; new summons fill an empty slot.", Rect.zero, true);
+                    else Coach("Team and levels", "Tap a hero to train it with gold and equip gear. Up to four heroes fight as your team; new summons fill an empty slot.", Rect.zero, lane, true);
                     break;
                 }
                 case 5:
                     if (app.Screen == ScreenId.Campaign || app.Screen == ScreenId.Prep || app.Screen == ScreenId.Battle) { Step = 6; break; }
-                    // The same route as the welcome tip: Continue Campaign on Home (or Battle, then Campaign elsewhere).
-                    if (app.Screen == ScreenId.Home && App.HomeCta.width > 0) Coach(app, "To battle", "Press Continue Campaign to start the first stage.", App.HomeCta, false);
-                    else Coach(app, "To battle", "Tap Battle, then the Campaign, and start the first stage.", Nav(1), false);
+                    // The shortest way: Home, Continue, Battle.
+                    if (app.Screen == ScreenId.Home && App.HomeCta.width > 0) Coach("To battle", "Press Continue to start your first battle.", App.HomeCta, new Rect(lane.x, lane.y, App.HomeCta.xMax - lane.x, lane.height), false);
+                    else if (app.Screen == ScreenId.Modes) Coach("To battle", "Tap Campaign to start the first stage.", Rect.zero, lane, false);
+                    else Coach("To battle", "Tap Home, then Continue, to start your first battle.", Nav(0), lane, false);
                     break;
                 case 6: case 7: case 8: case 9:
                     if (app.Screen == ScreenId.Battle) _sawBattle = true;
                     else if (_sawBattle) { Step = 10; break; }
-                    if (app.Screen != ScreenId.Battle && Step == 6) Coach(app, "Start a stage", "Pick the first stage, check your team and press Battle.", Rect.zero, false);
+                    if (Step != 6) break;
+                    if (app.Screen == ScreenId.Prep && App.PrepCta.width > 0) Coach("Your team", "This is your team. Press Battle.", App.PrepCta, lane, false);
+                    else if (app.Screen == ScreenId.Campaign) Coach("Start a stage", "Tap the first place on the map, then Team beside its first stage.", Rect.zero, lane, false);
+                    else if (app.Screen != ScreenId.Battle) Coach("To battle", "Tap Home, then Continue, to start your first battle.", Nav(0), lane, false);
                     break;
                 case 10:
-                    Coach(app, "Rewards", "Wins give gold, shards and hero XP. Claim daily quests and logins on Home, and try the Trials when you're stronger. Have fun!", Nav(0), true, "Done"); break;
+                    Coach("Rewards", "Wins give gold, shards and hero XP. Claim daily quests and logins on Home, and try the Trials when you're stronger. Have fun!", Rect.zero, lane, true, "Done"); break;
                 default: Finish(); break;
             }
         }
 
-        // Battle: called at the end of the battle HUD. Three short pointers, then it lets you play.
+        // Battle: called at the end of the battle HUD. Three short pointers, then it lets you play. They show only while the
+        // fight waits for the player (their hero's turn, not on Auto), above the skill buttons on the right, where the
+        // ground is empty: never over a hero, a foe or an attack.
+        static bool _skillsShown;
         public static void DrawBattle(App app)
         {
-            if (!Active || app.ModalOpen || Step < 6 || Step > 9) return;
+            if (Quiet(app) || Step < 6 || Step > 9) return;
+            if (!_sawBattle) _skillsShown = false;
             _sawBattle = true;
-            var safe = Ui.Safe;
+            if (Step == 9) return; // playing: the tutorial resumes on the results screen
+            var skills = BattleController.HudSkills;
+            if (skills.width <= 0)
+            {
+                if (Step == 7 && _skillsShown && Event.current.type == EventType.Repaint) Step = 8;   // a skill was used: that step is learned
+                return;
+            }
+            var safe = Ui.Safe; bool wide = Ui.Landscape;
+            float right = Mathf.Min(Ui.W - 8, safe.xMax - 8), left = Mathf.Max(8, safe.x + 8), top = safe.y + 66;
+            float w = wide ? Mathf.Min(UiLayout.CoachTargetW, right - left) : right - left;
+            var lane = new Rect(right - w, top, w, BattleController.HudFoot - 8 - top);
             switch (Step)
             {
                 // The rings use the rects the HUD drew this frame (BattleController.Hud*), so they land on the controls.
-                case 6: Coach(app, "Turn order", "The glowing ring under a hero shows whose turn it is. Each bar's thin gold strip fills toward their next turn; faster heroes act more often.", BattleController.HudTurns.width > 0 ? BattleController.HudTurns : new Rect(Ui.W * 0.4f, Ui.H * 0.5f, Ui.W * 0.2f, 60), true); break;
-                case 7: Coach(app, "Skills", "On your hero's turn, pick a skill at the bottom, then tap a target. Strong skills need a few turns to recharge.", BattleController.HudSkills.width > 0 ? BattleController.HudSkills : new Rect(Ui.W * 0.2f, safe.yMax - 110, Ui.W * 0.6f, 100), true); break;
-                case 8: Coach(app, "Auto and speed", "Auto plays your turns for you; the speed button runs the fight at 2x or 3x.", BattleController.HudAutoSpeed.width > 0 ? BattleController.HudAutoSpeed : new Rect(Ui.W - 150, safe.y + 6, 100, 44), true); break;
-                case 9: break; // playing: the tutorial resumes on the results screen
+                case 6: Coach("Turn order", "The glowing ring under a hero shows whose turn it is. Each bar's thin gold strip fills toward their next turn; faster heroes act more often.", BattleController.HudTurns, lane, true, beside: false); break;
+                case 7: _skillsShown = true; Coach("Skills", "Pick a skill, then tap a foe. Strong skills need a few turns to recharge.", skills, lane, true); break;
+                case 8: Coach("Auto and speed", "Auto plays your turns for you; the speed button runs the fight at 2x or 3x.", BattleController.HudAutoSpeed, lane, true, beside: false); break;
             }
         }
 
-        // The coach panel (text, Next/Done and Skip) and, when target isn't empty, a pulsing ring and arrow on it.
-        static void Coach(App app, string title, string text, Rect target, bool next, string nextLabel = "Next")
+        // True when nothing is drawn. The card's shield (Ui.Shield) is lifted first, and set again by Coach if it draws.
+        static bool Quiet(App app)
+        {
+            bool quiet = !Active || app.ModalOpen;
+            if (quiet || Event.current.type == EventType.Repaint) Ui.Shield = null;
+            return quiet;
+        }
+
+        // The coach's card (words, Next/Done and Skip) and, when target isn't empty, a pulsing ring and arrow on it. The card
+        // stands next to the target (beside), or at the foot of the lane (Core/UiLayout.Coach).
+        static void Coach(string title, string text, Rect target, Rect lane, bool next, string nextLabel = "Next", bool beside = true)
         {
             if (target.width > 0)
             {
@@ -125,7 +155,7 @@ namespace Sigilbound.Client
                 // A double chevron on a dark disc, 32 units, bouncing toward the target: a single small chevron inside the panel header
                 // read as an expand caret (reviewer, proof 47526139615).
                 var ar = new Rect(target.center.x - 16, ay, 32, 32);
-                Ui.Round(new Rect(ar.x - 3, ar.y - 3, ar.width + 6, ar.height + 6), new Color(0.05f, 0.04f, 0.08f, 0.85f), new Color(c.r, c.g, c.b, 0.9f), 19);
+                Ui.Dot(new Rect(ar.x - 3, ar.y - 3, ar.width + 6, ar.height + 6), new Color(0.05f, 0.04f, 0.08f, 0.85f), new Color(1f, 0.82f, 0.35f, 0.8f));
                 // GUIUtility.RotateAroundPivot uses the pivot without the UI scale, so the arrow turned about the wrong point and was
                 // never seen (reviewer, proof 47517609236): turn about the pivot where it really is on screen.
                 var pv = (Vector3)keep.MultiplyPoint3x4(ar.center);
@@ -133,20 +163,32 @@ namespace Sigilbound.Client
                 Icons.Draw(new Rect(ar.x + 4, ar.y + 4, ar.width - 8, ar.height - 8), Icon.Climb, Palette.Gold);   // two chevrons, pointing up; turned 180 to point down
                 GUI.matrix = keep;
             }
-            // Auto height from the text (long steps wrapped into the buttons: UI/UX review #26); 48 dp buttons.
-            float w = Mathf.Min(Ui.W - 24, 520), tap = Mathf.Max(44, Ui.Tap);
-            float textH = Mathf.Max(40, Ui.Label(13, null, FontStyle.Normal, TextAnchor.UpperLeft, true).CalcHeight(new GUIContent(text), w - 28));
-            float h = 30 + textH + 10 + tap + 10;
-            bool low = target.width <= 0 || target.center.y < Ui.H * 0.5f;
-            var r = new Rect((Ui.W - w) / 2, low ? Ui.Safe.yMax - 64 - h - 70 : Ui.Safe.y + 60, w, h);
-            Ui.Card(r, true);
-            Ui.Text(new Rect(r.x + 14, r.y + 8, r.width - 28, 22), title, 15, Palette.Gold, FontStyle.Bold, TextAnchor.MiddleLeft, false, true);
-            Ui.Text(new Rect(r.x + 14, r.y + 30, r.width - 28, textH + 4), text, 13, Palette.Text, FontStyle.Normal, TextAnchor.UpperLeft, true);
-            var was = GUI.enabled; GUI.enabled = true;
-            // 48 dp buttons; "Skip" a Secondary, Next/Done the Primary on the right (rule 3).
-            if (Ui.Button(new Rect(r.x + 14, r.yMax - tap - 8, 132, tap), "Skip tutorial", Ui.Kind.Secondary, 12)) Finish();
-            if (next && Ui.Button(new Rect(r.xMax - 124, r.yMax - tap - 8, 110, tap), nextLabel, Ui.Kind.Primary, 14)) { if (Step >= 10) Finish(); else Step = Step + 1; }
-            GUI.enabled = was;
+            // As tall as its words (long steps wrapped into the buttons: UI/UX review #26); 48 dp buttons.
+            bool aim = beside && target.width > 0, last = Step >= 10;
+            text = Loc.Show(text);
+            float tap = Mathf.Max(44, Ui.Tap), oneLine = Ui.Label(14).CalcSize(new GUIContent(text)).x + 2;
+            float w = UiLayout.CoachW(lane.width, aim, oneLine, next), tw = UiLayout.CoachTextW(w, next);
+            float textH = Mathf.Ceil(Ui.Label(14, null, FontStyle.Normal, TextAnchor.UpperLeft, true).CalcHeight(new GUIContent(text), tw));
+            float h = UiLayout.CoachH(w, textH, tap, next);
+            var r = Ui.ToRect(UiLayout.Coach(Ui.ToBox(lane), aim ? Ui.ToBox(target) : default, w, h));
+            if (Event.current.type == EventType.Repaint) Ui.Shield = Ui.ToPixels(r);
+            bool wasTop = Ui.OnTop, was = GUI.enabled;
+            Ui.OnTop = true; GUI.enabled = true;
+            try
+            {
+                Ui.Solid(r);
+                Ui.Row(r, new Color(0.06f, 0.05f, 0.09f, 0.97f), Palette.Gold);
+                Ui.Text(new Rect(r.x + 16, r.y + 11, r.width - 32 - 100, 24), title, 16, Palette.Gold, FontStyle.Bold, TextAnchor.MiddleLeft, false, true);
+                Ui.Text(new Rect(r.x + 16, r.y + 36, tw, textH + 2), text, 14, Palette.Text, FontStyle.Normal, TextAnchor.UpperLeft, true);
+                if (!last)
+                {
+                    var skip = new Rect(r.xMax - 16 - 96, r.y + 1, 96, 44);
+                    Ui.Text(new Rect(skip.x, r.y + 11, skip.width, 24), "Skip tutorial", 12, Palette.Hex("#c9bda6"), FontStyle.Bold, TextAnchor.MiddleRight);
+                    if (Ui.Button(skip, "", Ui.Kind.Ghost)) Finish();
+                }
+                if (next && Ui.Button(new Rect(r.xMax - 14 - UiLayout.CoachNextW, r.yMax - tap - 11, UiLayout.CoachNextW, tap), nextLabel, Ui.Kind.Primary, 14)) { if (last) Finish(); else Step = Step + 1; }
+            }
+            finally { GUI.enabled = was; Ui.OnTop = wasTop; }
         }
     }
 }

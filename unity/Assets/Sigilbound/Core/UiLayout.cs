@@ -53,6 +53,27 @@ namespace Sigilbound.Core
         // the footer and its 8 gap, the note line, 6 to spare.
         public const float ResultsRowH = 56;
         public static float ResultsPortraitH(int heroes, float footH, bool note) => 72 + 10 + 16 + 48 + 10 + Math.Max(1, heroes) * (ResultsRowH + 6) - 6 + footH + 8 + (note ? 22 : 0) + 6;
+        // How far (units) a finger may slide up or down before a tap becomes a scroll: 8 dp, Android's own touch slop (a tap
+        // target is 48 dp). It was 5 units, so a slightly sliding tap did nothing (playthrough 2026-12-26).
+        public static float TouchSlop(float tap) => Math.Max(44, tap) / 6;
+        // Which message a toast is, without its numbers or the value after a colon: "Ysolde reached level 5." and "... level 6."
+        // are one kind, "Text size: Large" and "Text size: Small" too.
+        public static string ToastKind(string text)
+        {
+            text ??= "";
+            int colon = text.IndexOf(": ", StringComparison.Ordinal);
+            bool numbered = false; for (int i = 0; i < colon; i++) numbered |= char.IsDigit(text[i]);
+            if (numbered) return text;   // "Renown level 3: 2 shards" and "Renown level 4: ..." each name their own reward
+            if (colon > 0) text = text.Substring(0, colon);
+            var sb = new System.Text.StringBuilder(text.Length);
+            for (int i = 0; i < text.Length; i++)
+            {
+                char c = text[i];
+                bool separator = (c == ',' || c == '.') && i > 0 && i + 1 < text.Length && char.IsDigit(text[i - 1]) && char.IsDigit(text[i + 1]);
+                if (!char.IsDigit(c) && !separator) sb.Append(c);
+            }
+            return sb.ToString();
+        }
         public static float ToastWidth(float safeW) => Math.Max(0, Math.Min(safeW - 60, ToastMaxW));
 
         // ---------- on-screen keyboard ----------
@@ -271,6 +292,47 @@ namespace Sigilbound.Core
             g.Main = new Box(i.X + 4, by + 2, tw, 18);
             g.Subs = new Box(i.X + 4, g.Main.YMax + 2, tw, Math.Max(0, i.YMax - (g.Main.YMax + 2)));
             return g;
+        }
+
+        // ---------- two columns on a wide page (Release, Rank Up) ----------
+        public const float TwoColMin = 700, ColGap = 32;   // the gap holds both columns' backings (10 a side) and 12 between them
+        public static Box HalfCol(float pageW, float pad, int col)
+        {
+            float w = (pageW - 2 * (pad + 10) - ColGap) / 2;
+            return new Box(pad + 10 + col * (w + ColGap), 0, w, 0);
+        }
+        // Gear rows side by side: as many columns as keep a row GearColMin wide (one in a phone's portrait column).
+        public const float GearColMin = 330, GearColGap = 10;
+        public static int GearCols(float w) => Math.Max(1, (int)((w + GearColGap) / (GearColMin + GearColGap)));
+
+        // ---------- the tutorial's card (Client/Tutorial.cs) ----------
+        // It used to be one box in a fixed spot, 60 units under the top of the screen or just above the nav, whatever was
+        // there: on a wide phone it lay over the summon buttons, the Battle button and the heroes' faces while telling the
+        // player to use them (played 2026-12-26). Now it is as tall as its words, stands in a lane the screen gives it, and
+        // when it points at something it stands next to that, with room for the arrow, and never on it.
+        public const float CoachArrow = 56, CoachTargetW = 440, CoachStripW = 660, CoachNextW = 104, CoachSideMin = 400, CoachMinW = 300;
+        // No wider than its words on one line (lineW), so a short step covers little.
+        public static float CoachW(float laneW, bool target, float lineW, bool next) =>
+            Math.Min(laneW, Math.Min(target ? CoachTargetW : CoachStripW, Math.Max(CoachMinW, lineW + 32 + (next ? CoachNextW + 12 : 0))));
+        // Next stands beside the words where there is room, under them in a narrow lane.
+        public static bool CoachSide(float w) => w >= CoachSideMin;
+        public static float CoachTextW(float w, bool next) => w - 32 - (next && CoachSide(w) ? CoachNextW + 12 : 0);
+        public static float CoachH(float w, float textH, float tap, bool next)
+        {
+            float words = 12 + 24 + textH + 14;
+            if (!next) return Math.Max(80, words);
+            return CoachSide(w) ? Math.Max(words, 42 + tap + 12) : words + tap + 4;   // Skip sits over Next: both keep a full tap
+        }
+        public static Box Coach(Box lane, Box target, float w, float h)
+        {
+            bool aim = target.W > 0;
+            float Clamp(float v, float lo, float hi) => Math.Max(lo, Math.Min(v, Math.Max(lo, hi)));
+            float x = Clamp((aim ? target.CenterX : lane.CenterX) - w / 2, lane.X, lane.XMax - w);
+            if (!aim) return new Box(x, Math.Max(lane.Y, lane.YMax - h), w, h);
+            float above = target.Y - CoachArrow - h, below = target.YMax + CoachArrow;
+            bool fitsAbove = above >= lane.Y, fitsBelow = below + h <= lane.YMax;
+            float y = target.CenterY >= lane.CenterY ? (fitsAbove || !fitsBelow ? above : below) : (fitsBelow || !fitsAbove ? below : above);
+            return new Box(x, Clamp(y, lane.Y, lane.YMax - h), w, h);
         }
 
         // ---------- Home (landscape) ----------

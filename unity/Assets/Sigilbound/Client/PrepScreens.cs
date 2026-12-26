@@ -58,6 +58,7 @@ namespace Sigilbound.Client
             return $"Enemy Lv {Game.StageLevel(_prepStage) + (_prepHard ? Game.HardLvl : 0)} · {waves.Count} waves{(Game.IsBossStage(_prepStage) ? " · Boss" : "")}{(_prepHard ? " · Hard" : "")}";
         }
         // One word for the fight button everywhere: Battle (UI/UX review #16: "Fight floor N", "Challenge the Titan").
+        public static Rect PrepCta;   // where "Battle" is (the tutorial points at it)
         string PrepGoLabel() => _prepTitan && _prepPractice ? "Battle (practice)" : _prepHard ? "Battle (Hard)" : "Battle";
         bool PrepCanGo() => G.Team.Count > 0 && (!_prepTitan || _prepPractice || G.S.daily.titanTries > 0) && (!_prepDungeon || G.CanEnterFloor(_prepDKey, _prepFloor)) && (!_prepArena || G.S.daily.arenaTries > 0);
         void PrepGo()
@@ -226,7 +227,7 @@ namespace Sigilbound.Client
             // ---- team: the sub line, four slots, Battle, presets ----
             var T = UiLayout.Team(P.Team, tap);
             var Lr = Ui.ToRect(P.Team);
-            Ui.Text(Ui.ToRect(T.Sub), $"{PrepSub(waves)} · {Ui.ColorTag($"Power {Ui.Fmt(G.TeamPower)}", Palette.Gold)}", 12, Palette.Hex("#c9bda6"));
+            Ui.TextOnArt(new Rect(Lr.x + 8, T.Sub.Y, Lr.width - 8, T.Sub.H), $"{PrepSub(waves)} · {Ui.ColorTag($"Power {Ui.Fmt(G.TeamPower)}", Palette.Gold)}", 12, Palette.Hex("#e0d6c4"), FontStyle.Normal, TextAnchor.MiddleLeft);   // on a dark strip: it was drawn straight over the ground
             for (int i = 0; i < 4; i++)
             {
                 var slot = Ui.ToRect(T.Slots[i]);
@@ -249,7 +250,8 @@ namespace Sigilbound.Client
                     Icons.Draw(new Rect(slot.center.x - 10, slot.center.y - 10, 20, 20), Icon.Plus, Palette.Bronze);
                 }
             }
-            if (Ui.Button(Ui.ToRect(T.Go), PrepGoLabel(), Ui.Kind.Primary, 17, PrepCanGo())) PrepGo();
+            PrepCta = Ui.ToRect(T.Go);
+            if (Ui.Button(PrepCta, PrepGoLabel(), Ui.Kind.Primary, 17, PrepCanGo())) PrepGo();
             // Presets: one 48 dp chip each ("Team 2 · Mira, Odo"); Load and Save in a small dialog, so neither
             // shrinks to 30 units on a tablet.
             for (int i = 0; i < Game.TeamPresets; i++)

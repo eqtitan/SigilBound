@@ -1307,6 +1307,7 @@ jobs:
             "$BIN" -screen-fullscreen 0 -screen-width 2000 -screen-height 923 -force-glcore \
             -logFile "$LOUT/player.log" -sbShots="$LOUT" -sbShotsLayout -sbMobileScale || echo "player exited with $?"
           echo "Battle layout tour took $(( $(date +%s) - START )) s; $(ls "$LOUT"/*.png 2>/dev/null | wc -l) screenshots."
+          grep -E '^SBBUDGET ' "$LOUT/shots.log" 2>/dev/null || true
           if bash tools/unity-smoke-check.sh "$LOUT" layout; then echo "battle=passed" >> "$GITHUB_OUTPUT"
           else echo "battle=broken" >> "$GITHUB_OUTPUT"; echo "::error::Battle layout tour failed (details above; shots in the sigilbound-unity-layout artifact). Nothing is published to unity-latest."; exit 1; fi
       - name: Phone tour (a phone-shaped screen at the phone UI scale, landscape; L083)

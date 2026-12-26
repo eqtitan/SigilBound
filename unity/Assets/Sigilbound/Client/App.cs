@@ -34,7 +34,7 @@ namespace Sigilbound.Client
 
         // screen state
         bool _scrollToOpen;   // the portrait campaign list scrolls its open chapter into view once (screenshot tours)
-        int _heroUid; GameData.Slot _slot; int _chapterOpen = -1; int _prepStage = -1; bool _prepTitan, _prepPractice; ScreenId _prepBack;
+        int _heroUid; GameData.Slot _slot; Dictionary<int, int> _gearOrder; int _chapterOpen = -1; int _prepStage = -1; bool _prepTitan, _prepPractice; ScreenId _prepBack;
         Vector2 _scroll; // the hero-list sort (_sort) is saved: RosterUi.cs
         readonly List<CharacterView> _lineup = new List<CharacterView>();
         List<string> _shotLineup; bool _shotNoUi; // screenshot mode: a chosen lineup, menus hidden (ShotsMode gallery)
@@ -47,7 +47,7 @@ namespace Sigilbound.Client
         // from the screen behind (UI/UX consistency review #7: the same dialog was 560 over Home, 358 over Heroes).
         public const float ModalW = UiLayout.ModalW, WideModalW = UiLayout.WideModalW;
         float _modalClosedAt = -10f;
-        readonly List<(string text, float until)> _toasts = new List<(string, float)>();
+        readonly List<(string text, float until, float born)> _toasts = new List<(string, float, float)>();
 
         void Awake()
         {
@@ -196,7 +196,16 @@ namespace Sigilbound.Client
         void OnApplicationQuit() { Save(); TelemetryHooks.Quit(); }
 
         const float ToastLife = 2.4f;
-        public void Toast(string text) => _toasts.Add((text, Time.unscaledTime + ToastLife));
+        // A message of the same kind takes the old one's place (UiLayout.ToastKind) and does not slide in again: training a hero
+        // five times piled five bars up over the buttons (playthrough 2026-12-26).
+        public void Toast(string text)
+        {
+            float now = Time.unscaledTime, born = now;
+            string kind = UiLayout.ToastKind(text);
+            int old = _toasts.FindIndex(t => t.until > now && UiLayout.ToastKind(t.text) == kind);
+            if (old >= 0) { born = _toasts[old].born; _toasts.RemoveAt(old); }
+            _toasts.Add((text, now + ToastLife, born));
+        }
 
         // A reward (owner, build 715 review): a small banner just under the currency bar for RewardSecs, never over the
         // buttons (the bottom toast sat on How to play and Continue), coins flying from the tapped button to the gold chip,
@@ -205,6 +214,7 @@ namespace Sigilbound.Client
         public const float RewardSecs = 3f, CoinFly = 0.65f, CountUp = 0.7f;
         readonly List<(string text, float until)> _rewards = new List<(string, float)>();
         readonly List<(Vector2 from, float t0)> _coins = new List<(Vector2, float)>();
+        public float TopBarBottom => _topBarBottom;   // the tutorial keeps its card under the bar
         float _topBarBottom = 52, _goldFrom = -1, _goldAt;
         Rect _goldChip;
         public void RewardToast(string text, Reward rw, Rect from)
@@ -288,6 +298,7 @@ namespace Sigilbound.Client
             if (s != Screen) { PerfLog.ScreenChanged(); HeroModels.TrimSoon(); var feat = TelemetryHooks.FeatureOf(s); if (feat != null) TelemetryHooks.Feature(feat); } // let go of hero models the new screen doesn't show
             Screen = s; _scroll = Vector2.zero; CloseModal();
             _rp = RosterPanel.None; // a roster panel closes when you go anywhere (RosterUi.cs)
+            _gearOrder = null;      // the gear page sorts afresh each time it opens
         }
 
         void Update()
@@ -685,7 +696,7 @@ namespace Sigilbound.Client
                 Ui.Panel(cr, Palette.Well, Palette.Bronze, 13);
                 // The same picture as everywhere else for this item (Icons.Currency: painted, vector fallback).
                 Icons.Currency(new Rect(x + fit.PadL, r.y + 22 - fit.Icon / 2, fit.Icon, fit.Icon), cur);
-                float tx = x + fit.PadL + fit.Icon + (fit.Level == 0 ? 1 : 2);
+                float tx = x + fit.PadL + fit.Icon + (fit.Level == 0 ? TopBarFit.RoomyGap : 2);
                 Ui.Text(new Rect(tx, r.y + 8, cr.xMax - fit.PadR - tx + (fit.Level == 0 ? 0 : 2), 28), text, TopBarFit.TextPx, c, FontStyle.Bold, TextAnchor.MiddleCenter);
                 if (Ui.Button(new Rect(cr.x, r.y, cr.width + fit.Gap, Mathf.Max(r.height, Ui.Tap)), "", Ui.Kind.Ghost)) Toast(HomeNext.CurrencyInfo(key));
                 if (cur == Icons.Cur.WornShard || cur == Icons.Cur.MysticShard || cur == Icons.Cur.RadiantShard) ShardsSpent(cr, cur, amount, key);
@@ -829,8 +840,8 @@ namespace Sigilbound.Client
             float y = Ui.Safe.yMax - 120;
             for (int i = _toasts.Count - 1; i >= 0; i--)
             {
-                float tw = UiLayout.ToastWidth(safe.width);
-                float left = _toasts[i].until - Time.unscaledTime, come = Motion.On ? UiMotion.EaseOut((ToastLife - left) / UiMotion.ToastSecs) : 1;   // up into place, and away at its end
+                float tw = Mathf.Min(UiLayout.ToastWidth(safe.width), (float)Ui.MeasureText(_toasts[i].text, 13) + 48);   // as wide as its words: a full-width bar hid the buttons beside them
+                float left = _toasts[i].until - Time.unscaledTime, come = Motion.On ? UiMotion.EaseOut((Time.unscaledTime - _toasts[i].born) / UiMotion.ToastSecs) : 1;   // up into place, and away at its end
                 var r = new Rect(safe.center.x - tw / 2, y + (Motion.Moves ? 14 * (1 - come) : 0), tw, 36);
                 GUI.color = new Color(1, 1, 1, Motion.On ? come * UiMotion.Clamp01(left / UiMotion.ToastSecs) : 1);
                 Ui.Panel(r, new Color(0, 0, 0, 0.85f), Palette.Line, 10);
