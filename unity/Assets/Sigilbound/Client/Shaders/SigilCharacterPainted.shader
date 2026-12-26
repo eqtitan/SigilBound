@@ -583,7 +583,7 @@ Shader "Sigilbound/CharacterPainted"
                 if (_SigilEdge > 0.0)
                 {
                     float nvKey = saturate(dot(n, v));
-                    col += light.color * (_SigilEdge * 0.6 * HollowAtNight(kHollowNightEdge) * smoothstep(0.45 + rf, 0.95, 1.0 - nvKey) * saturate(dot(n, light.direction) + 0.35) * calm);
+                    col += light.color * (_SigilEdge * 0.6 * smoothstep(0.45 + rf, 0.95, 1.0 - nvKey) * saturate(dot(n, light.direction) + 0.35) * calm) * HollowAtNight(kHollowNightEdge);
                 }
 
                 col += GlowOf(mask.b, i.uv, i.positionWS);   // the Titan: its seam ramp (TitanSeam)
@@ -733,7 +733,7 @@ Shader "Sigilbound/CharacterPainted"
                 // key-side edge light: the sun's colour on the lit edge of the silhouette, added so it shows on black cloth.
                 // It starts later on a hero with a narrower rim (HeroModels.RimOf, L391: Ilsabet's black plate); at the default
                 // _RimFrom 0.5 the start is exactly 0.45, as before, for every other hero (Tests~/RimFromEdgeTests).
-                col += light.color * (_SigilEdge * 0.6 * HollowAtNight(kHollowNightEdge) * smoothstep(0.45 + max(0.0, _RimFrom - 0.5), 0.95, 1.0 - nv) * saturate(dot(n, light.direction) + 0.35));
+                col += light.color * (_SigilEdge * 0.6 * smoothstep(0.45 + max(0.0, _RimFrom - 0.5), 0.95, 1.0 - nv) * saturate(dot(n, light.direction) + 0.35)) * HollowAtNight(kHollowNightEdge);
 
                 col += GlowOf(mask.b, i.uv, i.positionWS);
                 col += _RidgeColor.rgb * mask.r;   // the Titan's crystal ridges (black on every other hero: their mask R is 0)
