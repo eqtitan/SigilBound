@@ -66,6 +66,19 @@ namespace Sigilbound.Core
                 // her flail held in its guard through the shared walk, run, hits, defeat and death (make_hero_clips ils_layer; the shared arm swing put the ball between her knees)
                 Walk = "Sig_Ilsabet_Walk", Run = "Sig_Ilsabet_Run", Hit = new[] { "Sig_Ilsabet_Hit" }, BigHit = new[] { "Sig_Ilsabet_BigHit", "Sig_Ilsabet_HitHead" }, Defeat = "Sig_Ilsabet_Defeat", Death = "Sig_Ilsabet_Death",
                 Support = "Sig_Ilsabet_Support", Ult = "Sig_Ilsabet_Shoot" },
+            // Legendary. The four below play the moves first built for PR #168, re-made on their present models (make_hero_clips.py).
+            // Zephyrine, two blades: a lunging cut and a crossing pair, a spinning gale, ThousandWinds as her ultimate; her own run
+            // trails both blades behind her (the shared jog pumps a blade past her face).
+            ["zephyrine"] = new ActionSet { Idle = "Sig_Zephyrine_Idle", Ready = "Sig_Zephyrine_Idle", Strike = new[] { "Sig_Zephyrine_WindEdge", "Sig_Zephyrine_TwinCut" }, Cast = "Sig_Zephyrine_GaleDance", Win = "Sig_Zephyrine_Win", Flourish = "Sig_Zephyrine_Flourish",
+                Run = "Sig_Zephyrine_Run" },
+            // Seraphine, the bell: every move rings it; her feet stay inside the gown.
+            ["seraphine"] = new ActionSet { Idle = "Sig_Seraphine_Idle", Ready = "Sig_Seraphine_Idle", Cast = "Sig_Seraphine_BellToll", Support = "Sig_Seraphine_SeventhBell", Win = "Sig_Seraphine_Win", Flourish = "Sig_Seraphine_Flourish" },
+            // Stormbearer, spear and round shield: a shield bash, then the spear; his guard keeps the spear clear of his neck.
+            ["stormbearer"] = new ActionSet { Idle = "Sig_Stormbearer_Idle", Ready = "Sig_Stormbearer_Idle", Strike = new[] { "Sig_Stormbearer_GaleBash", "Sig_Stormbearer_StormThrust" }, Block = "Sig_Stormbearer_Block", Support = "Sig_Stormbearer_Aegis", Win = "Sig_Stormbearer_Win", Flourish = "Sig_Stormbearer_Flourish" },
+            // Kaelith, a long staff rigid in her hand: she glides, flinches and yields with it upright (the shared clips lay it level or
+            // bury it), always inside her gown.
+            ["kaelith"] = new ActionSet { Idle = "Sig_Kaelith_Idle", Ready = "Sig_Kaelith_Idle", Strike = new[] { "Sig_Kaelith_DuskReach" }, Cast = "Sig_Kaelith_ShadowOrb", Support = "Sig_Kaelith_Regalia", Win = "Sig_Kaelith_Win", Flourish = "Sig_Kaelith_Flourish",
+                Run = "Sig_Kaelith_Glide", Walk = "Sig_Kaelith_Glide", Hit = new[] { "Sig_Kaelith_Hit" }, BigHit = new[] { "Sig_Kaelith_BigHit" }, Defeat = "Sig_Kaelith_Defeat" },
             // Legendary. Clemence Brightlens (built by hand from her card, 2026-12-23): the shared sword and shield moves with her arms turned so the
             // blade and the ring of her lens shield stay clear of her head, chest and legs, hands closed (blenderforge/hand/arm_clear.py)
             ["clemence"] = new ActionSet { Idle = "Sig_Clemence_Ready", Ready = "Sig_Clemence_Ready", Strike = new[] { "Sig_Clemence_Strike" }, Cast = "Sig_Clemence_Cast", Win = "Sig_Clemence_Win", Flourish = "Sig_Clemence_Flourish",
