@@ -1542,7 +1542,7 @@ jobs:
     needs: [android, linux-preview, display-matrix, layout-tours, motion-tour]
     if: ${{ !cancelled() && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && inputs.task != 'proof' && needs.android.result == 'success' && needs.linux-preview.outputs.smoke == 'passed' && needs.display-matrix.outputs.layout == 'passed' && needs.layout-tours.outputs.battle == 'passed' && needs.motion-tour.outputs.motion == 'passed' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 45   # GitHub uploads can crawl (run 52017086788: 15 minutes for the copy of the previous APK alone)
     concurrency:
       group: sigilbound-unity-latest-publish
       cancel-in-progress: false
@@ -1573,6 +1573,7 @@ jobs:
         id: previous
         if: github.ref == 'refs/heads/main'
         continue-on-error: true
+        timeout-minutes: 8   # so a slow copy can't use up the job's time and hold the new APK back
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
