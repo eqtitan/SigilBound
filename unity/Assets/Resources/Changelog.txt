@@ -5,13 +5,13 @@
 # A merged branch's entry goes ON TOP with the merge date, never at the date it was written: the game only shows
 # entries above the last one a player saw (ChangelogTests checks this against Tests~/fixtures/changelog-released.txt).
 
-## 2026-12-26 | A clear view in the fish market
+## 2026-12-27 | A clear view in the fish market
 fix: The market stalls in Saltreach Harbor no longer stand behind the Pause, Auto and speed buttons.
 ## 2026-12-27 | The Hollow, up close
 new: Hollow enemies take shape out of drifting embers at the start of a wave, and crumble away into embers when they fall.
 change: Their eyes glow bigger and brighter, so you can feel them watching you even on a small screen.
 new: On Medium quality and above, corruption smolders in slow glowing veins across a Hollow's body.
-## 2026-12-26 | A smoother start and wider menus
+## 2026-12-27 | A smoother start and wider menus
 new: Choosing your first hero now shows all three as big portraits.
 change: The tutorial is a small box beside the button it talks about, so it no longer covers buttons or heroes, and its own buttons never press what is behind them.
 change: The gear page, Release Heroes, Rank Up and the Ember Orchard use the whole width of a wide screen.
