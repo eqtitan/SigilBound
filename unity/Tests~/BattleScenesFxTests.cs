@@ -747,6 +747,12 @@ static class BattleScenesFxTests
             "Shield dome and crit flash: a low fresnel rim, no dot over the hero, no dark rock chunks in the flash");
         check(BattleFx.BoltForks >= 3 && fx.Contains("BattleFx.FlashNear") && arena.Contains("RockMat()") && BattleFx.RockLift > 1 && BattleFx.RockGlow > 0,
             "E4 storm bolt: 3 forks, the flash drawn on the camera's side of the team; falling rocks lit (no black blobs)");
+        // Hollow bodies at night (15-6): the night glow and the rims are turned down on them in both shader paths, never by day.
+        var paintedNight = File.ReadAllText(Path.Combine(root, "unity", "Assets", "Sigilbound", "Client", "Shaders", "SigilCharacterPainted.shader"));
+        check(Regex.Matches(paintedNight, @"HollowAtNight\(kHollowNight\)").Count == 2 && Regex.Matches(paintedNight, @"HollowAtNight\(kHollowNightEdge\)").Count == 5
+              && paintedNight.Contains("step(0.001, _SigilNightRim)")
+              && paintedNight.Contains(FormattableString.Invariant($"kHollowNight = {BattleFx.HollowNight}, kHollowNightEdge = {BattleFx.HollowNightEdge};")),
+            "Hollow bodies stay dark at night: the night glow, rim and key edge are turned down in both shader paths, daytime untouched");
         check(!fx.Contains("GroundFx(_dot, pos,") && Regex.Matches(fx, @"GroundFx\(_pool,").Count >= 4 && fx.Contains("FxTextures.Pool("),   // L412: the shockwave's pool went
             "E2 ground circles: heal, death, area and impact circles use the pool (a buff its thin ring), no solid dot plate under a unit");
         check(!Regex.IsMatch(fx, @"Smoke\([^;\n]*\bINK\b") && !fx.Contains("GroundFxA(_glow, g, radius") && Regex.Matches(fx, @"\bMurk\(").Count >= 7 && fx.Contains("sortingFudge"),
