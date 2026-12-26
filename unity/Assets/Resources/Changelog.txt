@@ -9,6 +9,9 @@
 new: Wenna is rebuilt from her card: a big mossy shell, a golden belly, crossed leather straps and scaled arms and legs.
 new: She carries a long driftwood club crowned with red coral, and thrusts with it instead of swinging it through her shell.
 fix: Her shell stays one hard piece when she moves, and her arms and legs stay whole.
+## 2026-12-26 | Kettle, remade
+new: Kettle is rebuilt from his card: a gaunt scowling gravedigger in a crooked top hat and a long ragged coat, with a grave hook in each fist.
+new: He has his own stance with both hooks ready, and a sweeping hook strike.
 ## 2026-12-26 | A smaller download
 change: The game is about 30 MB smaller to download. Every hero looks exactly the same: their models are just packed tighter.
 ## 2026-12-25 | A new hero: Edda Ashoath
