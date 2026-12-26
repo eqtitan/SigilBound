@@ -9,7 +9,7 @@
 new: Zephyrine, Seraphine, Stormbearer and Kaelith have moves of their own: how they stand, attack, cast, celebrate, and their ultimates.
 new: Zephyrine cuts with both blades and ends Thousand Winds with a spinning leap. Stormbearer bashes with his shield, then follows with the spear.
 new: Seraphine rings her bell in every spell, and Kaelith glides into battle with her staff held high.
-fix: Seraphine's gown stays on the ground and in one piece when she waits, runs, is hit or falls.
+fix: Seraphine's gown stays in one piece when she waits, runs or is hit, and no longer splits open when she falls.
 ## 2026-12-26 | A smaller download
 change: The game is about 30 MB smaller to download. Every hero looks exactly the same: their models are just packed tighter.
 ## 2026-12-25 | A new hero: Edda Ashoath
