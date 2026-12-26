@@ -107,7 +107,7 @@ namespace Sigilbound.Client
                         p += new Vector3(Mathf.Cos(a) * s.Range * 1.35f, 0.3f * Mathf.Sin(t * 0.8f + ph) + (bat ? 0.18f * Mathf.Sin(t * 3.1f + ph) : 0), Mathf.Sin(a) * s.Range * 0.8f);
                         look = new Vector3(-Mathf.Sin(a) * 1.35f, 0, Mathf.Cos(a) * 0.8f) * dir; bank = 16f * dir;
                         // a few beats, then a long glide on spread wings
-                        float beat = bat ? 1f : Mathf.SmoothStep(0.06f, 1f, Mathf.InverseLerp(0.35f, 0.7f, Mathf.Sin(t * 0.7f + ph))), w = bat ? 15f : 8.5f;
+                        float beat = bat ? 1f : Mathf.Lerp(0.06f, 1f, Mathf.SmoothStep(0, 1, Mathf.InverseLerp(0.35f, 0.7f, Mathf.Sin(t * 0.7f + ph)))), w = bat ? 15f : 8.5f;
                         inner = 6f + 30f * beat * Mathf.Sin(t * w + ph); outer = -8f + 24f * beat * Mathf.Sin(t * w + ph - 0.9f); legs = 0;
                         break;
                     }

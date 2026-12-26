@@ -35,7 +35,8 @@ Shader "Sigilbound/ArenaLife"
                 o.fog = ComputeFogFactor(o.positionCS.z);
                 Light sun = GetMainLight();
                 // half-wrapped sun and the sky: small shapes keep their form without a shadow side going black
-                float3 lit = sun.color * (saturate(dot(n, sun.direction)) * 0.7 + 0.15) + max(SampleSH(n), 0.04);
+                float3 lit = sun.color * (saturate(dot(n, sun.direction)) * 0.75 + 0.05) + max(SampleSH(n), 0.04);
+                lit *= 0.62;   // as bright as the painted props, whose colours are bent down the same way
                 float3 body = v.color.rgb * (v.color.a > 0.75 ? lit : 1.6);
                 o.color = v.color.a < 0.4 ? half4(0, 0, 0, v.color.a) : half4(body, 1);
                 return o;

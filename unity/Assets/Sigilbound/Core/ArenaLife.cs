@@ -129,6 +129,6 @@ namespace Sigilbound.Core
         }
 
         // The clouds' shadows drifting over the ground (SigilScenery _SBCloud): how much of the light they take, by the stage's light.
-        public static double CloudShade(SceneLight l, bool titan, bool still) => titan || still || l == null ? 0 : l.Night ? 0.2 : 0.42;
+        public static double CloudShade(SceneLight l, bool titan, bool still) => titan || still || l == null ? 0 : l.Night ? 0.2 : 0.36;
     }
 }
