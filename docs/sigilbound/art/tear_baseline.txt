@@ -268,7 +268,7 @@ vex area=13270 loose=0 still=0 sunk=73 float=12 holes=847
 # vorgrim: body REGENERATED 2026-12-21 (one closed skin, fused plates): lowered from 585 / sunk 83 / holes 34 after the strips were looked at.
 vorgrim area=298 loose=0 still=0 sunk=41 float=0 holes=0
 wendel area=1172 loose=0 still=45 sunk=18 float=0 holes=10214
-wenna area=2426 loose=95 still=0 sunk=95 float=1534 holes=3181
+wenna area=3926 loose=0 still=0 sunk=87 float=0 holes=0
 wick area=566 loose=0 still=41 sunk=13 float=22 holes=3630
 wren area=940 loose=0 still=0 sunk=15 float=0 holes=6755
 wynn area=332 loose=0 still=146 sunk=14 float=0 holes=8297

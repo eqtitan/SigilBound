@@ -121,6 +121,10 @@ Remodels 2026-12-03: Brega Ironmoss, Barley Fleecewell and Odo Mudlark from new 
 from their portraits) made with fal.ai `fal-ai/nano-banana` (Google Gemini image model, the portrait as reference): a base body and each
 held item as its own image, turned into meshes with fal.ai `fal-ai/trellis` (MIT model); same terms. Sources in
 unity/Tools~/artgen/sources/<id>.
+Wenna Shellback (2026-12-05 to 2026-12-11): her body as its own image and mesh the same way (fal.ai `fal-ai/nano-banana`, her portrait
+as reference; fal.ai `fal-ai/trellis`); same terms. Her coral club is modelled by the project (`unity/Tools~/blenderforge/wenna_club.py`), and
+her colours are corrected by `card_finish_wenna.py`.
+
 Holt Ironpot (2026-12-04) the same way: a body without his fur mantle, the mantle, his cauldron and his ladle each their own
 image and mesh (fal.ai `fal-ai/nano-banana`, the portrait concept as reference; fal.ai `fal-ai/trellis`); same terms.
 Remodel wave R1 (repairs, 2026-12-04): Marrow Cinderhulk, Fennick Sootpaw, Astrid Windrider and Caspian Deepwell the same

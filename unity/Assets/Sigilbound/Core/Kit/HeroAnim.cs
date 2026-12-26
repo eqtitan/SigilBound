@@ -35,7 +35,7 @@ namespace Sigilbound.Core
         };
         // Per-hero clip overrides (character TD pilot 2026-11-28): where a hero's gown, robe or prop can't follow a shared
         // clip on every frame, that hero plays a gentler one. Run replaces the move clip (alias "Run"/"Run_Back").
-        public sealed class ClipOverride { public string Idle, Run, Walk, Support, Win, Cast, Defeat; public string[] Hit, BigHit, Strike, Fidget, Death; }
+        public sealed class ClipOverride { public string Idle, Run, Walk, Support, Win, Cast, Defeat, Block; public string[] Hit, BigHit, Strike, Fidget, Death; }
         public static readonly Dictionary<string, ClipOverride> HdOverrides = new Dictionary<string, ClipOverride>
         {
             // full gown: the jog's knees and the kneel's trailing leg cut through the skirt; a formal walk and a head hit stay inside it
@@ -104,7 +104,9 @@ namespace Sigilbound.Core
             ["merrit"] = new ClipOverride { Death = new[] { "Defeat_Slump", "Death01" }, Fidget = new[] { "Idle_Loop" } },
             // On the back Wenna's shell tears open, Nettle's pack and tail break up, Tansy's legs and Odo's whole body stay in the air and
             // Holt and Crusk go halfway through the floor (filmed 2026-12-24); face down all six lie well.
-            ["wenna"] = new ClipOverride { Death = new[] { "Defeat_Slump", "Death01" } },
+            // remade from her card: Sword_Attack swings the club up through the top of the shell, Punch_Enter (the guard) folds it into her back,
+            // the jog brings its head to her beak, the kneel sinks her short legs and the talk rests it through the shell rim
+            ["wenna"] = new ClipOverride { Run = "Walk_Loop", Strike = new[] { "Spear_Thrust" }, Block = "Spell_Simple_Enter", BigHit = new[] { "Hit_Head" }, Fidget = new[] { "Idle_Loop", "Interact" }, Death = new[] { "Defeat_Slump", "Death01" } },
             ["nettle"] = new ClipOverride { Death = new[] { "Defeat_Slump", "Death01" } },
             ["tansy"] = new ClipOverride { Death = new[] { "Defeat_Slump", "Death01" } },
             ["holt"] = new ClipOverride { Death = new[] { "Defeat_Slump", "Death01" } },
@@ -196,6 +198,7 @@ namespace Sigilbound.Core
                 if (ov.Cast != null) { if (st.Ult == st.Cast) st.Ult = ov.Cast; st.Cast = ov.Cast; }
                 if (ov.Defeat != null) { st.Defeat = ov.Defeat; st.DefeatSpeed = 1f; }   // a death clip as the defeat plays at its own speed (Ysabeau, L365)
                 if (ov.Win != null) st.Win = ov.Win;
+                if (ov.Block != null) st.Block = ov.Block;
                 if (ov.Support != null) { if (st.Win == st.Support) st.Win = ov.Support; st.Support = ov.Support; }
                 if (ov.Fidget != null) { if (System.Array.IndexOf(st.Fidget, st.Win) >= 0 && System.Array.IndexOf(ov.Fidget, st.Win) < 0) st.Win = ov.Fidget[0]; st.Fidget = ov.Fidget; }
             }

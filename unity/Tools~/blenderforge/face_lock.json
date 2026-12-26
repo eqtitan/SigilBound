@@ -6,7 +6,7 @@
  "marrow": {"cx": 0, "cy": 0.1, "rx": 0.07, "ry": 0.08, "auto_cx": false, "mode": "avg"},
  "astrid": {"cx": 0.06, "cy": 0.11, "rx": 0.06, "ry": 0.08, "auto_cx": false, "mode": "avg"},
  "caspian": {"cx": 0, "cy": 0.15, "rx": 0.1, "ry": 0.1, "auto_cx": false, "mode": "avg"},
- "wenna": {"cx": 0.02, "cy": 0.17, "rx": 0.1, "ry": 0.1, "mode": "avg"},
+ "wenna": {"cx": 0.02, "cy": 0.08, "rx": 0.1, "ry": 0.1, "mode": "avg"},
  "lune": {"cx": -0.02, "cy": 0.06, "rx": 0.11, "ry": 0.11, "mode": "avg"},
  "augustin": {
   "cx": 0.0,
