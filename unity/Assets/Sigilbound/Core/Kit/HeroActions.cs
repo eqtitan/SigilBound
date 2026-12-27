@@ -110,6 +110,11 @@ namespace Sigilbound.Core
             ["edda"] = new ActionSet { Idle = "Sig_Edda_Ready", Ready = "Sig_Edda_Ready", Strike = new[] { "Sig_Edda_Strike" }, Cast = "Sig_Edda_Cast", Win = "Sig_Edda_Win", Flourish = "Sig_Edda_Flourish",
                 Walk = "Sig_Edda_Walk", Run = "Sig_Edda_Run", Hit = new[] { "Sig_Edda_Hit" }, BigHit = new[] { "Sig_Edda_BigHit", "Sig_Edda_HitHead" }, Defeat = "Sig_Edda_Defeat", Death = "Sig_Edda_Death",
                 Support = "Sig_Edda_Support", Ult = "Sig_Edda_Cast", Block = "Sig_Edda_Block", Stun = "Sig_Edda_Stun" },
+            // Legendary. Gloam Barrowgate, the barrow watchman (resculpted 2026-12-26): a heavy animal on two obsidian claws. Every clip is keyed on his own
+            // skeleton (blenderforge/gloam_moves.py, clip set "gloam"); Barrow Claw rakes down or rips up, Lock the Doors swings both arms shut like doors
+            ["gloam"] = new ActionSet { Idle = "Sig_Gloam_Idle", Ready = "Sig_Gloam_Idle", Strike = new[] { "Sig_Gloam_BarrowRake", "Sig_Gloam_RisingClaw" }, Cast = "Sig_Gloam_Roar", Support = "Sig_Gloam_LockTheDoors", Win = "Sig_Gloam_Win", Flourish = "Sig_Gloam_Flourish",
+                Walk = "Sig_Gloam_Walk", Run = "Sig_Gloam_Run", Hit = new[] { "Sig_Gloam_Hit" }, BigHit = new[] { "Sig_Gloam_BigHit", "Sig_Gloam_HitHead" }, Defeat = "Sig_Gloam_Defeat", Death = "Sig_Gloam_Death",
+                Ult = "Sig_Gloam_Roar", Block = "Sig_Gloam_Block", Stun = "Sig_Gloam_Stun" },
             // Epic. Faelan Galeheart (built by hand from his card, 2026-12-24): the spear moves with his arms turned so the long haft and the hooked blade
             // stay clear of him, both hands closed, his chin up (blenderforge/hand/arm_clear.py); his ultimate is Ult_Blessing the same way (HeroUlts)
             ["faelan"] = new ActionSet { Idle = "Sig_Faelan_Ready", Ready = "Sig_Faelan_Ready", Strike = new[] { "Sig_Faelan_Strike" }, Cast = "Sig_Faelan_Cast", Win = "Sig_Faelan_Win", Flourish = "Sig_Faelan_Flourish",

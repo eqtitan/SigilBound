@@ -5,6 +5,10 @@
 # A merged branch's entry goes ON TOP with the merge date, never at the date it was written: the game only shows
 # entries above the last one a player saw (ChangelogTests checks this against Tests~/fixtures/changelog-released.txt).
 
+## 2026-12-27 | Gloam, remade
+new: Gloam Barrowgate has a new body: a great hunched watchman with long claws, heavy boots and a grin you can see from across the field. His tunic still carries the dedication to Sam Kieth.
+new: Every move is his own: he rakes and rips with his claws, slams his arms shut to Lock the Doors, and leaps into Lantern Flare with both claws overhead.
+
 ## 2026-12-27 | Pyrrhus, Leofric, Aldric and Ondessa fight their own way
 new: Pyrrhus, Leofric, Sir Aldric and Ondessa have moves of their own: how they stand, attack, guard, celebrate, and their ultimates.
 new: Pyrrhus breaks the ground with his hammer, Leofric leaps like a whale and lands spear first, and Aldric covers the light with his shield before the blade falls.
