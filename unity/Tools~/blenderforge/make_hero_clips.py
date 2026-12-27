@@ -1986,6 +1986,162 @@ clip("Sig_Ondessa_Flourish", (0, on_ready),       # both hands about the staff's
 idle_loop("Sig_Ondessa_Idle", on_ready, (both(breath(3.0), lambda: hips(0.014, 0, 0), lambda: nod(0, yaw=-9)), both(breath(4.0), lambda: nod(3)), both(breath(3.0), lambda: hips(-0.014, 0, 0), lambda: nod(0, yaw=7))))
 
 
+# ==================================================================== BATCH 5: Obrecht, Nyssa, Wick (Legendary)
+# ---------------- OBRECHT, THE LAST HEARTH (a stone giant with a fire-iron poker, Flame): a chimney that stood up. Slow to start, very hard to stop. His arms stay wide of his belly.
+_lift = 0.02   # his stone soles
+OB_L = ((0.55, -0.08, -0.83), (0.48, -0.57, -0.6))
+def ob_guard(b=0.0):
+    pose(stand(0.2, 0.22, 0.06 + b, 0.0, wide=0.14), ((-0.85, -0.12, -0.5), (-0.7, -0.62, 0.05), (-0.6, -0.35, 0.7)), OB_L, tw=6, le=5, head=(-4, 0, 0), open_l=0.75)
+clip("Sig_Obrecht_PokerSlam", (0, ob_guard),      # the poker hauled up out at his right and dropped on them, hook first, with the whole chimney's weight
+    (6, dict(on=stand(0.2, 0.26, 0.04, -0.05, wide=0.14), r=((-0.92, 0.1, 0.3), (-0.75, 0.05, 0.65), (-0.6, 0.4, 0.7)), l=((0.54, -0.27, -0.8), (0.4, -0.78, -0.46)), tw=-18, le=-4, head=(-4, 12, 0), open_l=0.75)),
+    (10, dict(on=stand(0.48, 0.36, 0.098, 0.2, wide=0.15), r=((-0.5, -0.86, -0.2), (-0.4, -0.88, -0.28), (-0.25, -0.88, -0.42)), l=((0.63, 0.07, -0.77), (0.56, -0.38, -0.64)), tw=14, le=15, head=(-6, -8, 0), open_l=0.75)),
+    (15, dict(on=stand(0.48, 0.36, 0.098, 0.19, wide=0.15), r=((-0.52, -0.83, -0.26), (-0.42, -0.85, -0.34), (-0.27, -0.85, -0.47)), l=((0.62, 0.06, -0.78), (0.55, -0.39, -0.65)), tw=13, le=15, head=(-6, -7, 0), open_l=0.75)),
+    (24, dict(on=stand(0.34, 0.28, 0.07, 0.08, wide=0.14), r=((-0.8, -0.35, -0.5), (-0.68, -0.72, -0.02), (-0.6, -0.65, 0.4)), l=((0.57, -0.03, -0.81), (0.52, -0.51, -0.61)), tw=9, le=9, head=(-5, -3, 0), open_l=0.75)),
+    (35, ob_guard))
+clip("Sig_Obrecht_RakeOut", (0, ob_guard),        # the second blow, the way a fire is raked: the hook swung in level from his right and dragged across
+    (5, dict(on=stand(0.2, 0.28, 0.08, -0.06, wide=0.14), r=((-0.86, 0.4, -0.3), (-0.8, 0.45, 0.05), (-0.65, 0.75, 0.12)), l=((0.52, -0.35, -0.77), (0.34, -0.77, -0.51)), tw=-26, le=5, head=(-5, 20, 0), open_l=0.75)),
+    (8, dict(on=stand(0.44, 0.34, 0.084, 0.18, wide=0.15), r=((-0.62, -0.78, -0.12), (-0.5, -0.86, 0.0), (-0.3, -0.95, 0.03)), l=((0.63, 0.08, -0.78), (0.59, -0.34, -0.64)), tw=12, le=10, head=(-6, -8, 0), open_l=0.75)),
+    (11, dict(on=stand(0.44, 0.34, 0.084, 0.18, wide=0.15), r=((-0.5, -0.7, -0.45), (-0.15, -0.97, -0.05), (0.4, -0.9, 0.0)), l=((0.64, 0.14, -0.76), (0.62, -0.3, -0.65)), tw=24, le=10, head=(-6, -15, 0), open_l=0.75)),
+    (20, dict(on=stand(0.32, 0.28, 0.09, 0.08, wide=0.14), r=((-0.78, -0.4, -0.48), (-0.62, -0.77, 0.02), (-0.5, -0.7, 0.4)), l=((0.58, 0.0, -0.81), (0.55, -0.47, -0.61)), tw=13, le=7, head=(-5, -5, 0), open_l=0.75)),
+    (32, ob_guard))
+clip("Sig_Obrecht_Hearthguard", (0, ob_guard),    # the poker stood on its end like a gatepost, his chest set square, and the open arm says: get behind me
+    (7, dict(on=stand(0.16, 0.18, 0.09, 0.0, wide=0.15), r=((-0.82, -0.35, -0.42), (-0.6, -0.75, 0.2), (-0.25, -0.1, 0.96)), l=((0.5, -0.38, -0.77), (0.26, -0.82, -0.46)), tw=0, le=10, head=(4, 0, 0), open_l=0.6)),
+    (13, dict(on=stand(0.22, 0.22, 0.07, 0.04, wide=0.17), r=((-0.88, -0.3, -0.3), (-0.68, -0.7, 0.12), (-0.2, -0.05, 0.98)), l=((0.95, -0.15, -0.1), (0.88, -0.4, 0.2)), tw=0, le=-5, head=(-8, 0, 0), open_l=0.15)),
+    (25, dict(on=stand(0.22, 0.22, 0.08, 0.04, wide=0.17), r=((-0.88, -0.3, -0.33), (-0.68, -0.7, 0.09), (-0.2, -0.05, 0.98)), l=((0.95, -0.18, -0.15), (0.87, -0.44, 0.14)), tw=0, le=-4, head=(-7, 0, 0), open_l=0.15)),
+    (38, ob_guard))
+clip("Sig_Obrecht_FlueRoar", (0, ob_guard),       # he bends over his own fire and draws a breath through it, down and down, then stands up out of it with his arms thrown wide: the flue roars (release 18)
+    (7, dict(on=stand(0.2, 0.2, 0.084, 0.0, wide=0.16), r=((-0.72, -0.5, -0.55), (-0.45, -0.88, -0.1), (-0.5, -0.8, -0.3)), l=((0.45, -0.31, -0.88), (0.35, -0.73, -0.56)), tw=0, le=14, head=(8, 0, 0), open_l=0.8)),
+    (13, dict(on=stand(0.2, 0.2, 0.126, -0.02, wide=0.17), r=((-0.7, -0.48, -0.6), (-0.4, -0.9, -0.12), (-0.45, -0.82, -0.32)), l=((0.41, -0.28, -0.91), (0.31, -0.73, -0.58)), tw=0, le=20, head=(10, 0, 0), open_l=0.9)),
+    (18, dict(on=stand(0.3, 0.24, 0.06, 0.08, wide=0.18), r=((-0.95, 0.0, 0.05), (-0.88, -0.2, 0.35), (-0.85, 0.0, 0.5)), l=((0.95, 0.0, 0.05), (0.88, -0.2, 0.35)), tw=0, le=-10, head=(-14, 0, 0), open_l=0.1)),
+    (31, dict(on=stand(0.3, 0.24, 0.07, 0.08, wide=0.18), r=((-0.95, 0.0, 0.0), (-0.88, -0.24, 0.3), (-0.85, -0.03, 0.47)), l=((0.95, 0.0, 0.0), (0.88, -0.24, 0.3)), tw=0, le=-9, head=(-13, 0, 0), open_l=0.1)),
+    (41, dict(on=stand(0.24, 0.23, 0.08, 0.03, wide=0.15), r=((-0.88, -0.08, -0.38), (-0.75, -0.52, 0.12), (-0.68, -0.25, 0.65)), l=((0.63, -0.06, -0.73), (0.6, -0.51, -0.48)), tw=3, le=2, head=(-6, 0, 0), open_l=0.5)),
+    (52, ob_guard))
+_ob_win = lambda d: dict(on=stand(0.12, 0.12, 0.03, 0.0, wide=0.14), r=((-0.92, -0.1, 0.2 + d), (-0.7, -0.15, 0.7), (-0.35, -0.05, 0.93)), l=((0.54, 0.0, -0.84), (0.33, -0.36, -0.82)), tw=0, le=-4, head=(-8, 4, 0), open_l=0.8)
+clip("Sig_Obrecht_Win", (0, ob_guard), (12, _ob_win(0.05)), (20, _ob_win(-0.12)), (28, _ob_win(0.05)), (46, _ob_win(0.0)))      # the poker lifted over the village, twice: the fire is still in
+clip("Sig_Obrecht_Flourish", (0, ob_guard),       # he looks down at the fire in his chest and warms his open hand at it
+    (14, dict(on=stand(0.14, 0.16, 0.06, 0.0, wide=0.14), r=((-0.85, -0.1, -0.5), (-0.72, -0.6, 0.05), (-0.65, -0.4, 0.62)), l=((0.53, -0.44, -0.73), (-0.05, -0.92, -0.35)), tw=-3, le=6, head=(16, 4, 0), open_l=0.12)),
+    (34, dict(on=stand(0.14, 0.16, 0.07, 0.0, wide=0.14), r=((-0.85, -0.1, -0.5), (-0.72, -0.6, 0.05), (-0.65, -0.4, 0.62)), l=((0.52, -0.43, -0.75), (-0.07, -0.89, -0.42)), tw=-3, le=7, head=(18, 7, 0), open_l=0.3)),
+    (54, ob_guard))
+idle_loop("Sig_Obrecht_Idle", ob_guard, (both(breath(2.5, 0.012), lambda: hips(0.012, 0, 0), lambda: nod(0, yaw=9)), both(breath(4.0, 0.024), lambda: nod(-2)), both(breath(2.5, 0.012), lambda: hips(-0.012, 0, 0), lambda: nod(0, yaw=-9))))
+
+# ---------------- NYSSA DUSKWING (attacker, two curved daggers, moth wings, Shadow): she settles without a sound and is gone again. Low, quick, both blades always apart from her face.
+_lift = 0.032   # her soles
+def ny(on, r, l, tw=0.0, le=0.0, ti=0.0, head=(0, 0, 0), body=0.0):
+    reset(); on(); twist(tw); lean(le); tilt(ti); nod(head[0], yaw=head[1], roll=head[2])
+    arm_to("l", V(*l[0]), V(*l[1])); point_weapon("l", V(*l[2])); arm_to("r", V(*r[0]), V(*r[1])); point_weapon("r", V(*r[2]))
+    if body: turn_body(body)
+    finish_pose(weapon_l=True)
+def nyk(**kw): return lambda: ny(**kw)
+def ny_ready(b=0.0):
+    ny(stand(0.34, 0.3, 0.13 + b, 0.0, wide=0.09), ((-0.72, 0.1, -0.66), (-0.55, -0.8, -0.1), (-0.35, -0.9, 0.2)), ((0.7, -0.2, -0.66), (0.42, -0.88, -0.08), (0.3, -0.93, 0.15)), tw=-8, le=14, head=(-12, 5, 0))
+clip("Sig_Nyssa_DuskSlash", (0, ny_ready),        # the first of two: the right blade from behind her hip, up and across the foe at full reach
+    (4, nyk(on=stand(0.34, 0.34, 0.16, -0.05, wide=0.09), r=((-0.8, 0.5, -0.4), (-0.75, 0.2, -0.55), (-0.5, 0.8, -0.25)), l=((0.5, -0.75, -0.45), (0.1, -0.98, 0.0), (0.3, -0.9, 0.25)), tw=-28, le=12, head=(-10, 22, 0))),
+    (8, nyk(on=stand(0.6, 0.38, 0.17, 0.26, wide=0.09), r=((-0.3, -0.88, -0.38), (-0.18, -0.97, -0.12), (0.2, -0.97, -0.05)), l=((0.75, 0.45, -0.45), (0.65, 0.3, -0.6), (0.4, 0.75, -0.4)), tw=26, le=14, head=(-10, -14, 0))),
+    (11, nyk(on=stand(0.6, 0.38, 0.17, 0.26, wide=0.09), r=((-0.05, -0.9, -0.42), (0.28, -0.95, -0.15), (0.88, -0.45, -0.1)), l=((0.75, 0.5, -0.42), (0.65, 0.35, -0.6), (0.4, 0.78, -0.4)), tw=34, le=14, head=(-10, -20, 0))),
+    (18, nyk(on=stand(0.45, 0.34, 0.15, 0.12, wide=0.09), r=((-0.55, -0.45, -0.65), (-0.3, -0.93, -0.05), (-0.05, -0.98, 0.15)), l=((0.72, 0.1, -0.62), (0.55, -0.6, -0.45), (0.4, -0.85, -0.1)), tw=10, le=14, head=(-11, -4, 0))),
+    (26, ny_ready))
+clip("Sig_Nyssa_WingCut", (0, ny_ready),             # and the second: she turns through it, the left blade opened outward past the foe, the right folded back like a wing
+    (5, nyk(on=stand(0.34, 0.3, 0.16, -0.03, wide=0.09), r=((-0.72, -0.35, -0.55), (-0.55, -0.8, 0.05), (-0.4, -0.9, 0.2)), l=((-0.25, -0.65, -0.7), (-0.85, 0.0, -0.45), (-0.35, 0.85, -0.3)), tw=34, le=14, head=(-10, -20, 0))),
+    (8, nyk(on=stand(0.56, 0.36, 0.17, 0.24, wide=0.09), r=((-0.8, 0.35, -0.4), (-0.75, 0.15, -0.55), (-0.5, 0.75, -0.3)), l=((0.4, -0.86, -0.38), (0.25, -0.95, -0.15), (0.05, -1, -0.08)), tw=-24, le=13, head=(-10, 12, 0))),
+    (11, nyk(on=stand(0.56, 0.36, 0.17, 0.24, wide=0.09), r=((-0.8, 0.45, -0.38), (-0.75, 0.25, -0.55), (-0.5, 0.8, -0.3)), l=((0.82, -0.52, -0.28), (0.85, -0.52, -0.08), (0.9, -0.42, -0.02)), tw=-34, le=13, head=(-10, 20, 0))),
+    (19, nyk(on=stand(0.44, 0.33, 0.15, 0.12, wide=0.09), r=((-0.75, 0.2, -0.6), (-0.62, -0.62, -0.35), (-0.42, -0.88, 0.0)), l=((0.72, -0.35, -0.58), (0.55, -0.82, -0.02), (0.5, -0.85, 0.1)), tw=-14, le=14, head=(-11, 10, 0))),
+    (28, ny_ready))
+clip("Sig_Nyssa_EyesInTheDark", (0, ny_ready),    # she folds down over crossed blades, then rises with everything open: every eye on her wings looks at them (release 11)
+    (6, nyk(on=stand(0.24, 0.22, 0.2, 0.0, wide=0.09), r=((-0.55, -0.6, -0.6), (0.3, -0.9, -0.3), (0.45, -0.75, -0.5)), l=((0.55, -0.55, -0.65), (-0.2, -0.88, -0.45), (-0.4, -0.7, -0.6)), le=22, head=(4, 0, 0))),
+    (11, nyk(on=stand(0.24, 0.22, 0.03, 0.05, wide=0.1), r=((-0.94, 0.05, -0.05), (-0.92, -0.2, 0.2), (-0.8, -0.35, 0.45)), l=((0.94, 0.05, -0.05), (0.92, -0.2, 0.2), (0.8, -0.35, 0.45)), le=-7, head=(-10, 0, 0))),
+    (21, nyk(on=stand(0.24, 0.22, 0.04, 0.05, wide=0.1), r=((-0.94, 0.03, -0.12), (-0.92, -0.24, 0.14), (-0.8, -0.38, 0.42)), l=((0.94, 0.03, -0.12), (0.92, -0.24, 0.14), (0.8, -0.38, 0.42)), le=-6, head=(-9, 0, 0))),
+    (33, ny_ready))
+def ny_air(z, ahead, r, l, le, hd):
+    def f():
+        reset(); airborne(z, ahead, 0.75); lean(le); nod(hd)
+        arm_to("l", V(*l[0]), V(*l[1])); point_weapon("l", V(*l[2])); arm_to("r", V(*r[0]), V(*r[1])); point_weapon("r", V(*r[2])); finish_pose(weapon_l=True)
+    return f
+clip("Sig_Nyssa_DeathmothStrike", (0, ny_ready),  # she sinks, goes up without a sound, hangs there with the blades spread, and drops on one foe with both (impact 20)
+    (6, nyk(on=stand(0.28, 0.26, 0.26, 0.0, wide=0.1), r=((-0.75, 0.45, -0.5), (-0.7, 0.2, -0.6), (-0.5, 0.75, -0.35)), l=((0.75, 0.45, -0.5), (0.7, 0.2, -0.6), (0.5, 0.75, -0.35)), le=26, head=(-20, 0, 0))),
+    (12, ny_air(0.55, 0.08, ((-0.92, 0.0, 0.35), (-0.8, -0.05, 0.6), (-0.7, -0.2, 0.7)), ((0.92, 0.0, 0.35), (0.8, -0.05, 0.6), (0.7, -0.2, 0.7)), -8, -6)),
+    (16, ny_air(0.58, 0.14, ((-0.88, 0.05, 0.45), (-0.7, 0.0, 0.72), (-0.65, 0.05, 0.75)), ((0.88, 0.05, 0.45), (0.7, 0.0, 0.72), (0.65, 0.05, 0.75)), -4, 4)),
+    (20, nyk(on=stand(0.62, 0.42, 0.26, 0.2, wide=0.11), r=((-0.42, -0.86, -0.28), (-0.25, -0.92, -0.3), (-0.05, -0.93, -0.35)), l=((0.42, -0.86, -0.28), (0.25, -0.92, -0.3), (0.05, -0.93, -0.35)), le=26, head=(-16, 0, 0))),
+    (28, nyk(on=stand(0.62, 0.42, 0.26, 0.2, wide=0.11), r=((-0.45, -0.82, -0.35), (-0.28, -0.9, -0.34), (-0.08, -0.92, -0.38)), l=((0.45, -0.82, -0.35), (0.28, -0.9, -0.34), (0.08, -0.92, -0.38)), le=25, head=(-15, 0, 0))),
+    (37, nyk(on=stand(0.46, 0.35, 0.18, 0.08, wide=0.1), r=((-0.68, -0.15, -0.68), (-0.45, -0.87, -0.15), (-0.25, -0.95, 0.0)), l=((0.67, -0.35, -0.62), (0.38, -0.9, -0.15), (0.22, -0.96, 0.0)), tw=-4, le=18, head=(-13, 3, 0))),
+    (46, ny_ready))
+_ny_win = lambda d: dict(on=stand(0.14, 0.14, 0.03, 0.0, wide=0.04), r=((-0.85, 0.15, -0.5 + d), (-0.8, -0.35, 0.3), (-0.6, -0.4, 0.6)), l=((0.78, -0.1, -0.6), (0.6, -0.55, -0.45), (0.45, -0.75, -0.4)), tw=-10, ti=-3, le=-4, head=(-6, 14, -4))
+clip("Sig_Nyssa_Win", (0, ny_ready), (11, nyk(**_ny_win(0.0))), (28, nyk(**_ny_win(0.1))), (46, nyk(**_ny_win(0.03))))       # up out of the crouch, one blade lifted out at her side, wings settling
+clip("Sig_Nyssa_Flourish", (0, ny_ready),         # she stands and turns first one blade in her fingers, then the other, watching neither
+    (12, nyk(on=stand(0.18, 0.18, 0.05, 0.0, wide=0.05), r=((-0.8, -0.05, -0.55), (-0.68, -0.65, 0.2), (-0.6, -0.7, 0.3)), l=((0.72, 0.0, -0.66), (0.5, -0.7, -0.45), (0.35, -0.85, -0.3)), tw=-6, le=3, head=(-5, 18, 0))),
+    (24, lambda: (ny(stand(0.18, 0.18, 0.05, 0.0, wide=0.05), ((-0.8, -0.05, -0.55), (-0.68, -0.65, 0.2), (-0.6, -0.7, 0.3)), ((0.78, -0.05, -0.55), (0.66, -0.65, 0.18), (0.6, -0.72, 0.28)), le=3, head=(-5, 0, 0)), roll_hand("r", 60))),
+    (36, lambda: (ny(stand(0.18, 0.18, 0.05, 0.0, wide=0.05), ((-0.72, 0.0, -0.66), (-0.5, -0.7, -0.45), (-0.35, -0.85, -0.3)), ((0.78, -0.05, -0.55), (0.66, -0.65, 0.18), (0.6, -0.72, 0.28)), tw=6, le=3, head=(-5, -18, 0)), roll_hand("l", -60))),
+    (54, ny_ready))
+idle_loop("Sig_Nyssa_Idle", ny_ready, (both(breath(2.0, 0.016), lambda: hips(0.016, 0, 0), lambda: nod(0, yaw=9)), both(breath(3.0, 0.028), lambda: roll_hand("r", 10)), both(breath(2.0, 0.016), lambda: hips(-0.016, 0, 0), lambda: nod(0, yaw=-11))))
+
+# ---------------- SAINT WICK OF THE LAMPS (support, a lamplighter's pole, Flame): the boy who lit the street lamps. Easy on his feet, the lamp always kept upright and out of his eyes.
+_lift = 0.0
+WI_L = ((0.42, -0.1, -0.9), (0.28, -0.6, -0.5))
+def wi_ready(sway=0.0):
+    pose(stand(0.16, 0.14, 0.02, 0.0, wide=0.05), ((-0.86, 0.0, -0.52), (-0.74, -0.6, 0.12), (-0.26, -0.12, 0.95)), WI_L, tw=-4, le=1, head=(-2, 5, 0), open_l=0.3)
+clip("Sig_Wick_LampSpark", (0, wi_ready),         # the pole tipped back over his shoulder and cast forward like a line: the spark goes off the hook (release 11)
+    (6, dict(on=stand(0.16, 0.24, 0.05, -0.05, wide=0.06), r=((-0.9, 0.3, -0.15), (-0.8, 0.1, 0.55), (-0.5, 0.5, 0.75)), l=((0.45, -0.8, -0.35), (0.2, -0.95, 0.1)), tw=-20, le=-3, head=(-3, 16, 0), open_l=0.15)),
+    (11, dict(on=stand(0.42, 0.28, 0.08, 0.15, wide=0.06), r=((-0.5, -0.86, -0.1), (-0.35, -0.93, 0.05), (-0.3, -0.9, 0.38)), l=((0.72, 0.25, -0.55), (0.6, -0.2, -0.65)), tw=18, le=9, head=(-5, -12, 0), open_l=0.2)),
+    (17, dict(on=stand(0.42, 0.28, 0.08, 0.14, wide=0.06), r=((-0.52, -0.83, -0.16), (-0.37, -0.92, 0.0), (-0.32, -0.89, 0.36)), l=((0.72, 0.22, -0.57), (0.6, -0.22, -0.65)), tw=16, le=8, head=(-5, -10, 0), open_l=0.2)),
+    (30, wi_ready))
+clip("Sig_Wick_HearthRite", (0, wi_ready),        # his head bowed over his open hand, a word said to the flame; then the lamp lifted and the hand held out to all of them
+    (7, dict(on=stand(0.14, 0.14, 0.04, 0.0, wide=0.05), r=((-0.85, -0.2, -0.48), (-0.72, -0.65, 0.15), (-0.35, -0.2, 0.92)), l=((0.45, -0.6, -0.65), (-0.15, -0.9, 0.3)), tw=-2, le=7, head=(16, 4, 0), open_l=0.12)),
+    (13, dict(on=stand(0.24, 0.18, 0.03, 0.05, wide=0.06), r=((-0.92, -0.15, 0.1), (-0.76, -0.25, 0.6), (-0.4, -0.1, 0.9)), l=((0.82, -0.5, -0.1), (0.72, -0.65, 0.22)), le=-5, head=(-10, 0, 0), open_l=0.08)),
+    (24, dict(on=stand(0.24, 0.18, 0.03, 0.05, wide=0.06), r=((-0.92, -0.15, 0.05), (-0.77, -0.27, 0.55), (-0.4, -0.1, 0.9)), l=((0.85, -0.46, -0.14), (0.76, -0.62, 0.18)), le=-4, head=(-9, 0, 0), open_l=0.08)),
+    (37, wi_ready))
+clip("Sig_Wick_KindleAll", (0, wi_ready),         # he brings the lamp down low and shields it with his hand until it takes, then up on his toes with the pole as high as it will go: every lamp in the street (release 19)
+    (7, dict(on=stand(0.2, 0.18, 0.12, 0.0, wide=0.07), r=((-0.78, -0.4, -0.5), (-0.6, -0.75, -0.2), (-0.35, -0.85, 0.3)), l=((0.5, -0.7, -0.5), (0.0, -0.97, -0.1)), tw=4, le=15, head=(10, -4, 0), open_l=0.12)),
+    (14, dict(on=stand(0.2, 0.18, 0.14, 0.0, wide=0.07), r=((-0.77, -0.42, -0.5), (-0.58, -0.77, -0.2), (-0.33, -0.86, 0.3)), l=((0.5, -0.7, -0.48), (-0.04, -0.97, -0.06)), tw=4, le=17, head=(11, -5, 0), open_l=0.25)),
+    (19, dict(on=stand(0.16, 0.12, 0.0, 0.05, wide=0.06), r=((-0.8, -0.1, 0.62), (-0.5, -0.1, 0.86), (-0.3, -0.05, 0.95)), l=((0.88, -0.2, 0.2), (0.75, -0.25, 0.6)), le=-9, head=(-16, 6, 0), open_l=0.05)),
+    (31, dict(on=stand(0.16, 0.12, 0.0, 0.05, wide=0.06), r=((-0.84, -0.1, 0.55), (-0.55, -0.1, 0.83), (-0.32, -0.05, 0.94)), l=((0.9, -0.2, 0.12), (0.78, -0.27, 0.54)), le=-8, head=(-14, 6, 0), open_l=0.05)),
+    (41, dict(on=stand(0.16, 0.13, 0.01, 0.02, wide=0.055), r=((-0.9, -0.06, -0.15), (-0.74, -0.45, 0.42), (-0.3, -0.1, 0.94)), l=((0.68, -0.18, -0.55), (0.52, -0.55, 0.0)), tw=-2, le=-2, head=(-7, 5, 0), open_l=0.18)),
+    (52, wi_ready))
+_wi_win = lambda d: dict(on=stand(0.1, 0.1, 0.0, 0.0, wide=0.05), r=((-0.84, 0.0, -0.54), (-0.72, -0.62, 0.15), (-0.24, -0.08, 0.96)), l=((0.85, -0.1, 0.25 + d), (0.45, -0.2, 0.85)), ti=2, le=-3, head=(-6, -10, 3), open_l=0.05)
+clip("Sig_Wick_Win", (0, wi_ready), (10, _wi_win(0.0)), (17, _wi_win(0.18)), (24, _wi_win(-0.02)), (31, _wi_win(0.18)), (46, _wi_win(0.05)))      # a wave to the street, twice, as he did on his rounds
+clip("Sig_Wick_Flourish", (0, wi_ready),          # one more lamp: up on his toes, the hook held to something only he can see, and a nod when it catches
+    (13, dict(on=stand(0.14, 0.1, -0.0, 0.02, wide=0.05), r=((-0.82, -0.25, 0.5), (-0.55, -0.3, 0.78), (-0.35, -0.2, 0.92)), l=((0.55, 0.05, -0.8), (0.4, -0.3, -0.75)), ti=3, le=-4, head=(-18, 14, 0), open_l=0.25)),
+    (28, dict(on=stand(0.14, 0.1, -0.0, 0.02, wide=0.05), r=((-0.8, -0.28, 0.52), (-0.53, -0.33, 0.78), (-0.33, -0.22, 0.92)), l=((0.55, 0.05, -0.8), (0.4, -0.3, -0.75)), ti=3, le=-4, head=(-19, 15, 0), open_l=0.25)),
+    (38, dict(on=stand(0.14, 0.12, 0.01, 0.0, wide=0.05), r=((-0.88, -0.08, -0.3), (-0.74, -0.5, 0.35), (-0.28, -0.12, 0.95)), l=((0.45, -0.1, -0.88), (0.3, -0.55, -0.55)), le=0, head=(8, 6, 0), open_l=0.3)),
+    (54, wi_ready))
+idle_loop("Sig_Wick_Idle", wi_ready, (both(breath(2.0), lambda: hips(0.016, 0, 0), lambda: nod(0, yaw=-10)), both(breath(3.0), lambda: nod(-2)), both(breath(2.0), lambda: hips(-0.016, 0, 0), lambda: nod(0, yaw=8))))
+
+
+# ==================================================================== BATCH 6: Aveline (Legendary)
+# ---------------- AVELINE SKYLOOM (support, a weaver's hoop in her left hand, wings and a long gown, Gale): she weaves the wind, so the hoop is the loom and the empty right hand is the thread. Small steps, long arms.
+_lift = 0.0
+def av(on, l, r, tw=0.0, le=0.0, ti=0.0, head=(0, 0, 0), roll=0.0, body=0.0):
+    reset(); on(); twist(tw); lean(le); tilt(ti); nod(head[0], yaw=head[1], roll=head[2])
+    arm_to("l", V(*l[0]), V(*l[1])); arm_to("r", V(*r[0]), V(*r[1]))
+    if roll: roll_hand("l", roll)
+    if body: turn_body(body)
+    finish_pose(weapon_r=False, open_r=True, weapon_l=True)
+def avk(**kw): return lambda: av(**kw)
+def av_ready():
+    av(gown(0.0), ((0.6, -0.25, -0.76), (0.55, -0.75, -0.35)), ((-0.36, -0.02, -0.93), (-0.3, -0.5, -0.72)), tw=5, le=1, head=(-3, -4, 0))
+clip("Sig_Aveline_ShuttleStrike", (0, av_ready),  # the hoop drawn back at her left like a shuttle, then sent through them at full reach, her empty hand trailing the thread
+    (5, avk(on=gown(0.004), l=((0.8, 0.5, -0.35), (0.8, 0.4, 0.05)), r=((-0.5, -0.6, -0.6), (-0.3, -0.9, -0.1)), tw=26, le=-2, head=(-3, -20, 0))),
+    (9, avk(on=gown(0.004), l=((0.35, -0.92, -0.12), (0.18, -0.98, 0.02)), r=((-0.65, 0.1, -0.7), (-0.55, -0.45, -0.6)), tw=-22, le=9, head=(-6, 16, 0))),
+    (14, avk(on=gown(0.004), l=((0.38, -0.88, -0.22), (0.22, -0.96, -0.05)), r=((-0.65, 0.12, -0.7), (-0.55, -0.42, -0.62)), tw=-20, le=8, head=(-6, 14, 0))),
+    (27, av_ready))
+clip("Sig_Aveline_WovenGale", (0, av_ready),      # one pull of thread drawn across the hoop, then both arms opened: the cloth of the wind laid over all of them
+    (7, avk(on=gown(0.004), l=((0.5, -0.7, -0.5), (0.25, -0.95, -0.05)), r=((-0.4, -0.75, -0.5), (0.35, -0.92, -0.05)), tw=6, le=5, head=(10, -5, 0))),
+    (13, avk(on=gown(0.0), l=((0.85, -0.45, 0.1), (0.75, -0.55, 0.38)), r=((-0.85, -0.45, 0.1), (-0.75, -0.6, 0.3)), le=-6, head=(-9, 0, 0))),
+    (24, avk(on=gown(0.0), l=((0.88, -0.42, 0.02), (0.78, -0.55, 0.3)), r=((-0.88, -0.42, 0.02), (-0.78, -0.6, 0.2)), le=-5, head=(-8, 0, 0))),
+    (37, av_ready))
+clip("Sig_Aveline_FourWinds", (0, av_ready),      # she gathers the four threads low, one hand over the hoop, then rises with the hoop high and the other hand let go behind it (release 19)
+    (7, avk(on=gown(0.004), l=((0.6, -0.55, -0.6), (0.3, -0.9, -0.3)), r=((-0.6, -0.55, -0.6), (0.1, -0.95, -0.3)), tw=-6, le=10, head=(12, 0, 0))),
+    (14, avk(on=gown(0.004), l=((0.62, -0.5, -0.62), (0.32, -0.88, -0.36)), r=((-0.6, -0.5, -0.65), (0.12, -0.93, -0.36)), tw=-9, le=13, head=(14, 3, 0))),
+    (19, avk(on=gown(0.0), l=((0.72, -0.15, 0.7), (0.5, -0.15, 0.86)), r=((-0.92, -0.15, 0.2), (-0.8, -0.3, 0.5)), le=-9, head=(-15, 6, 0))),
+    (31, avk(on=gown(0.0), l=((0.76, -0.15, 0.64), (0.54, -0.15, 0.83)), r=((-0.94, -0.15, 0.12), (-0.83, -0.32, 0.42)), le=-8, head=(-13, 6, 0))),
+    (41, avk(on=gown(0.0), l=((0.72, -0.3, -0.3), (0.62, -0.7, 0.1)), r=((-0.7, -0.25, -0.45), (-0.6, -0.72, 0.1)), le=-2, head=(-6, 0, 0))),
+    (52, av_ready))
+_av_win = lambda d: dict(on=gown(0.0), l=((0.8, -0.15, 0.35 + d), (0.5, -0.2, 0.82)), r=((-0.62, -0.25, -0.72), (-0.45, -0.75, -0.25)), ti=-3, le=-4, head=(-8, 10, 3))
+clip("Sig_Aveline_Win", (0, av_ready), (12, avk(**_av_win(0.0))), (20, avk(**_av_win(0.14))), (28, avk(**_av_win(0.02))), (46, avk(**_av_win(0.07))))      # the hoop lifted to the light, to see how the cloth has come out
+clip("Sig_Aveline_Flourish", (0, av_ready),       # she draws one thread out of the air, long and slow, and lays it on the hoop
+    (14, avk(on=gown(0.0), l=((0.55, -0.6, -0.55), (0.3, -0.94, -0.05)), r=((-0.88, -0.2, 0.25), (-0.75, -0.35, 0.5)), tw=-8, le=-2, head=(-6, 16, 0))),
+    (32, avk(on=gown(0.0), l=((0.55, -0.62, -0.53), (0.28, -0.95, -0.02)), r=((-0.45, -0.72, -0.5), (0.3, -0.94, 0.0)), tw=5, le=4, head=(11, -5, 0))),
+    (54, av_ready))
+idle_loop("Sig_Aveline_Idle", av_ready, (both(breath(2.0, 0.0, 0.012), lambda: roll_hand("l", 8), lambda: nod(0, yaw=8)), both(breath(3.0), lambda: nod(-2)), both(breath(2.0, 0.0, -0.012), lambda: roll_hand("l", -6), lambda: nod(0, yaw=-8))))
+
 # ------------------------------------------------------------------ chain-weapon heroes (template, off unless CHAIN_SETS names them)
 import os
 if os.environ.get("CHAIN_SETS"): exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "chain_set.py")).read(), globals())
