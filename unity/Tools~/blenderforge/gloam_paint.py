@@ -59,6 +59,5 @@ def colour(P, N, m, L, V, torso, occ, P0):
         crk = bump(noise(P[i] * A(1, 1, .35), 30, 81), .035) * ss(.1, .5, noise(P[i], 7, 82)); ivory = mix(ivory, [.45, .37, .27], crk * .25)
         cc = mix(cc, [.045, .022, .030], ss(.35, .75, mo)); cc = mix(cc, ivory, ss(.45, .62, to)); cc = mix(cc, dark, bump(np.abs(zz) - 1.07, .07) * ss(1.1, 1.0, mm) * .95)
         e = g["eye"]; cc = mix(cc, dark, np.clip(g["socket"] * 1.5, 0, .96)); core = ss(.5, .95, e); cc = mix(cc, [.16, .72, .68], core); cc = mix(cc, [.80, 1., .96], ss(.55, 1., core * ss(.0, .010, .0085 - np.abs(z[i] - g['ez']))) * .9); gl[i] = np.maximum(gl[i], core); sm[i] = np.where(to > .5, .62, sm[i]); sm[i] = np.where(core > .5, .5, sm[i])
-        kx, kz = g["ax"], g["h"] - .060 + .42 * g["ax"]; key = np.minimum(np.hypot(kx, kz - .012) - .0165, np.maximum(kx - (.0065 + .26 * np.clip(-kz + .004, 0, .04)), np.maximum(kz - .012, -.034 - kz))); cc = mix(cc, np.array([.66, .64, .58]) * (.9 + .2 * n1[i])[:, None], ss(.0022, -.0012, key + .004 * n2[i]) * ss(-.9, -.1, n2[i] + n1[i] + .35) * .9)
         c[i] = cc
     return np.clip(c, 0, 1), me, np.clip(sm * (1 - .4 * occ[0]) + .05 * n2, 0, 1), gl

@@ -7,11 +7,11 @@ First: python gloam_rig.py OLD_WELD.glb WORK (his skeleton with the new proporti
 OLD_WELD.glb and OLD_TEXTURES_DIR are his 2026-11-29 model, unpacked, and its maps; Wisp, the key ring, the tabard embroidery and the R.I.P.
 heel come from them. They are in git: git show 5c8f35988:unity/Tools~/models/heroes_hd/SB_Hero_gloam_HD.glb (and _albedo.jpg, _glow.png).
 The copied maps go through compress-textures.py, then bake-maps.mjs gloam --force --normal keep.
-Half of him is sculpted and painted and the other half mirrors it, on the sheet too; the tunic's hanging panels, his strap, keys and Wisp are whole."""
+Half of him is sculpted and painted and the other half mirrors it, on the sheet too; the tunic's hanging panels, his strap, keys and Wisp are whole. The headdress is gloam_crown.py."""
 import sys, os, numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 SHEET = 2048; BODY = (0, 0, 2048, 1472)            # px from the top left; below it the panels (gloam_cloth.py) and Wisp
-TRIS, FACE = 9300, 1700
+TRIS, FACE = 8250, 1700
 
 
 def ev(P): import gloam_body as B; B.FINE[0] = 0.; return B.body(P)[0].astype(np.float32)
@@ -155,6 +155,8 @@ def glue(work, old, tex, out):
             Wt = np.zeros((len(V), len(names)))
             for n, q in w.items(): Wt[:, I[n]] += q
         add(V, F, U, Wt)
+    import gloam_crown as K
+    for V, F, U, w in K.parts(): Wt = np.zeros((len(V), len(names))); Wt[:, I["Head"]] = 1; add(V, F, U, Wt)
     # Wisp and the key ring, as they were
     h = g.Hero(old); b2 = lambda P: np.stack([P[:, 0], -P[:, 2], P[:, 1]], 1); oV, oN, oU, oF = b2(h.V), b2(h.N), h.UV.copy(), h.F; dom = np.array(h.jnames)[h.J[np.arange(len(h.W)), h.W.argmax(1)]]; G0 = h.globals_(h.rest); o0 = {n: b2(G0[k][:3, 3][None])[0] for n, k in zip(h.jnames, h.joints)}
     pos, rest, turn = st["pos"].copy(), st["rest"].copy(), st["turn"].copy()
@@ -163,7 +165,7 @@ def glue(work, old, tex, out):
     for grp, sh, rect in ((("wisp",), None, True), (("sb_64",), hang - o0["sb_64_0"], False)):
         vm = np.array([d.startswith(grp) for d in dom]); ff = oF[vm[oF].all(1)]; us = np.unique(ff); mp = np.full(len(oV), -1); mp[us] = np.arange(len(us)); U = oU[us] * [2048, 1024]; Wt = np.zeros((len(us), len(names)))
         for k in range(4): np.add.at(Wt, (np.arange(len(us)), [I[h.jnames[q]] for q in h.J[us, k]]), h.W[us, k])
-        if grp[0] == "wisp": P = oV[us] + (rest[I["wisp"]] - o0["wisp"]); U = U - C.OLD_WISP[:2] + C.WISP[:2]
+        if grp[0] == "wisp": P = oV[us] + (rest[I["wisp"]] - o0["wisp"]); U = (U - C.OLD_WISP[:2]) * C.WISP[2] / C.OLD_WISP[2] + C.WISP[:2]
         else:
             P = oV[us] + sh; Q = U.copy()
             for k, (x, y) in C.OLD_SW.items(): m = np.abs(U[:, 0] - x - 30) < 35; Q[m] = (U[m] - [x + 30, y + 30]) * .7 + [C.SW[k][0] + 24, C.SW[k][1] + 24]
@@ -200,8 +202,8 @@ def glue(work, old, tex, out):
     def sheet(kind, size, fill):
         im = Image.new("RGB", (size, size), fill); k = size / SHEET; im.paste(T(b[{"albedo": "alb", "normal": "nrm"}.get(kind, "mat")] if kind != "glow" else np.repeat(b["mat"][..., 2:], 3, 2), int(BODY[2] * k), int(BODY[3] * k)), (0, 0))
         if kind == "albedo":
-            for (x, y, w, h), a in C.pictures(tex).items(): im.paste(T(a, w, h) if a.shape[:2] != (h, w) else Image.fromarray(a), (x, y))
-        if kind == "glow": gl = Image.open(f"{tex}/SB_Hero_gloam_HD_glow.png").convert("RGB"); q = gl.width / 2048; x, y, w, h = C.OLD_WISP; im.paste(gl.crop([int(v * q) for v in (x, y, x + w, y + h)]).resize((int(w * k), int(h * k))), (int(C.WISP[0] * k), int(C.WISP[1] * k)))
+            for (x, y, w, h), a in {**C.pictures(tex), **K.pictures()}.items(): im.paste(T(a, w, h) if a.shape[:2] != (h, w) else Image.fromarray(a), (x, y))
+        if kind == "glow": gl = Image.open(f"{tex}/SB_Hero_gloam_HD_glow.png").convert("RGB"); q = gl.width / 2048; x, y, w, h = C.OLD_WISP; im.paste(gl.crop([int(v * q) for v in (x, y, x + w, y + h)]).resize((int(C.WISP[2] * k), int(C.WISP[3] * k))), (int(C.WISP[0] * k), int(C.WISP[1] * k))); x, y, w, h = K.GLOW; im.paste((230,) * 3, [int(v * k) for v in (x, y, x + w, y + h)])
         if kind == "mat": a = np.asarray(im).copy(); a[..., 2] = 0; a[int(BODY[3] * k):] = [0, 60, 0]; im = Image.fromarray(a)
         return im
     n = f"{out}/SB_Hero_gloam_HD_"; sheet("albedo", 2048, (90, 90, 95)).save(n + "albedo.jpg", quality=91, subsampling=0); sheet("normal", 1024, (128, 128, 255)).save(n + "normal.jpg", quality=92, subsampling=0); sheet("glow", 1024, (0, 0, 0)).convert("L").save(n + "glow.png"); sheet("mat", 512, (0, 60, 0)).save(n + "mat.png")

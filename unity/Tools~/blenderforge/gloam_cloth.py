@@ -4,7 +4,7 @@ parts(old, tex) -> list of (V, F, uv in sheet pixels, weights {bone: array}); sh
 import numpy as np, gloam_body as B
 from gloam_shapes import A, ss, bump, noise, fbm, path
 from PIL import Image
-S = 2048; FRONT = (0, 1500, 1024, 522); WISP = (1032, 1500, 502, 502); BACK = (1542, 1500, 500, 240); SIDE = (1542, 1744, 500, 224); HEEL = (1542, 1972, 158, 72); SW = {"silver": (1704, 1972, 48, 48), "bronze": (1756, 1972, 48, 48), "iron": (1808, 1972, 48, 48), "lining": (1860, 1972, 90, 72), "strap": (1954, 1972, 88, 72)}
+S = 2048; FRONT = (0, 1500, 1024, 522); WISP = (1032, 1500, 400, 400); BACK = (1542, 1500, 500, 150); SIDE = (1542, 1654, 500, 150); HEEL = (1542, 1972, 158, 72); SW = {"silver": (1704, 1972, 48, 48), "bronze": (1756, 1972, 48, 48), "iron": (1808, 1972, 48, 48), "lining": (1860, 1972, 90, 72), "strap": (1954, 1972, 88, 72)}
 OLD_WISP = (1546, 0, 502, 502); OLD_SW = {"silver": (1840, 520), "bronze": (1910, 520), "iron": (1980, 520)}
 
 
@@ -85,7 +85,7 @@ def pictures(tex):
     c, a, b, x, y = cloth(H, Wd, 101); m = ss(26, 62, x) * ss(Wd - 26, Wd - 62, x) * ss(H - 40, H - 90, y); lum = P.max(2, keepdims=True); P2 = np.clip(P * (1 + .10 * a[..., None]), 0, 1); c = c * (1 - m[..., None]) + P2 * m[..., None]; d = np.minimum(np.minimum(x, Wd - 1 - x), H - 1 - y); c = trimmed(c, np.where(y > 90, d, 99), b, 24.); belt = y < 90; c[belt] = O[:, 1024:1546][:90][:, :][belt[:90]]
     fr = (y > H - 60) * np.clip((y - (H - 60)) / 60, 0, 1) * .5; c *= (1 - fr)[..., None]; out[FRONT] = np.rot90(np.clip(c, 0, 1), 1)      # turned on its side: v runs along the sheet
     c, a, b, x, y = cloth(500, 240, 111); d = np.minimum(np.minimum(x, 239 - x), 499 - y); out[BACK] = np.transpose(trimmed(c, d, b, 14.), (1, 0, 2))
-    c, a, b, x, y = cloth(SIDE[3], SIDE[2], 121, .92); d = np.minimum(np.minimum(x, SIDE[2] - 1 - x), SIDE[3] - 1 - y); out[SIDE] = trimmed(c, d, b, 13.)
+    c, a, b, x, y = cloth(224, 500, 121, .92); d = np.minimum(np.minimum(x, 499 - x), 223 - y); out[SIDE] = trimmed(c, d, b, 13.)
     c, *_ = cloth(72, 90, 131, .42); out[SW["lining"]] = c; g = np.random.default_rng(4).normal(0, 1, (72, 88, 1)); s = np.ones((72, 88, 3)) * [.105, .082, .075] * (1 + .10 * g); e = np.minimum(np.arange(88), 87 - np.arange(88))[None, :, None]; s = s * (1 + .9 * np.exp(-((e - 5) / 2.) ** 2) - .5 * np.exp(-(e / 2.) ** 2)); out[SW["strap"]] = s
     ox, oy, w, h = OLD_WISP; out[WISP] = O[oy:oy + h, ox:ox + w]; out[HEEL] = O[684:756, 1568:1726]
     for k, (ox, oy) in OLD_SW.items(): out[SW[k]] = O[oy + 6:oy + 54, ox + 6:ox + 54]
