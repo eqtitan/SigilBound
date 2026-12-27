@@ -2,7 +2,7 @@
 // Pure decisions: which PRs are ready (labels, checks, base), and the greedy plan over a trial-merge function that the
 // tool supplies (a real `git merge` plus lessons-merge in a scratch worktree). No git and no network here.
 
-// A PR as `gh pr list --json number,title,labels,isDraft,baseRefName,headRefOid,statusCheckRollup` gives it.
+// A PR in the shape of `gh pr list --json number,title,labels,isDraft,baseRefName,headRefOid,statusCheckRollup` (fromRest makes it).
 // Returns null when the PR may join a stage of this kind, else the reason it may not.
 //   kind "auto": only stage:auto-ok PRs (no owner question).  kind "any": every label (the caller asks the owner).
 export function notReady(pr, { kind = "auto", base = "main" } = {}) {
@@ -16,6 +16,17 @@ export function notReady(pr, { kind = "auto", base = "main" } = {}) {
   const c = checksState(pr);
   if (c !== "green") return c === "none" ? "no checks run on its head" : `checks ${c}`;
   return null;
+}
+
+// The same PR and its checks from the REST API (cloud sessions have no GraphQL, so `gh pr list` answers 403 there). A re-run
+// replaces the older run of its own check suite only, as in the rollup: one red run in another suite still makes it red.
+export function fromRest(pull, checkRuns = []) {
+  const newest = new Map();
+  for (const c of checkRuns) { const k = `${c.check_suite?.id}/${c.name}`, o = newest.get(k); if (!o || c.id > o.id) newest.set(k, c); }
+  return {
+    number: pull.number, title: pull.title, labels: pull.labels ?? [], isDraft: !!pull.draft, baseRefName: pull.base?.ref, headRefOid: pull.head?.sha,
+    statusCheckRollup: [...newest.values()].map((c) => ({ name: c.name, status: (c.status ?? "").toUpperCase(), conclusion: (c.conclusion ?? "").toUpperCase() })),
+  };
 }
 
 // "green" | "running" | "red" | "none": the `checks` job of the Unity workflow on the PR's head (the merge gate, L001).

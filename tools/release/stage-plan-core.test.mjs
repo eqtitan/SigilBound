@@ -1,7 +1,7 @@
 // Stage planning decisions (node --test tools/release/*.test.mjs; lesson L215)
 import test from "node:test";
 import assert from "node:assert/strict";
-import { notReady, checksState, planStage, report, buildErrors } from "./stage-plan-core.mjs";
+import { notReady, checksState, planStage, report, buildErrors, fromRest } from "./stage-plan-core.mjs";
 
 const pr = (number, o = {}) => ({ number, title: `PR ${number}`, labels: [{ name: "stage:auto-ok" }], isDraft: false, baseRefName: "main",
   statusCheckRollup: [{ name: "checks", status: "COMPLETED", conclusion: "SUCCESS" }, { name: "android", status: "COMPLETED", conclusion: "SKIPPED" }], ...o });
@@ -90,3 +90,14 @@ test("build errors are read from a dotnet log: file, line, code, message; repeat
   assert.deepEqual(buildErrors("Build succeeded.\n    0 Error(s)"), []);
 });
 
+
+test("a PR read over REST: a re-run replaces its own suite's run, another suite's red run still counts", () => {
+  const pull = { number: 7, title: "x", draft: false, labels: [{ name: "stage:auto-ok" }], base: { ref: "main" }, head: { sha: "abc" } };
+  const c = (id, suite, conclusion, status = "completed") => ({ id, name: "checks", status, conclusion, check_suite: { id: suite } });
+  assert.equal(notReady(fromRest(pull, [c(1, 1, "failure"), c(2, 1, "success")])), null);
+  assert.equal(notReady(fromRest(pull, [c(2, 1, "success"), c(1, 2, "failure")])), "checks red");
+  assert.equal(notReady(fromRest(pull, [c(1, 1, null, "in_progress")])), "checks running");
+  assert.equal(notReady(fromRest(pull)), "no checks run on its head");
+  assert.equal(notReady(fromRest({ ...pull, draft: true })), "draft");
+  assert.match(notReady(fromRest({ ...pull, base: { ref: "x" } })), /stacked on x/);
+});

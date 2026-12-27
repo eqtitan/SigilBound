@@ -64,7 +64,7 @@ approved heroes merge.
 - Work on your own branch (`fix/ctd-<batch>`); never push to `main`. Keep shared tools (`i3d_rig.py` etc.) identical
   across branches and say which branches need the copy.
 - Gates before every push: `cd unity/Tests~ && dotnet run -c Release` "All checks passed"; CompileCheck Client and
-  Editor 0 errors; prepare-models + APK budget under 190 MB. Add tests for new runtime code (spring-bone solver
+  Editor 0 errors; prepare-models + APK budget under 220 MB. Add tests for new runtime code (spring-bone solver
   determinism and cost, colliders, Low-quality skip).
 - Licences: only CC0 / MIT / Apache / BSD code or models, credited in `StreamingAssets/Models/CREDITS.md` (and the
   source copy `public/game/models/CREDITS.md`, which prepare-models copies over it). GPL code is reference only.

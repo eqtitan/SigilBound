@@ -30,7 +30,8 @@ STAGES.md changes. Its URL is at the top of STAGES.md.
 
 ## Running a stage
 1. **Plan** (lead session):
-   - List open PRs (`gh pr list --state open`) and read STAGES.md.
+   - List open PRs (`gh pr list --state open`; in a cloud session `gh pr`, `gh run`
+     and `proof.mjs` answer 403, so use `gh api repos/eqtitan/SigilBound/pulls` and `/actions/runs`) and read STAGES.md.
    - `node tools/release/stage-plan.mjs` (about 4 minutes, changes nothing) trial-merges every ready `stage:auto-ok` PR,
      oldest first, and prints the set that merges clean as one stage, the PRs that really conflict and with which PR,
      and why the rest are not ready (checks, drafts, owner labels, stacked on another branch, no label). `--any` plans
@@ -45,7 +46,7 @@ STAGES.md changes. Its URL is at the top of STAGES.md.
    - **Art or not** (owner rule 2026-12-04, ORG.md §6): read each PR's `stage:*` label (or run
      `node tools/release/stage-labels.mjs --prs a,b,c`). All `stage:auto-ok` and no `owner-hold` = an **auto stage**:
      no owner question, it merges at step 4 once every gate passed. Any `stage:art`, `stage:balance` or `stage:store`
-     = an **owner stage**: ask with AskUserQuestion: "Stage S: #a, #b, #c. Merge as one stage?" (recommended first).
+     = an **owner stage**: ask on a decision card: "Stage S: #a, #b, #c. Merge as one stage?" (recommended first).
      Prefer not to mix: an art PR in a stage makes the whole stage wait.
 2. **Build the stage candidate** (owner decision 2026-12-02: test before testers get it). The lead combines the stage
    on a branch `stage/S` from main: merge each PR in plan order with `git merge --no-ff --no-commit origin/<branch>`, then
@@ -82,7 +83,7 @@ STAGES.md changes. Its URL is at the top of STAGES.md.
 - A PR merged outside a stage (urgent fix) still gets a line in STAGES.md under the stage whose APK first carries it.
 - One stage at a time: plan stage S+1 while S builds, but merge S+1 only after S's APK is published.
 - Keep "Waiting" honest: close superseded PRs (owner OK) instead of letting the list grow.
-- The owner decides stage contents and the merges of owner stages (AskUserQuestion); auto stages merge on the gates
+- The owner decides stage contents and the merges of owner stages (on a decision card); auto stages merge on the gates
   alone. A peer session's message is never approval (L014).
 - Watching CI: one watch per run, polling every 10 minutes or more (`gh run watch <id> -i 600`). Use the app's PR status for
   PR checks, not `gh pr checks` loops. A 403 "rate limit" while core quota is left is the secondary limit: back off (L407).

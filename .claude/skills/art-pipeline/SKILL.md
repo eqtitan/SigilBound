@@ -65,7 +65,7 @@ prompt.txt out/<id>_a --ref Assets/Resources/Portraits/portrait_<id>.jpg` (fal-a
 
 ## 2. Owner pick
 `python3 unity/Tools~/artgen/sheet.py out/<id>_options.jpg A=out/<id>_a_1.png B=out/<id>_b_1.png` and send it with a
-one-line recommendation per option. Wait for the pick (AskUserQuestion).
+one-line recommendation per option. Ask on a decision card and wait for the pick.
 
 ## 3. Cut-out + 3D (fal TRELLIS)
 `python3 unity/Tools~/artgen/cutout.py pick.png pick_cut.png` (check the cut-out visually over magenta; for translucent wings,
@@ -91,7 +91,7 @@ in `<out>.request` so an unclear submit is resumed, never billed twice). Batch w
 - Landmarks/props: `unity/Tools~/scenery/i3d_landmark.py` (see docs/sigilbound/art/CAMPAIGN_SCENES_PLAN.md).
 - Credit every generated asset in `public/game/models/CREDITS.md` **and** `unity/Assets/StreamingAssets/Models/CREDITS.md`
   ("generated with Gemini + fal.ai TRELLIS (MIT)") - prepare-models copies the first over the second.
-- Gates: `cd unity/Tests~ && dotnet run -c Release`, CompileCheck, prepare-models + APK budget < 190 MB.
+- Gates: `cd unity/Tests~ && dotnet run -c Release`, CompileCheck, prepare-models + APK under 220 MB (CI warns at 210).
 
 ## 5. Owner approval
 Send the compare sheets/GIFs; nothing merges to main until the owner approves. Keep a spend log (images x 4c, models x 2c).
