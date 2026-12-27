@@ -792,12 +792,13 @@ namespace Sigilbound.Client
                 foreach (var g in G.S.gear.Where(g => g.Slot == _slot).OrderByDescending(Game.GearScore)) _gearOrder.TryAdd(g.uid, _gearOrder.Count);
             }
             var list = G.S.gear.Where(g => g.Slot == _slot && _gearOrder.ContainsKey(g.uid)).OrderBy(g => _gearOrder[g.uid]).ToList();
-            float tap = Mathf.Max(44, Ui.Tap), rowH = UiLayout.GearRowH(tap);
+            float tap = Mathf.Max(44, Ui.Tap), rowH;
             // Wide: the gear stands in as many columns as fit, and the two buttons share the title's row (it was one phone column
             // in the middle of the screen, two items to a page).
             bool wide = Ui.Landscape && Ui.W >= UiLayout.TwoColMin;
             float pw = Ui.W - Pad * 2; int cols = wide ? UiLayout.GearCols(pw) : 1, rows = (list.Count + cols - 1) / cols;
             float colW = (pw - (cols - 1) * UiLayout.GearColGap) / cols;
+            rowH = UiLayout.GearRowH(tap, colW);
             float content = (wide ? 30 + tap : 80 + tap * 2) + Mathf.Max(1, rows) * (rowH + 8) + 24;
             _scroll = Scroller.Begin(area, _scroll, content);
             float y = 8;
@@ -818,11 +819,12 @@ namespace Sigilbound.Client
             {
                 var g = list[gi];
                 // Core/UiLayout.GearRow: the name on its own line across the row (at 1024x768 it ran under Lock), then
-                // the stats on the left beside two 48 dp button rows: Lock and Upgrade, Sell and Equip (the Primary, last).
+                // the stats on the left beside two 48 dp button rows: Lock and Upgrade, Sell and Equip (the Primary, last). A wide
+                // card has all four in one row, so more pieces fit on a phone held sideways.
                 var r = new Rect(Pad + gi % cols * (colW + UiLayout.GearColGap), y + gi / cols * (rowH + 8), colW, rowH);
                 var owner = G.GearOwner(g);
                 Ui.CardFrame(r, false, Palette.GearRarity(g.rarity));
-                var L = UiLayout.GearRow(Ui.ToBox(r), Ui.CardBorder, tap);
+                var L = UiLayout.GearRow(Ui.ToBox(r), Ui.CardBorder, tap, g.level < GearMaxLevel, owner == null && !g.locked);
                 Ui.Text(Ui.ToRect(L.Name), $"{Ui.ColorTag(GearRarityNames[g.rarity], Palette.GearRarity(g.rarity))} {g.Set} {g.Slot} +{g.level}", 14, Palette.Text, FontStyle.Bold);
                 Ui.Text(Ui.ToRect(L.Main), $"{SlotMainStat(g.Slot).ToString().ToUpper()} +{Game.GearMainValue(g)}", 13, Palette.Text);
                 Ui.Text(Ui.ToRect(L.Subs), string.Join(" · ", g.subs.Select(s => SkillText.StatName((Stat)s.stat, s.val))) + (owner != null ? $"\nOn {Hero(owner.id).ShortName}" : ""), 11, Palette.Hex("#c9bda6"), FontStyle.Normal, TextAnchor.UpperLeft, true);

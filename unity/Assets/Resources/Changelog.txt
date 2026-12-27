@@ -10,6 +10,8 @@ fix: Kasimir, Corwin, Nocturne and Kaito have their slicked-back hair all the wa
 fix: Lumen, Emeric, Abel, Vaelith, Wick, Oswin, Amber, Merrit and Aurelia have close-cropped hair over the sides and the back of the neck, fading naturally at the hairline.
 ## 2026-12-27 | Small fixes
 fix: The fight now waits while you read a tip that opens in battle.
+fix: On phones with a camera hole, the gear, quest, achievement and Ember Orchard pages fit the screen again.
+change: The gear page shows more pieces at once on a phone held sideways.
 ## 2026-12-27 | Pyrrhus, Leofric, Aldric and Ondessa fight their own way
 new: Pyrrhus, Leofric, Sir Aldric and Ondessa have moves of their own: how they stand, attack, guard, celebrate, and their ultimates.
 new: Pyrrhus breaks the ground with his hammer, Leofric leaps like a whale and lands spear first, and Aldric covers the light with his shield before the blade falls.
