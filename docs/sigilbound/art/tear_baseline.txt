@@ -178,7 +178,8 @@ kaito area=332 loose=0 still=149 sunk=16 float=0 holes=7466
 kasimir area=735 loose=0 still=0 sunk=11 float=0 holes=17103
 kestrel area=168 loose=0 still=20 sunk=23 float=83 holes=10316
 kettle area=113 loose=0 still=0 sunk=66 float=0 holes=0
-kharra area=1015 loose=0 still=0 sunk=33 float=11 holes=1344
+# kharra 2026-12-26: both arms rebuilt as boulders (stone_arms.mjs). still 42 is one shoulder stone, rigid on the collarbone; frames looked at.
+kharra area=120 loose=0 still=42 sunk=37 float=0 holes=680
 lazlo area=14440 loose=0 still=0 sunk=22 float=92 holes=2178
 leofric area=606 loose=0 still=0 sunk=16 float=0 holes=9912
 linnet area=169 loose=0 still=244 sunk=16 float=0 holes=10290
