@@ -127,6 +127,10 @@ namespace Sigilbound.Client
         {
             Ui.Solid(r);
             var t = Tex(name); if (t == null) return false;
+            // The chips' middle crest is part of their plate: on a nearly square button (the gear page's Lock) it was squeezed into
+            // a seam down the middle. There they take the Secondary plate, whose crest is drawn on top at its own shape.
+            if (name.StartsWith("button_chip", System.StringComparison.Ordinal) && Tex("button_secondary") != null && UiLayout.ChipTooNarrow(r.width, r.height))
+            { name = "button_secondary"; t = Tex(name); }
             var vn = Variants(name);
             var tp = pressed ? Tex(vn.pressed) : null;
             Draw9(r, tp ?? t, Border(tp != null ? vn.pressed : name, 24));

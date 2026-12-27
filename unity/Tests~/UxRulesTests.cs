@@ -557,6 +557,10 @@ static class UxRulesTests
         }
         check(Method(screens, "void DrawHomeWide(Rect area)").Contains("HomeLayout.ShiftFor(") && app.Contains("Arena.MenuShift = Screen == ScreenId.Home") && Src("Arena.cs").Contains("pos += Vector3.right * _menuShift"),
             "ux rule 12: compact Home slides the menu camera by that shift (and only on Home)");
+        // Full-width pages count from 0 to Ui.W, so W must be the safe area's width: with the whole screen's, the gear page, quests,
+        // achievements and the Orchard ran off the right edge of a phone with a camera hole (owner, 2026-12-26).
+        check(app.Contains("Ui.Begin(wide, !ModalOpen, wide && Screen != ScreenId.Battle)") && Src("Ui.cs").Contains("Offset = x0; W = x1 - x0;"),
+            "ux rule 6: full-width menu pages lay out inside the camera hole and the rounded corners");
         // Equipment rows: the name has its own line, clear of Lock and Upgrade, inside the frame (column and portrait widths).
         {
             var errs = new List<string>();
@@ -570,6 +574,17 @@ static class UxRulesTests
                     if (gr.Name.W < 280) errs.Add($"{w:0}: name {gr.Name.W:0} wide");
                     if (gr.Subs.H < 30) errs.Add($"{w:0}/{tap:0}: sub-stats {gr.Subs.H:0} tall");
                 }
+            // A wide card (a phone held sideways, 63 = large targets on the owner's phone): one row of buttons, three lines of stats.
+            foreach (float tap in new[] { 44f, 54f, 63f })
+                foreach (float w in new[] { UiLayout.GearFlatMin, 484f })
+                    foreach (var (up, sell) in new[] { (true, true), (true, false), (false, true), (false, false) })
+                    {
+                        var gr = UiLayout.GearRow(new Box(16, 0, w, UiLayout.GearRowH(tap, w)), cardB, tap, up, sell);
+                        var parts = new List<Box> { gr.Name, gr.Main, gr.Subs, gr.Lock, gr.Equip }; if (up) parts.Add(gr.Up); if (sell) parts.Add(gr.Sell);
+                        for (int i = 0; i < parts.Count; i++) { if (!parts[i].Inside(gr.Inner)) errs.Add($"flat {w:0}/{tap:0}: part {i} {parts[i]} outside {gr.Inner}"); for (int j = i + 1; j < parts.Count; j++) if (parts[i].Overlaps(parts[j])) errs.Add($"flat {w:0}/{tap:0}: parts {i}/{j} overlap"); }
+                        if (gr.Subs.W < 95 || gr.Subs.H < 40) errs.Add($"flat {w:0}/{tap:0}: sub-stats {gr.Subs.W:0}x{gr.Subs.H:0}");
+                        if (UiLayout.GearRowH(tap, w) >= UiLayout.GearRowH(tap)) errs.Add($"flat {w:0}/{tap:0}: no shorter than two rows");
+                    }
             check(errs.Count == 0 && Method(screens, "void DrawEquip(Rect area)").Contains("UiLayout.GearRow("), $"ux rule 12: equipment rows put the item name on its own line, clear of Lock (1024x768 ran it under){(errs.Count > 0 ? "; " + errs[0] : "")}");
         }
         check(!prep.Contains("Ui.Plate(r, Ui.Kind.ChipOn)") && !screens.Contains("Ui.Plate(r, Ui.Kind.ChipOn)") && prep.Contains("UiLayout.Picker(Ui.ToBox(R), tap)") && prep.Contains("Ui.CardFrame(pr, false"),

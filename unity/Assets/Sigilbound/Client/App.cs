@@ -580,7 +580,7 @@ namespace Sigilbound.Client
             bool wide = Screen == ScreenId.Battle || Screen == ScreenId.Modes || ((Screen == ScreenId.Campaign || Screen == ScreenId.Prep || Screen == ScreenId.Home || Screen == ScreenId.Calendar) && Ui.Landscape);
             if (Ui.Landscape && WidePage(Screen)) wide = true;   // full-width menu pages (MenuPages.cs)
             if (Screen == ScreenId.Friends && Ui.Landscape && FriendsSoonShown) wide = true;   // the coming-soon page beside the team
-            Ui.Begin(wide, !ModalOpen);
+            Ui.Begin(wide, !ModalOpen, wide && Screen != ScreenId.Battle);   // the battle's own HUD keeps clear of the camera hole itself
             Column(0, 0);
             GUI.enabled = !ModalOpen; // a modal blocks taps on the screen behind it
             if (Screen == ScreenId.Battle) { Battle.DrawHud(); Tutorial.DrawBattle(this); DrawModalAndToasts(); return; }

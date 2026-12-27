@@ -38,11 +38,15 @@ namespace Sigilbound.Client
         public static float Offset { get; private set; }          // logical x of the layout's left edge
         public static float Left => -Offset;                       // the screen's left edge, in layout x
         public static float H => Screen.height / Scale;
+        // A phone's camera hole and pixel density for a PC or CI player (pixels off each side): Screen.safeArea is the whole window there, so a page that
+        // ran off a phone's right edge looked fine in every test (owner's phone, 2026-12-26).
+        public static float TestInsetLeft, TestInsetRight, TestDpi;
+        static Rect SafePx { get { var s = Screen.safeArea; if (TestInsetLeft + TestInsetRight > 0) { s.xMin += TestInsetLeft; s.xMax -= TestInsetRight; } return s; } }
         public static Rect Safe                       // safe area in layout units
         {
             get
             {
-                var s = Screen.safeArea; float k = Scale;
+                var s = SafePx; float k = Scale;
                 return new Rect(s.x / k - Offset, (Screen.height - s.yMax) / k, s.width / k, s.height / k);
             }
         }
@@ -53,7 +57,7 @@ namespace Sigilbound.Client
         // 2.25 px in a unit, so a fixed size in units comes out smaller in dp than it looks on a PC screen.
         public static float Dp(float dp)
         {
-            float dpi = Screen.dpi;
+            float dpi = TestDpi > 0 ? TestDpi : Screen.dpi;
             if (dpi <= 0) dpi = Application.isMobilePlatform ? 400f : 96f;
             return dp * Mathf.Max(1f, dpi / 160f) / Scale;
         }
@@ -347,10 +351,18 @@ namespace Sigilbound.Client
         // fullWidth: lay out across the whole screen (battle HUD). Otherwise a ColumnW-wide column,
         // centred in landscape. Call once per OnGUI before drawing.
         // typing: this is the screen or dialog with the text boxes, which moves up while the phone's keyboard is open.
-        public static void Begin(bool fullWidth = false, bool typing = false)
+        // insideSafe: a full-width page whose W is the width between the camera hole and the far edge, and whose x = 0 is where
+        // that starts, so a page that counts from 0 to W fits. (The pages were moved clear of the hole but still W = the whole
+        // screen, so their right side was cut off on the owner's phone, 2026-12-26.) Left and FullW still reach the screen's edges.
+        public static void Begin(bool fullWidth = false, bool typing = false, bool insideSafe = false)
         {
             W = fullWidth || !Landscape ? FullW : Mathf.Min(ColumnW, FullW);
             Offset = (FullW - W) / 2f;
+            if (insideSafe && fullWidth)
+            {
+                var px = SafePx; float x0 = Mathf.Clamp(px.x / Scale, 0, FullW), x1 = Mathf.Clamp(px.xMax / Scale, 0, FullW);
+                if (x1 - x0 > FullW * 0.5f) { Offset = x0; W = x1 - x0; }   // a safe area not read yet (frame 1): the whole width
+            }
             GUI.matrix = Matrix4x4.TRS(new Vector3(Offset * Scale, typing ? -SoftKeyboard.Lift * Scale : 0, 0), Quaternion.identity, new Vector3(Scale, Scale, 1));
             NotePointer();
             if (_system == null) _system = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");

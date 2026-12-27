@@ -279,13 +279,32 @@ namespace Sigilbound.Core
         // and the sub-stats on the left beside two button rows on the right: Lock and Upgrade, Sell and Equip.
         public struct GearRowRects { public Box Inner, Name, Main, Subs, Lock, Up, Sell, Equip; }
         public const float GearNameH = 22, GearLockW = 64, GearUpW = 104;
-        public static float GearRowH(float tap) => GearNameH + 2 * tap + 4 + 2 + 2 * 10;
-        public static GearRowRects GearRow(Box r, Border9 frame, float tap)
+        // From this card width on, the four buttons stand in one row and the card is one button tall (UxRulesTests checks the room left for the stats).
+        public const float GearFlatMin = 440, GearFlatLockW = 62, GearFlatSellW = 58, GearFlatUpW = 88, GearFlatGap = 4;
+        public static bool GearFlat(float w) => w >= GearFlatMin;
+        public static float GearRowH(float tap, float w = 0) => GearFlat(w) ? GearNameH + 2 + Math.Max(tap, 64) + 2 * 10 : GearNameH + 2 * tap + 4 + 2 + 2 * 10;
+        // A chip this narrow squeezes the crest painted in the middle of its plate (button_chip: 224 of its 583 px are the ends).
+        public static bool ChipTooNarrow(float w, float h) => w < h * 1.5f;
+        public static GearRowRects GearRow(Box r, Border9 frame, float tap, bool up = true, bool sell = true)
         {
             var g = new GearRowRects { Inner = FrameInner(r, frame, CardFrameK) };
             var i = g.Inner;
             g.Name = new Box(i.X + 4, i.Y, Math.Max(0, i.W - 8), GearNameH);
             float by = g.Name.YMax + 2, ux = i.XMax - GearUpW, lx = ux - GearLockW - 6;
+            if (GearFlat(r.W))
+            {
+                // From the right: Equip, Lock, Sell, Upgrade. The stats take the room of a button that isn't there. Upgrade is the
+                // last, so nothing slides under a finger that taps it once more when the piece reaches its top level.
+                float ty = by + Math.Max(0, i.YMax - by - tap) / 2, x = i.XMax - GearFlatUpW;
+                g.Equip = new Box(x, ty, GearFlatUpW, tap);
+                x -= GearFlatGap + GearFlatLockW; g.Lock = new Box(x, ty, GearFlatLockW, tap);
+                if (sell) { x -= GearFlatGap + GearFlatSellW; g.Sell = new Box(x, ty, GearFlatSellW, tap); }
+                if (up) { x -= GearFlatGap + GearFlatUpW; g.Up = new Box(x, ty, GearFlatUpW, tap); }
+                float sw = Math.Max(0, x - 6 - (i.X + 4));
+                g.Main = new Box(i.X + 4, by, sw, 18);
+                g.Subs = new Box(i.X + 4, by + 19, sw, Math.Max(0, i.YMax - by - 19));
+                return g;
+            }
             g.Up = new Box(ux, by, GearUpW, tap); g.Lock = new Box(lx, by, GearLockW, tap);
             g.Equip = new Box(ux, by + tap + 4, GearUpW, tap); g.Sell = new Box(lx, by + tap + 4, GearLockW, tap);
             float tw = Math.Max(0, lx - 8 - (i.X + 4));
