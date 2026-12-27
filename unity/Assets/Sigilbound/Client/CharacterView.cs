@@ -299,7 +299,8 @@ namespace Sigilbound.Client
                 float dt = Time.unscaledDeltaTime; total += dt;
                 if (!HeroModels.ImportQueued(Unit)) own += dt;
             }
-            if (this != null && !finished()) { ShowStandIn(true); CountStandIn("slow", own, total); }
+            // In a menu nothing depends on seeing the unit: its portrait card (LoadingPlaceholder) stays until the model is here, however slow.
+            if (this != null && !finished() && !_onMenu) { ShowStandIn(true); CountStandIn("slow", own, total); }
         }
         // Set by BattleController on the views it makes: a stand-in shown in battle is counted (L427). The proofs and the phone
         // check read the SBMODEL stand-in lines and the battle's SBPERF standins line, which should stay at zero.

@@ -60,9 +60,10 @@ namespace Sigilbound.Client
         }
 
         // The whole card (3:4), framed.
-        public static bool Card(Rect r, string heroId, Color frame)
+        public static bool Card(Rect r, string heroId, Color frame) => Card(r, Get(heroId), frame);
+        public static bool Card(Rect r, Texture2D t, Color frame)
         {
-            var t = Get(heroId); if (t == null) return false;
+            if (t == null) return false;
             Ui.Round(new Rect(r.x - 3, r.y - 3, r.width + 6, r.height + 6), frame, null, 10);
             GUI.DrawTexture(r, t, ScaleMode.ScaleAndCrop);
             return true;

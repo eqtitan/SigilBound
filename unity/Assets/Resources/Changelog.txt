@@ -8,6 +8,7 @@
 ## 2026-12-28 | Face the Titan
 new: The Titan stands on its own page, alive. Tap one of its moves and it shows you the move, with what it does to your team.
 change: The Titan's damage rewards are a track with your best of the day on it.
+fix: A hero or the Titan that loads slowly shows its painting in the menus, no longer a figure made of blocks.
 ## 2026-12-28 | Down the stairs
 new: The dungeons: ten floors go down like stairs, each with the face of who leads it, a crown on the bosses, and your runs left as lights.
 change: Tap a floor to see who waits there and what it gives. In the Sigil Forge you pick the gear set by its picture.

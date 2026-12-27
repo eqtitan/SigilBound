@@ -137,6 +137,7 @@ static class PerfPolicyTests
             q1 = hm.IndexOf("finally { Queue(id, -1); }", Math.Max(0, gate), StringComparison.Ordinal);
         check(q0 > 0 && gate > q0 && q1 > gate && hm.Contains("public static bool ImportQueued(Unit unit)"),
               "stand-ins: an import waiting its turn is marked queued for its model id until it starts (or its job ends)");
+        check(cv.Contains("if (this != null && !finished() && !_onMenu) { ShowStandIn(true);"), "stand-ins: a menu keeps the portrait card while a hero or the Titan loads slowly, never the block figure");
         check(cv.Contains("!PerfPolicy.StandInDue(own, total, titan)") && cv.Contains("if (!HeroModels.ImportQueued(Unit)) own += dt;") && !cv.Contains("Time.realtimeSinceStartup < giveUp"),
               "stand-ins: a view's stand-in clock holds while its import is queued");
         check(cv.Contains("SBMODEL stand-in shown in battle:") && bars.Contains("_views[u].InBattle = true;") && bc.Contains("SBPERF standins: {CharacterView.BattleStandIns} shown in battle")
