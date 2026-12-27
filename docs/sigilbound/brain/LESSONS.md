@@ -5768,3 +5768,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: before blaming a shader for a bright mark, colour the triangles by piece and mark back faces red from the shot's angle. HairFadeTests fails if the include cuts pixels out again. PerfBudgetTests fails if it cannot find the hair data of every hero in HairTint.txt: it had passed on 0 heroes after the data moved.
 - Related: L484, L494, L524
 - Evidence: runs 51989533354 (cut-out), 51997811545 (blended, gap still there), 51997816043; docs/sigilbound/art/HAIR_FADE.md
+
+## L544 - Forty-seven heroes showed their body through their clothes, and every check passed them
+- Status: solved
+- Systems: hero-models, animation
+- Symptom: gown heroes (Velka, Ember, Wren, Selene and 9 more) had a dark hole at the hip as soon as they moved; trouser heroes (Agathe, Clover, Hettie and 11 more) had pale specks on the legs; about 20 kit heroes (Nyx, Vesper, Briar, Wynn, Drift) had jagged patches of skin on their sleeves and mottled gloves.
+- Cause: three faults in one family. The body under a gown or trousers sits a few mm below the cloth but is weighted differently, so it comes through when a leg bends. The kit arms were joined from a bare body and a dressed one, and the join kept triangles of both in one surface. The tear check measures stretching and loose pieces, and none of this stretches or comes loose.
+- Fix: tuck_under.mjs finds the covered layer (another piece lies outside it, and it is unseen at rest), counts its pixels in posed frames and moves it towards the bone until it stays hidden; a gown also hangs up to 40 mm fuller. cloth_patches.mjs gives the skin triangles inside a sleeve a spot of the sleeve's own colour. Eleven gown heroes walk formally instead of jogging, and take a big hit in the head instead of kneeling (HeroAnim HdOverrides), because a jog puts a whole leg through any skirt.
+- Prevention: `node tuck_under.mjs measure HERO` for a new hero with a gown or loose trousers: over about 100 px of covered layer shows in a fight. Moving the skin patches inwards did not work: they share their vertices with the cloth, so the patch only gets smaller. Slivers on the men's kit trousers are cut-out tears in the cloth with their own 16-triangle patches; they were left alone.
+- Related: L245, L004
+- Evidence: unity/Tools~/models/tuck_under.mjs, cloth_patches.mjs; pictures of all 161 heroes standing, striking and falling, 2026-12-26

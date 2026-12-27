@@ -57,6 +57,18 @@ namespace Sigilbound.Core
             ["silas"] = new ClipOverride { Cast = "Sig_Silas_Cast", Support = "Sig_Silas_Support", Win = "Sig_Silas_Win", Fidget = new[] { "Sig_Silas_Flourish" } },   // his key and shield, for the same reason
             ["aelira"] = new ClipOverride { Run = "Walk_Gown_Loop", Walk = "Walk_Gown_Loop", Hit = new[] { "Hit_Chest_Gown" }, BigHit = new[] { "Hit_Head_Gown" }, Death = new[] { "Death01_Gown" }, Defeat = "Defeat_Slump_Gown" },
             ["ember"] = new ClipOverride { Run = "Walk_Formal_Loop", BigHit = new[] { "Hit_Head" } },
+            // the other floor-length kit gowns, measured with models/tuck_under.mjs (2026-12-26): the jog put a whole leg out through the skirt
+            ["auren"] = new ClipOverride { Run = "Walk_Formal_Loop", BigHit = new[] { "Hit_Head" } },
+            ["corvan"] = new ClipOverride { Run = "Walk_Formal_Loop", BigHit = new[] { "Hit_Head" } },
+            ["ignis"] = new ClipOverride { Run = "Walk_Formal_Loop", BigHit = new[] { "Hit_Head" } },
+            ["liora"] = new ClipOverride { Run = "Walk_Formal_Loop", BigHit = new[] { "Hit_Head" } },
+            ["lyra"] = new ClipOverride { Run = "Walk_Formal_Loop", BigHit = new[] { "Hit_Head" } },
+            ["oriel"] = new ClipOverride { Run = "Walk_Formal_Loop", BigHit = new[] { "Hit_Head" } },
+            ["orla"] = new ClipOverride { Run = "Walk_Formal_Loop", BigHit = new[] { "Hit_Head" } },
+            ["selene"] = new ClipOverride { Run = "Walk_Formal_Loop", BigHit = new[] { "Hit_Head" } },
+            ["umbra"] = new ClipOverride { Run = "Walk_Formal_Loop", BigHit = new[] { "Hit_Head" } },
+            ["velka"] = new ClipOverride { Run = "Walk_Formal_Loop", BigHit = new[] { "Hit_Head" } },
+            ["wren"] = new ClipOverride { Run = "Walk_Formal_Loop", BigHit = new[] { "Hit_Head" } },
             ["azura"] = new ClipOverride { Run = "Walk_Formal_Loop", BigHit = new[] { "Hit_Head" } },
             // build 48857772484: her leg and boot stood outside her closed gown in the cast, both hits, the win, the death and the
             // slump; each is a gown copy with the legs capped (blenderforge/gown_clips.py)

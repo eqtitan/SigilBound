@@ -22,6 +22,10 @@ fix: Solenne's legs no longer push through her gown when she runs or is hit.
 ## 2026-12-27 | Whole weapons, no more scraps
 fix: Benedict's mace and Morvoren's staff are whole again, without gaps in the handle.
 fix: The loose scraps that floated beside Benedict are gone.
+## 2026-12-27 | Neater clothes for 47 heroes
+fix: Gowns no longer open a dark hole at the hip when a hero moves: Velka, Ember, Wren, Selene and nine more.
+fix: Sleeves, gloves and trousers no longer show patches of skin poking through: Nyx, Vesper, Briar, Wynn, Agathe, Clover and 28 more.
+change: Heroes in long gowns now walk with poise instead of jogging through their skirts.
 ## 2026-12-27 | A clear view in the fish market
 fix: The market stalls in Saltreach Harbor no longer stand behind the Pause, Auto and speed buttons.
 ## 2026-12-27 | The Hollow, up close
