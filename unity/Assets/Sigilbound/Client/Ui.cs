@@ -974,6 +974,22 @@ namespace Sigilbound.Client
         }
 
         static string _tapKey;   // set by BackButton for the one call: the sound its tap makes
+        // Buttons side by side share one typeface. A label too long for the serif falls back to the sans face by itself (OneLinePx), so a
+        // row read "BEST TEAM  Auto-equip" in two faces. Inside using (Ui.SameFace(...)) the whole row goes sans when one label must.
+        static bool _rowSans;
+        public readonly struct FaceScope : System.IDisposable { readonly bool _was; public FaceScope(bool was) { _was = was; } public void Dispose() => _rowSans = _was; }
+        public static FaceScope SameFace(float height, params (string text, float width, int size, Kind kind)[] row)
+        {
+            var scope = new FaceScope(_rowSans);
+            if (Event.current != null && Event.current.type == EventType.Repaint)
+                foreach (var b in row)
+                {
+                    var lr = new Rect(0, 0, b.width, height); string t = Loc.Show(b.text); bool serif = SerifCanDraw(t);
+                    if (serif && OneLine(t, false)) OneLinePx(lr, t, ButtonPx(lr, t, b.size, true, b.kind), ref serif, b.kind);
+                    if (!serif) _rowSans = true;
+                }
+            return scope;
+        }
         public static bool Button(Rect r, string text, Kind k = Kind.Primary, int size = 15, bool enabled = true)
         {
             var hitR = HitRect(r);
@@ -983,7 +999,7 @@ namespace Sigilbound.Client
             text = Loc.Show(text);
             float iconS = tail ? Mathf.Min(16, r.height * 0.36f) : 0;
             var lr = tail ? new Rect(r.x, r.y, r.width - iconS - 4, r.height) : r; // the label's room, beside the icon
-            bool serif = SerifCanDraw(text);
+            bool serif = !_rowSans && SerifCanDraw(text);
             int px = ButtonPx(lr, text, size, serif && k != Kind.Ghost, k); // the player's text size, shrunk to fit the button (Ghost labels use the sans face)
             // One word, or a label with a trailing icon, never wraps (build 207: "TEAM ▶" broke into "TEA / M"): it
             // shrinks to fit on one line, as far as the 11-point floor, then takes the narrower sans face (as FitText).

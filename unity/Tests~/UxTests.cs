@@ -40,10 +40,9 @@ static class UxTests
 
         // Touch targets: 48 dp from the screen density, never under 44 units.
         check(ui.Contains("public static float Tap => Mathf.Max(44f, Dp(Accessibility.TapDp(Access.LargeTaps)));") && ui.Contains("dpi / 160f"), "ux: Ui.Tap is 48 dp (56 with larger tap targets; density aware, 44-unit floor)");
-        var list = prep.Substring(prep.IndexOf("void DrawStageList", StringComparison.Ordinal));
-        list = list.Substring(0, list.IndexOf("static void ScrollFade", StringComparison.Ordinal));
-        check(list.Contains("Mathf.Max(tap + 6") && list.Contains("Scroller.Begin") && list.Contains("Ui.Button(row, \"\", Ui.Kind.Ghost)") && list.Contains("new Rect(r.xMax - tap - 4, r.y + 2, tap, tap)"),
-            "ux: stage list rows are at least 48 dp, the whole row taps, the list scrolls, and the close button is 48 dp");
+        string road = Src("ChapterRoad.cs");
+        check(road.Contains("float tap = Mathf.Max(44, Ui.Tap)") && road.Contains("Mathf.Max(r.width, tap), r.height + MapLayout.RoadLabelH)") && road.Contains("Ui.ToRect(L.Close), Icon.Close") && road.Contains("if (on && open) { OpenPrep("),
+            "ux: an open chapter's stops are at least 48 dp to tap, a second tap goes in, and the close button is 48 dp");
         check(bc.Contains("float bs = Mathf.Max(48, Ui.Tap)") && !Regex.IsMatch(bc, "RoundButton\\(new Rect\\([^)]*, 40, 40\\)"), "ux: battle corner buttons are 48 dp (no 40-unit buttons left)");
 
         // Portrait (phone held upright) follows the same rules (PLAN step 111, in-house report S3): the battle HUD's

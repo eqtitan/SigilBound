@@ -144,61 +144,7 @@ namespace Sigilbound.Core
             return res;
         }
 
-        // ---------- team setup (landscape) ----------
-        public struct PrepRects
-        {
-            public bool Compact, Wheel;
-            public Box Header, Back, Title, Best, AutoEquip;
-            public Box Team;    // sub line, the four slots, Battle, presets (and the waves, compact)
-            public Box Waves;   // wheel, matchup and waves (wide); empty when compact
-            public Box Picker;  // filter chips, sort chips and the hero picker
-        }
-        public const float BackW = 104, BestW = 112, AutoEquipW = 112;
-        // One header row (Back, the title, Best team, Auto-equip), then three columns at 16:9 and wider, or two
-        // (team, picker) below NarrowW, with the waves under the team.
-        public static PrepRects Prep(Box area, float tap, float fullW)
-        {
-            float pad = 12, gap = 10;
-            var p = new PrepRects { Compact = Compact(fullW) };
-            p.Header = new Box(area.X + pad, area.Y + 8, area.W - 2 * pad, tap);
-            p.Back = new Box(p.Header.X, p.Header.Y, Math.Max(BackW, tap), tap);
-            p.AutoEquip = new Box(p.Header.XMax - AutoEquipW, p.Header.Y, AutoEquipW, tap);
-            p.Best = new Box(p.AutoEquip.X - 6 - BestW, p.Header.Y, BestW, tap);
-            p.Title = new Box(p.Back.XMax + 10, p.Header.Y, Math.Max(0, p.Best.X - 10 - (p.Back.XMax + 10)), tap);
-            float y0 = p.Header.YMax + 8, bh = area.YMax - 8 - y0, x0 = area.X + pad, w = area.W - 2 * pad;
-            if (p.Compact)
-            {
-                float lw = (w - gap) * 0.5f;
-                p.Team = new Box(x0, y0, lw, bh);
-                p.Picker = new Box(x0 + lw + gap, y0, w - lw - gap, bh);
-                p.Waves = new Box(x0, y0, 0, 0);
-            }
-            else
-            {
-                float lw = area.W * 0.36f - pad, mw = area.W * 0.27f - gap;
-                p.Team = new Box(x0, y0, lw, bh);
-                p.Waves = new Box(p.Team.XMax + gap, y0, mw, bh);
-                p.Picker = new Box(p.Waves.XMax + gap, y0, area.XMax - pad - (p.Waves.XMax + gap), bh);
-                p.Wheel = true;
-            }
-            return p;
-        }
-        // Inside the team column: the sub line, the four slots, Battle and the presets row, top to bottom.
-        public struct TeamRects { public Box Sub; public Box[] Slots; public Box Go; public Box[] Presets; public Box Rest; }
-        public static TeamRects Team(Box col, float tap)
-        {
-            var t = new TeamRects { Slots = new Box[4], Presets = new Box[3] };
-            t.Sub = new Box(col.X, col.Y, col.W, 20);
-            float sw = (col.W - 3 * 6) / 4f, sy = t.Sub.YMax + 4;
-            for (int i = 0; i < 4; i++) t.Slots[i] = new Box(col.X + i * (sw + 6), sy, sw, 66);
-            float goH = Math.Max(48, tap);
-            t.Go = new Box(col.X, sy + 66 + 8, col.W, goH);
-            float pw = (col.W - 2 * 6) / 3f, py = t.Go.YMax + 8;
-            for (int i = 0; i < 3; i++) t.Presets[i] = new Box(col.X + i * (pw + 6), py, pw, tap);
-            float ry = py + tap + 8;
-            t.Rest = new Box(col.X, ry, col.W, Math.Max(0, col.YMax - ry));
-            return t;
-        }
+        public const float BackW = 104;
 
         // ---------- painted card frames (L028) ----------
         // A 9-slice frame's border widths in texture pixels (Resources/Skin/skin.txt: "name left top right bottom").
@@ -253,19 +199,6 @@ namespace Sigilbound.Core
             c.Name = new Box(nx, i.Y, Math.Max(0, Math.Min(i.XMax, r.XMax - RarityTabW - 4) - nx), lh);
             c.Line = new Box(x, i.Y + lh, Math.Max(0, i.XMax - x), i.H - lh);
             return c;
-        }
-        // The hero picker under the filter and sort chips (landscape team setup): two columns of cards when each
-        // keeps 160 units, else one.
-        public struct PickerGrid { public Box View; public int Cols; public float CardW, CardH, Gap; public Box Cell(int i) => new Box((i % Cols) * (CardW + Gap), (i / Cols) * (CardH + Gap), CardW, CardH); }
-        public const float PickCardMinW = 160;
-        public static PickerGrid Picker(Box picker, float tap)
-        {
-            float fy = picker.Y + 8 + tap + 4; // the filter chips, then the sort chips
-            var g = new PickerGrid { Gap = 6, View = new Box(picker.X + 6, fy + tap + 6, picker.W - 12, Math.Max(0, picker.YMax - fy - tap - 12)) };
-            g.Cols = (g.View.W - g.Gap) / 2 >= PickCardMinW ? 2 : 1;
-            g.CardW = (g.View.W - g.Gap * (g.Cols - 1)) / g.Cols;
-            g.CardH = CardH(tap);
-            return g;
         }
 
         // ---------- buttons: the label's room ----------
@@ -433,42 +366,6 @@ namespace Sigilbound.Core
             t.Tag = new Box(row.XMax - tw, row.Y, tw, row.H);
             t.Title = new Box(row.X, row.Y, Math.Max(0, row.W - tw - (tw > 0 ? TagGap : 0)), row.H);
             return t;
-        }
-
-        // ---------- stage list row ----------
-        // The Team button fits "TEAM" and its arrow on one line (build 207 wrapped it to "TEA / M" at 88).
-        public const float StageButtonW = 108;
-        // An enemy chip that shows "Brannoc" over "Lv56" at 12 points: the 24-unit disc, a gap, and the name.
-        public const float EnemyMinW = 92;
-        public struct StageRowRects { public Box Label, Enemies, Gold, Shard, Gear, Button; public float EnemyW; }
-        // Right to left: the Team button, the drops (gold, shards, then the gear chance if it fits), and the
-        // enemies in what is left after the label, so the drops never run under the button.
-        public static StageRowRects StageRow(Box row, int enemies, bool shards)
-        {
-            var s = new StageRowRects();
-            float lw = Math.Max(104, Math.Min(170, row.W * 0.22f));   // the stop name shrinks then ellipsizes (TextFit)
-            s.Label = new Box(row.X + 8, row.Y, lw - 8, row.H);
-            s.Button = new Box(row.XMax - StageButtonW - 4, row.Y + 3, StageButtonW, row.H - 6);
-            float right = s.Button.X - 6;
-            if (shards) { s.Shard = new Box(right - 36, row.Y, 36, row.H); right = s.Shard.X - 4; }   // a coin and "+2"
-            s.Gold = new Box(right - 54, row.Y, 54, row.H); right = s.Gold.X - 4;                    // a coin and "3,560"
-            float ex = row.X + lw + 4;
-            float roomForEnemies = right - ex;
-            // The gear chance only when the enemies keep EnemyMinW each (their names matter more: step 138).
-            if (roomForEnemies - 58 >= EnemyMinW * Math.Max(1, enemies)) { s.Gear = new Box(right - 54, row.Y, 54, row.H); right = s.Gear.X - 4; }
-            float ew = Math.Min(120, Math.Max(0, right - ex) / Math.Max(1, enemies));
-            s.EnemyW = ew;
-            s.Enemies = new Box(ex, row.Y, ew * Math.Max(1, enemies), row.H);
-            return s;
-        }
-        // The stage list panel: 62% of the map at 16:9 and wider (beside the chapter's medallion), almost all of it
-        // when compact.
-        public static Box StageList(Box area, bool rightSide, float fullW)
-        {
-            // Wide enough that three enemy names fit beside the drops at the phone scale (step 138: "Bran…", "Mor…" on
-            // the owner's 20:9 phone, where 62% left 66 units per enemy).
-            float w = Compact(fullW) ? area.W - 16 : Math.Min(area.W * 0.72f, 760), h = area.H - 16;
-            return new Box(rightSide ? area.XMax - w - 8 : area.X + 8, area.Y + 8, w, h);
         }
 
         // ---------- results footer ----------

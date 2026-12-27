@@ -19,7 +19,8 @@ The painted buttons, chips, panels, cards, banner, the world maps, the summon al
 art: the owner's AI-generated plates (xAI Grok Imagine and Google's image models, the owner's prompts), keyed,
 sliced and recoloured by `unity/Tools~/skin` (`button.py`, `plate.py`, `key.py`, `sheet2.py`, `neutral.py`,
 `mapseams.py`; the element emblems by `element_icons.py`). The three summon stones (`Skin/icons/shard_worn`,
-`shard_mystic`, `shard_radiant` and their glows) and the sheets of them breaking open (`Skin/summon/`) are modelled and rendered in code by `shard_stones.py`; no photo is used. `Skin/skin.txt` (9-slice borders) is project data.
+`shard_mystic`, `shard_radiant` and their glows) and the sheets of them breaking open (`Skin/summon/`) are modelled and rendered in code by `shard_stones.py`; no photo is used. So are the twenty pieces of gear
+(`Skin/icons/gear_*`), by `gear_icons.py`. `Skin/skin.txt` (9-slice borders) is project data.
 The battle mode paintings (`Skin/mode_*.jpg`) and the Titan's backdrop (`Skin/bg_titan.jpg`) were made with Google's Gemini
 image model from project-written prompts and picked by the owner (2026-12-22).
 

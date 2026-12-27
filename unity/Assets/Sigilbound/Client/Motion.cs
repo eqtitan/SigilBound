@@ -165,6 +165,27 @@ namespace Sigilbound.Client
             _shapes = null;
             Debug.Log($"SBPERF summon shapes {(Time.realtimeSinceStartup - t0) * 1000:0.0} ms");
         }
+        public static Texture2D GlowTex { get { Warm(); return _glow; } }
+        public static Texture2D RaysTex { get { Warm(); return _rays; } }
+        // A soft light with slowly turning rays round a point (the end of a fight: the title, a reward, the way on).
+        public static void Shine(Vector2 c, float size, float t, Color col, float a)
+        {
+            if (Event.current.type != EventType.Repaint || a <= 0) return;
+            Warm(); Tinted(Around(c, size), _glow, A(col, 0.55f * a));
+            if (size > 60) Turned(_rays, c, size * 1.15f, Access.ReduceMotion ? 0 : t % 360 * 8, A(col, 0.5f * a));
+        }
+        // A soft round light in one colour, without rays.
+        public static void Glow(Vector2 c, float size, Color col, float a)
+        {
+            if (Event.current.type != EventType.Repaint || a <= 0) return;
+            Warm(); Tinted(Around(c, size), _glow, A(col, a));
+        }
+        // A thin line that fades out to both ends, in GUI.color.
+        public static void Beam(Rect r)
+        {
+            if (Event.current.type != EventType.Repaint) return;
+            Warm(); GUI.DrawTextureWithTexCoords(r, _glow, new Rect(0, 0.5f, 1, 0.01f));
+        }
         public static void Ready() { if (!Moves) return; Warm(); Sheets(); }
 
         // Light behind the best card once it has turned: it dies away, and stays, slowly turning, behind a Legendary or better.

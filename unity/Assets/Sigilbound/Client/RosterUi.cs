@@ -111,6 +111,7 @@ namespace Sigilbound.Client
             {
                 case RosterPanel.Review: OpenPanel(RosterPanel.Release); break;
                 case RosterPanel.RankPick: OpenPanel(RosterPanel.RankUp); break;
+                case RosterPanel.RankAll when _rankUid != 0 && G.HeroByUid(_rankUid) != null: OpenPanel(RosterPanel.RankUp); break;   // opened from a hero's own Rank Up
                 case RosterPanel.RankUp when _rpBack == ScreenId.Hero && G.HeroByUid(_rankUid) != null: Go(ScreenId.Hero); break;
                 default: OpenPanel(RosterPanel.None); break;
             }

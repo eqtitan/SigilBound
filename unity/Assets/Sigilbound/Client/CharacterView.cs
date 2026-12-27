@@ -24,6 +24,7 @@ namespace Sigilbound.Client
         Transform _shadow;
         void ShadowFollowsBody() { if (_shadow != null) _shadow.gameObject.SetActive(!AwaitingModel); }
         public Vector3 Home => _home;
+        public string LineupKey;   // who and in what gear, for App.UpdateLineup
         // Thrown back from `from` by `dist` metres and back again (Titan finishers): out 0.14 s, hold, back 0.5 s.
         public void Shove(Vector3 from, float dist) { if (!gameObject.activeInHierarchy) return; if (_hitCo != null) { StopCoroutine(_hitCo); _hitCo = null; } StartCoroutine(ShoveRoutine(from, dist)); }
         IEnumerator ShoveRoutine(Vector3 from, float dist)
@@ -175,6 +176,10 @@ namespace Sigilbound.Client
         }
 
         // Back to its spot and idle, unfrozen (a Titan move cut short by a retreat left it mid-leap).
+        // Placed for a new shot (the end of a fight): this is where the hero stands from now on.
+        public void StandAt(Vector3 at, Quaternion facing) { StopAllCoroutines(); _hitCo = null; _home = at; _homeRot = facing; transform.position = at; transform.rotation = facing; }
+        // Team setup: a hero moving up when a place before them empties. Nothing is stopped: a model still loading goes on loading.
+        public void ShiftTo(Vector3 at, Quaternion facing) { _home = at; _homeRot = facing; transform.position = at; transform.rotation = facing; }
         public void ResetToHome()
         {
             if (_turnCo != null) { StopCoroutine(_turnCo); _turnCo = null; }
@@ -294,7 +299,8 @@ namespace Sigilbound.Client
                 float dt = Time.unscaledDeltaTime; total += dt;
                 if (!HeroModels.ImportQueued(Unit)) own += dt;
             }
-            if (this != null && !finished()) { ShowStandIn(true); CountStandIn("slow", own, total); }
+            // In a menu nothing depends on seeing the unit: its portrait card (LoadingPlaceholder) stays until the model is here, however slow.
+            if (this != null && !finished() && !_onMenu) { ShowStandIn(true); CountStandIn("slow", own, total); }
         }
         // Set by BattleController on the views it makes: a stand-in shown in battle is counted (L427). The proofs and the phone
         // check read the SBMODEL stand-in lines and the battle's SBPERF standins line, which should stay at zero.

@@ -45,7 +45,7 @@ namespace Sigilbound.Client
             return (Arena.ToUnity(v.Eye), Arena.ToUnity(v.Target), (float)v.Fov, near);
         }
 
-        void ResetActionCam() { _rig.Reset(); _camRun++; _camFight++; _closeUp = _finalBlow = _fallSeen = false; _closeSeen.Clear(); }
+        void ResetActionCam() { ClearEndScene(); _rig.Reset(); _camRun++; _camFight++; _closeUp = _finalBlow = _fallSeen = false; _closeSeen.Clear(); }
         void CamHome(double dur = ActionCam.HomeOut) { _camRun++; _closeUp = false; if (!_finalBlow) _rig.GoHome(HomeView(), dur); }
 
         void AddPoints(List<V3> pts, Unit u, CharacterView v, Vector3 feet)

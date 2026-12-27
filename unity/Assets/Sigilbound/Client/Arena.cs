@@ -411,7 +411,7 @@ namespace Sigilbound.Client
         public void ClearStage(Vector3? hero, Vector3 eye, float height, float radius)
         {
             string key = hero.HasValue && _scenery
-                ? $"{_scenery.GetInstanceID()}|{hero.Value.x:0.0}|{hero.Value.z:0.0}|{eye.x:0.0}|{eye.y:0.0}|{eye.z:0.0}|{radius:0.0}" : "";
+                ? $"{_scenery.GetInstanceID()}|{_scenery.transform.childCount}|{hero.Value.x:0.0}|{hero.Value.z:0.0}|{eye.x:0.0}|{eye.y:0.0}|{eye.z:0.0}|{radius:0.0}" : "";
             if (key == _stageKey) return;
             _stageKey = key;
             Unhide(_stageHidden);

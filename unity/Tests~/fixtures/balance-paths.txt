@@ -120,6 +120,7 @@
 - unity/Assets/Sigilbound/Core/UiCache.cs
 - unity/Assets/Sigilbound/Core/MenuLayout.cs
 - unity/Assets/Sigilbound/Core/UiMotion.cs
+- unity/Assets/Sigilbound/Core/EndScene.cs
 - unity/Assets/Sigilbound/Core/StoneOpening.cs
 - unity/Assets/Sigilbound/Core/Town.cs
 - unity/Assets/Sigilbound/Core/UiLayout.cs

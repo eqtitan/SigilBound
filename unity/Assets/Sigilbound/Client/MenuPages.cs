@@ -23,11 +23,14 @@ namespace Sigilbound.Client
         // (Home, the hero and gear pages, team setup) and the campaign maps have their own background.
         string BackdropOf(ScreenId s)
         {
+            if (s == ScreenId.Heroes && RankStage) return null;   // the hero stands there live (RankPage.cs)
+            if (s == ScreenId.Titan && TitanStage) return null;   // the Titan stands there itself (TitanPage.cs)
             string name = s switch
             {
                 ScreenId.Friends or ScreenId.Chat or ScreenId.Blocked => "bg_title",
                 ScreenId.Modes or ScreenId.Heroes or ScreenId.Achievements or ScreenId.Quests or ScreenId.Calendar or ScreenId.Renown or ScreenId.Market => "bg_title",
                 ScreenId.Titan => "bg_titan",
+                ScreenId.Dungeon when Ui.Landscape => "mode_dungeons",
                 ScreenId.Summon or ScreenId.Trials or ScreenId.Dungeon or ScreenId.ArenaPvp => "bg_summon",
                 ScreenId.Events or ScreenId.Hunt or ScreenId.Orchard => "bg_campaign2",
                 _ => null,
@@ -193,93 +196,6 @@ namespace Sigilbound.Client
         Vector2 _paneScroll; string _paneKey = "";
         // The second pane's scroll starts at the top on every new page.
         void PaneFor(string key) { if (_paneKey != key) { _paneKey = key; _paneScroll = Vector2.zero; } }
-
-        void DrawTitanWide(Rect area)
-        {
-            float tap = Mathf.Max(44, Ui.Tap);
-            var P = MenuLayout.Titan(Ui.ToBox(area), tap);
-            if (Ui.ScreenHeader(Ui.ToRect(P.Header), Titan.Name)) { GoBack(); return; }
-            const float m = MenuLayout.PaneInset;
-            var left = Ui.ToRect(P.Left); var right = Ui.ToRect(P.Right);
-            // Left: today's fight, always in view with its two buttons.
-            Column(left.x + m, left.width - 2 * m);
-            float y = left.y + 4;
-            TitanTodayCard(ref y, tap);
-            TitanPracticeButton(ref y, tap);
-            bool noteLeft = y + TitanNoteHeight(RowW) + 8 <= left.yMax;
-            if (noteLeft) TitanNote(ref y);
-            // Right: its moves and the damage rewards (and the ridges, when they don't fit on the left).
-            float w = right.width - 2 * m, content = 4 + TitanMovesHeight(w) + 10 + (noteLeft ? 0 : TitanNoteHeight(w) + 10) + TitanTiersHeight(w) + 12;
-            _scroll = Scroller.Begin(right, _scroll, content);
-            Column(m, w);
-            y = 4;
-            TitanMovesCard(ref y);
-            if (!noteLeft) TitanNote(ref y);
-            TitanTiersCard(ref y);
-            Scroller.End();
-            Column(0, 0);
-            if (content > right.height + 1) ScrollFade(right, _scroll.y, content);
-        }
-
-        // ---------- hero page ----------
-        // The hero owns the middle of the screen; level, stats and gear on the left, skills on the right (narrow screens: one
-        // column beside the hero).
-        void DrawHeroWide(Rect area, HeroSave h, HeroDef t)
-        {
-            float tap = Mathf.Max(44, Ui.Tap); const float m = MenuLayout.PaneInset;
-            var L = MenuLayout.Hero(Ui.ToBox(area), tap);
-            PaneFor("hero" + h.uid);
-            var st = G.HeroStats(h);
-            var stage = Ui.ToRect(L.Stage); var line = Ui.ToRect(L.Line); var btns = Ui.ToRect(L.Buttons);
-            // The camera frames the hero into the stage (App.HeroCamera.cs), clear of the line above and the buttons under it.
-            _heroStage = _heroClose ? NdcBox(stage.x + 4, line.yMax + 28, stage.xMax - 4, btns.y - 6) : NdcBox(stage.x + 4, line.yMax + 26, stage.xMax - 4, btns.y - 24);
-            _heroBox = null;
-            // A hero still loading shows the portrait card in the stage, as on Home, never an empty glow.
-            LoadingPlaceholder.DrawStage(Rect.MinMaxRect(stage.x + 4, line.yMax + 26, stage.xMax - 4, btns.y - 24), _lineup);
-            // Left pane first in the draw order is the header: it never scrolls.
-            if (Ui.ScreenHeader(Ui.ToRect(L.Header), t.Name)) { GoBack(); return; }
-            Ui.TextOnArt(line, $"{Ui.ColorTag(Ui.Stars(h.stars), Palette.Gold)}  {Tag(t)}", 13, Palette.Text);
-            Ui.TextOnArt(new Rect(line.x, line.yMax + 2, line.width, 20), $"Power {Ui.ColorTag(Ui.Fmt(st.Power), Palette.Gold)}", 13, Palette.Text, FontStyle.Bold);
-            HeroButtons(btns, h);
-            if (!_heroClose && !ShotNoHints) Ui.TextOnArt(new Rect(stage.x, btns.y - 21, stage.width, 17), Loc.T("hero.hint", "Drag to spin · tap to attack"), 11, Palette.Hex("#d6c7a6"));
-
-            if (!L.OneColumn)
-            {
-                var left = Ui.ToRect(L.Left);
-                float lc = 4 + HeroGrowthHeight(h, t, tap, left.width - 2 * m) + 14;
-                _scroll = Scroller.Begin(left, _scroll, lc);
-                Column(m, left.width - 2 * m);
-                float ly = 4;
-                HeroGrowth(h, t, ref ly, tap, left, _scroll);
-                Scroller.End();
-                if (lc > left.height + 1) ScrollFade(left, _scroll.y, lc);
-            }
-            var right = Ui.ToRect(L.Right);
-            var scroll = L.OneColumn ? _scroll : _paneScroll;
-            float rw = right.width - 2 * m, rc = 8 + (L.OneColumn ? HeroGrowthHeight(h, t, tap, rw) : 0) + (G.PuzzleOwned ? 68 + tap : 0) + SkillsHeight(h, t, rw, tap) + 24;
-            scroll = Scroller.Begin(right, scroll, rc);
-            if (L.OneColumn) _scroll = scroll; else _paneScroll = scroll;
-            Column(m, rw);
-            float y = 8;
-            if (L.OneColumn) HeroGrowth(h, t, ref y, tap, right, _scroll);
-            if (G.PuzzleOwned) { DrawRelicSlot(h, ref y, tap); }
-            DrawSkills(h, t, y);
-            Scroller.End();
-            Column(0, 0);
-            if (rc > right.height + 1) ScrollFade(right, scroll.y, rc);
-            _heroPaneMax = Mathf.Max(0, rc - right.height);
-        }
-        float _heroPaneMax;   // how far the skills pane scrolls (the matrix tour shoots its end)
-
-        // Level, stats and gear, one card under the other.
-        void HeroGrowth(HeroSave h, HeroDef t, ref float y, float tap, Rect view, Vector2 scroll)
-        {
-            HeroLevelCard(h, ref y, tap, view, scroll);
-            HeroStatsCard(h, ref y);
-            HeroGearCard(h, ref y, tap);
-            if (!string.IsNullOrEmpty(t.Dedication)) { Ui.Text(Row(ref y, 18), Loc.F("hero.dedicated", "Dedicated to {name}", ("name", t.Dedication)), 12, Palette.Gold, FontStyle.Italic, TextAnchor.MiddleCenter); y += 8; }
-        }
-        float HeroGrowthHeight(HeroSave h, HeroDef t, float tap, float w) => HeroLevelH(h, tap) + HeroStatsH + HeroGearH(w, tap) + 3 * 10 + (string.IsNullOrEmpty(t.Dedication) ? 0 : 36);
 
         // ---------- Trials ----------
         void DrawTrialsWide(Rect area)

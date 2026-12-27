@@ -265,7 +265,12 @@ namespace Sigilbound.Client
                 Icons.Currency(new Rect(p.x - s / 2, p.y - s / 2, s, s), Icons.Cur.Gold);
             }
         }
-        public void Modal(string title, float height, Action<Rect> body, float maxWidth = ModalW) { SoftKeyboard.Close(); _reveal = null; if (_modalBody == null && _modalClosedAt < Time.unscaledTime) _modalT0 = Motion.Now; _modalTitle = title; _modalHeight = height; _modalBody = body; _modalMaxW = maxWidth; _modalClosable = false; ModalSerial++; }
+        public void Modal(string title, float height, Action<Rect> body, float maxWidth = ModalW) { SoftKeyboard.Close(); _reveal = null; if (_modalBody == null && _modalClosedAt < Time.unscaledTime) _modalT0 = Motion.Now; _modalTitle = title; _modalHeight = height; _modalBody = body; _modalMaxW = maxWidth; _modalClosable = _modalBare = false; ModalSerial++; }
+        // A modal with no frame and no dimming: its body draws the whole page itself (the end of a fight). It blocks the screen behind
+        // it, and Back and the tours see it, like any other modal.
+        public void BareModal(Action<Rect> body) { Modal(null, Ui.H, body); _modalBare = true; }
+        bool _modalBare;
+        public bool ModalBare => _modalBare && ModalOpen;
         // An information modal (tips, help, the status legend, What's New): a 48 dp close X in its corner and a tap
         // outside closes it too. Confirms and results stay plain Modals (they need an answer). Design rule 6.
         public void InfoModal(string title, float height, Action<Rect> body, float maxWidth = ModalW) { Modal(title, height, body, maxWidth); _modalClosable = true; }
@@ -298,7 +303,7 @@ namespace Sigilbound.Client
             if (s != Screen) { PerfLog.ScreenChanged(); HeroModels.TrimSoon(); var feat = TelemetryHooks.FeatureOf(s); if (feat != null) TelemetryHooks.Feature(feat); } // let go of hero models the new screen doesn't show
             Screen = s; _scroll = Vector2.zero; CloseModal();
             _rp = RosterPanel.None; // a roster panel closes when you go anywhere (RosterUi.cs)
-            _gearOrder = null;      // the gear page sorts afresh each time it opens
+            _gearPick = 0; _gearOrder = null;      // the gear page sorts afresh each time it opens
         }
 
         void Update()
@@ -311,7 +316,7 @@ namespace Sigilbound.Client
             if (Screen != ScreenId.Battle) UpdateLineup();
             if (Arena != null) Arena.MenuShift = Screen == ScreenId.Home && Ui.Landscape && !_shotNoUi && _shotLineup == null ? _homeShiftX : 0f;
             UpdateTeamCamera(); if (Arena != null && Arena.TeamView.HasValue) Arena.MenuShift = 0f;   // Home: the team camera (App.TeamCamera.cs)
-            if (Screen == ScreenId.Hero && !ModalOpen) UpdateHeroViewer();
+            if ((Screen == ScreenId.Hero || GearStage || RankStage || TitanStage) && !ModalOpen) UpdateHeroViewer();
             CheckPopups();
 #if !SB_STORE
             ReadFingers();
@@ -469,8 +474,8 @@ namespace Sigilbound.Client
             float scale = 1f; bool single = false;
             switch (Screen)
             {
-                case ScreenId.Hero: case ScreenId.Equip:
-                    var h = G.HeroByUid(_heroUid);
+                case ScreenId.Hero: case ScreenId.Equip: case ScreenId.Heroes when RankHero:
+                    var h = G.HeroByUid(RankHero ? _rankUid : _heroUid);
                     want = h == null ? new List<(HeroDef, Element)>() : new List<(HeroDef, Element)> { (GameData.Hero(h.id), GameData.Hero(h.id).Element) };
                     gear = new List<GearLook> { G.GearLookOf(h) };
                     puzzle = new List<bool> { G.HoldsPuzzle(h) };
@@ -484,6 +489,8 @@ namespace Sigilbound.Client
 #endif
                 // Long list screens with cards edge to edge: no team behind them (it showed through the gaps between the cards
                 // and the dungeon's pinned header: stage 12 art gate).
+                case ScreenId.Titan when TitanStage:   // the Titan itself (TitanPage.cs)
+                    want = new List<(HeroDef, Element)> { (GameData.Titan, GameData.TitanElement(G.Now())) }; single = true; break;
                 case ScreenId.Dungeon: case ScreenId.Orchard:
                 case ScreenId.Chat: case ScreenId.Blocked:
                     want = new List<(HeroDef, Element)>(); break;
@@ -504,12 +511,26 @@ namespace Sigilbound.Client
             string key = string.Join(",", want.Select((w, i) => w.def.Id + ":" + (GearAt(i)?.Key ?? "-") + (PuzzleAt(i) ? "+pz" : ""))) + (single ? "!" : "");
             bool team = TeamScreen && !single;   // Home: the closer staggered group (App.TeamCamera.cs)
             if (team) key += "#team" + Screen;
+            bool prep = PrepStage && !single; if (prep) key += "#prep";   // team setup: four places in a row (TeamPage.cs)
             // an empty line-up has the key "", the same as a reset key: heroes still standing must go all the same (L498)
+            if (_lineupStay && (!GearStage || _lineup.Count != 1 || !_lineup[0] || !_lineup[0].AwaitingModel)) { Destroy(_lineupStay.gameObject); _lineupStay = null; }
             if (key == _lineupKey && (want.Count > 0 || _lineup.Count == 0)) return;
+            // The gear page: the hero as they stand waits until the one in the new gear has loaded, or every Equip blinked.
+            if (GearStage && want.Count == 1 && _lineup.Count == 1 && _lineup[0] && !_lineup[0].AwaitingModel && _lineup[0].Unit?.Template?.Id == want[0].def.Id)
+            { if (_lineupStay) Destroy(_lineupStay.gameObject); _lineupStay = _lineup[0]; _lineup.Clear(); }
+            string One(int i) => want[i].def.Id + ":" + (GearAt(i)?.Key ?? "-") + (PuzzleAt(i) ? "+pz" : "");
+            var kept = new CharacterView[want.Count];
+            if (prep)   // who already stands there stays: a new pick or a removal never blinks the others
+                for (int i = 0; i < want.Count; i++)
+                {
+                    int at = _lineup.FindIndex(v => v && v.LineupKey == One(i));
+                    if (at >= 0) { kept[i] = _lineup[at]; _lineup.RemoveAt(at); }
+                }
             ClearLineup();       // resets _lineupKey, so set the key after it (the other way round rebuilt
             _lineupKey = key;    // the menu heroes every frame, and their models never finished loading)
             for (int i = 0; i < want.Count; i++)
             {
+                if (kept[i]) { _lineup.Add(kept[i]); continue; }
                 var u = new Unit { Template = want[i].def, Name = want[i].def.Name, El = want[i].el, Ally = true, Key = "L" + i };
                 var pos = single ? new Vector3(0, 0, 0.4f) : new Vector3(LineupX(want.Select(x => x.def.Id).ToList(), i), 0, 0.6f + (i % 2) * 0.5f);
                 if (want.Count == 1 && !single) pos = new Vector3(0, 0, 0.6f);
@@ -521,13 +542,17 @@ namespace Sigilbound.Client
                     pos = TeamPos(want.Select(x => x.def.Id).ToList(), i);
                     toCam = new Vector3(0, 0, -9f) - pos; toCam.y = 0;
                 }
+                if (prep) { pos = PrepSpot(i); toCam = new Vector3(0, 0, -9f) - pos; toCam.y = 0; }
                 var v = CharacterView.Create(u, pos, Quaternion.LookRotation(toCam, Vector3.up).eulerAngles.y, size, GearAt(i));
+                v.LineupKey = single ? null : One(i);   // the hero page's big one is never kept
                 v.OnMenu = true;   // every menu hero is placed here; battles and review captures create their own views
                 if (PuzzleAt(i)) HellsPuzzle.Attach(v);
+                if (_lineupStay) v.transform.rotation = _lineupStay.transform.rotation;   // as the player turned them
                 _lineup.Add(v);
             }
         }
         // Hero screen viewer: drag sideways on the hero to spin them, tap to see an attack.
+        CharacterView _lineupStay;
         Vector2 _viewDown; bool _viewTouch, _viewSpin; float _viewDownT;
         void UpdateHeroViewer()
         {
@@ -551,7 +576,7 @@ namespace Sigilbound.Client
             }
             if (Input.GetMouseButtonUp(0))
             {
-                if (!_viewSpin && !Scroller.WasDragging && Time.unscaledTime - _viewDownT < 0.4f) v.Showcase();
+                if (!_viewSpin && !Scroller.WasDragging && Time.unscaledTime - _viewDownT < 0.4f) { if (TitanStage) TitanShow(_titanMove); else v.Showcase(); }
                 _viewTouch = false;
             }
         }
@@ -812,13 +837,14 @@ namespace Sigilbound.Client
 #if !SB_STORE
             DrawAdminButton();   // only once unlocked (App.DebugMenu.cs)
 #endif
-            if (ModalOpen)
+            if (ModalBare) { ModalPx = BoxPx(Ui.Screen01); _modalBody(safe); }
+            else if (ModalOpen)
             {
                 var dim = Ui.Screen01; dim.yMax += SoftKeyboard.Lift;   // moved up for the keyboard, it still reaches the bottom
                 float dark = Motion.On ? UiMotion.ModalAlpha(Motion.Now - _modalT0) : 1;
                 GUI.color = new Color(1, 1, 1, dark); GUI.DrawTexture(dim, Ui.Solid(new Color(0, 0, 0, 0.7f))); GUI.color = Color.white;
             }
-            if (ModalOpen && !DrawReveal(safe))
+            if (ModalOpen && !ModalBare && !DrawReveal(safe))
             {
                 float mw = UiLayout.ModalWidth(safe.width, _modalMaxW); // centred, at most ModalW (or WideModalW) wide
                 var box = new Rect(safe.center.x - mw / 2, Mathf.Max(Ui.Safe.y + 20, (Ui.H - _modalHeight) / 2), mw, _modalHeight);
