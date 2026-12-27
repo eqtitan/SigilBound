@@ -66,7 +66,21 @@ const sh = (c, a) => execFileSync(c, a, { encoding: "utf8", maxBuffer: 256 << 20
 const added = (diff) => { const out = []; let inCl = false;
   for (const l of diff.split("\n")) { if (l.startsWith("diff --git")) inCl = l.includes(CHANGELOG); else if (inCl && l.startsWith("+") && !l.startsWith("+++")) out.push(l.slice(1)); }
   return out; };
-const prFiles = (n) => ({ files: sh("gh", ["pr", "diff", String(n), "--name-only"]).split("\n").filter(Boolean), changelog: added(sh("gh", ["pr", "diff", String(n)])) });
+// The files list, not `gh pr diff`: GitHub refuses a diff over 300 files (PR 384, 2026-12-27). It serves 100 files a page, 3000 at most.
+export function fromPages(page) {
+  const files = [], changelog = [];
+  for (let p = 1; ; p++) {
+    const list = page(p);
+    for (const f of list) {
+      files.push(f.filename);
+      if (f.filename !== CHANGELOG) continue;
+      if (typeof f.patch !== "string") throw new Error("GitHub sent no patch for the changelog, so its balance lines can't be read");
+      changelog.push(...added(`diff --git ${CHANGELOG}\n${f.patch}`));
+    }
+    if (list.length < 100) return { files, changelog };
+  }
+}
+const prFiles = (n) => fromPages((p) => JSON.parse(sh("gh", ["api", `repos/{owner}/{repo}/pulls/${n}/files?per_page=100&page=${p}`])));
 
 if (import.meta.url === pathToFileURL(process.argv[1] || "").href) {
   const a = process.argv.slice(2), opt = (n) => { const i = a.indexOf(n); return i >= 0 ? a[i + 1] : undefined; };
