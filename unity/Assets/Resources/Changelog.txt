@@ -5,6 +5,9 @@
 # A merged branch's entry goes ON TOP with the merge date, never at the date it was written: the game only shows
 # entries above the last one a player saw (ChangelogTests checks this against Tests~/fixtures/changelog-released.txt).
 
+## 2026-12-27 | The campaign map fills its frame
+fix: The campaign map fills its frame to the edges and is larger on phones; it stood as a small picture inside a bigger frame.
+change: The stage count and the boss rewards sit in one panel beside the map.
 ## 2026-12-27 | Real short hair
 fix: Kasimir, Corwin, Nocturne and Kaito have their slicked-back hair all the way round, close-cropped at the sides with a natural fade.
 fix: Lumen, Emeric, Abel, Vaelith, Wick, Oswin, Amber, Merrit and Aurelia have close-cropped hair over the sides and the back of the neck, fading naturally at the hairline.

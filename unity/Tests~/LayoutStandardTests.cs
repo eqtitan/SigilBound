@@ -217,7 +217,11 @@ static class LayoutStandardTests
                         bool cardOk = !orchard || (own ? lay.Card.YMax <= map.Y : lay.CardBeside && lay.Card.XMax <= img.X && lay.Card.Inside(map));
                         bool counterOk = lay.Counter.XMax <= img.X || lay.Counter.X >= img.XMax || (lay.CounterInTrack && lay.Counter.Inside(lay.Track));
                         bool imgOk = img.W * (1 - MapLayout.MaxCrop) <= map.W + 0.5f && img.H * (1 - MapLayout.MaxCrop) <= map.H + 0.5f && img.H >= map.H * (own ? 0.99f : 0.9f);   // at most a 3% sliver cropped
-                        bool rowsOk = lay.Track.H >= 34 && (!own || lay.Row.H >= 44) && !lay.Counter.Overlaps(lay.Banner) && (!lay.CounterInTrack || lay.Track.W - 104 - MapLayout.TrackCounterW >= 10 * 36);   // room for 10 reward slots
+                        var cells = lay.TrackInColumn ? MapLayout.RewardCells(lay.Track, pts.Length) : null;
+                        // One frame: the painting and the panel beside it fill the map's rectangle, same top and foot, a gap apart.
+                        if (!own) imgOk &= Math.Abs(img.H - map.H) < 0.5f && Math.Abs(img.XMax - map.XMax) < 0.5f && Math.Abs(lay.Column.H - img.H) < 0.5f && Math.Abs(img.X - lay.Column.XMax - MapLayout.ColumnGap) < 0.5f && lay.Column.W >= MapLayout.NarrowCol - 0.5f && lay.Counter.Inside(lay.Column) && Math.Abs(img.W / img.H - MapLayout.Aspect(act2)) < 0.01f;
+                        bool rowsOk = cells != null ? lay.Track.Inside(lay.Column) && !lay.Track.Overlaps(card) && !lay.Track.Overlaps(lay.Counter) && cells.All(c => new Box(c.x - 14, c.y - 14, 28, 28).Inside(lay.Track)) && !cells.Where((c, i) => cells.Where((d, j) => j < i).Any(d => Math.Abs(c.x - d.x) < 29.5f && Math.Abs(c.y - d.y) < 29.5f)).Any()
+                            : lay.Track.H >= 34 && (!own || lay.Row.H >= 44) && !lay.Counter.Overlaps(lay.Banner) && (!lay.CounterInTrack || lay.Track.W - 104 - MapLayout.TrackCounterW >= 10 * 36);   // room for 10 reward slots
                         if (!(cardOk && counterOk && imgOk && rowsOk)) { scrBad++; scrFirst = (scrFirst == null ? "" : scrFirst + "; ") + $"{s} top={top} orchard={orchard} act2={act2}: card {cardOk} counter {counterOk} painting {imgOk} rows {rowsOk}"; }
                     }
                     float pad = own ? MapLayout.LabelPadShort : MapLayout.LabelPad;

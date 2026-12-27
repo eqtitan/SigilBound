@@ -113,11 +113,11 @@ namespace Sigilbound.Client
                 img = Ui.ToRect(lay.Img);   // the painting's shape (MapLayout.Aspect), not the imported texture's 2:1
                 if (Event.current.type == EventType.Repaint)
                 {
-                    GUI.DrawTexture(map, Ui.Solid(Palette.Hex("#1a140e")));
+                    if (lay.Column.W > 0) Ui.Round(Ui.ToRect(lay.Column), new Color(0.07f, 0.05f, 0.1f, 0.9f), Palette.Trim, 10);
                     var vis = Rect.MinMaxRect(Mathf.Max(map.x, img.x), Mathf.Max(map.y, img.y), Mathf.Min(map.xMax, img.xMax), Mathf.Min(map.yMax, img.yMax));
                     var uv = new Rect((vis.x - img.x) / img.width, 1 - (vis.yMax - img.y) / img.height, vis.width / img.width, vis.height / img.height);
                     GUI.DrawTextureWithTexCoords(vis, paint, uv);
-                    if (vis.width < map.width - 1 || vis.height < map.height - 1) Ui.Round(map, Color.clear, Palette.Trim, 12);
+                    Ui.Round(vis, Color.clear, Palette.Trim, 4);   // one line round the painting's own border: map and frame are the same rectangle
                 }
             }
             else { GUI.DrawTexture(map, MapTexture(act), ScaleMode.StretchToFill); Ui.Round(map, Color.clear, Palette.Trim, 12); } // gilded frame (the drawn map is generated for any shape)
@@ -210,10 +210,14 @@ namespace Sigilbound.Client
             }
 
             // Title; the Normal/Hard and Act switches are in the top bar (DrawCampaignSwitches), outside the painting.
-            Ui.Banner(banner, (hard ? "Hard · " : "") + (act == 1 ? Act1Title : Act2Title), Mathf.RoundToInt(lay.BannerFont));
+            Ui.Banner(banner, (hard ? "Hard · " : "") + (act == 1 ? Act1Title : Act2Title), Mathf.RoundToInt(lay.BannerFont * (hard ? 0.84f : 1)));   // the longer Hard title ran over the ribbon's ends
             // The counter: in the column beside the painting, or at the right end of the reward row (the tablet; drawn below).
             string count = hard ? $"Hard {G.S.hardCleared}/{G.S.cleared}" : $"{G.S.cleared}/{TotalStages} stages";
-            if (!lay.CounterInTrack) Ui.TextOnArt(counter, count, 13, Palette.Text, FontStyle.Bold, TextAnchor.MiddleLeft);
+            if (!lay.CounterInTrack)
+            {
+                Ui.Text(counter, count, 14, Palette.Text, FontStyle.Bold, TextAnchor.MiddleCenter);
+                Ui.Bar(new Rect(counter.x + 8, counter.yMax + 1, counter.width - 16, 4), hard ? G.S.hardCleared / (float)Mathf.Max(1, G.S.cleared) : G.S.cleared / (float)TotalStages, Palette.Gold);
+            }
 
             if (listOpen)
             {
@@ -221,7 +225,8 @@ namespace Sigilbound.Client
                 try { DrawStageList(listArea, _chapterOpen, hard); } finally { Ui.OnTop = false; }
             }
             Ui.Cover = null;
-            if (!listOpen && lay.Track.H > 0)
+            if (lay.TrackInColumn) { if (!listOpen || !StageListRect(listArea, _chapterOpen).Overlaps(Ui.ToRect(lay.Track))) DrawRewardColumn(Ui.ToRect(lay.Track), c0, cn, hard); }
+            else if (!listOpen && lay.Track.H > 0)
             {
                 float reserve = lay.CounterInTrack ? MapLayout.TrackCounterW : 0;
                 if (!hard) DrawRewardTrack(Ui.ToRect(lay.Track), c0, cn, reserve);
@@ -279,15 +284,33 @@ namespace Sigilbound.Client
                 bool got = boss < G.S.cleared;
                 float cx = r.x + step * (k + 0.5f);
                 if (k > 0) GUI.DrawTexture(new Rect(cx - step + 14, r.center.y - 1, step - 28, 2), Ui.Solid(got ? Palette.Gold : Palette.Bronze));
-                var slot = new Rect(cx - 14, r.center.y - 14, 28, 28);
-                Ui.Round(slot, got ? Palette.Hex("#3a2c14") : Palette.Card, got ? Palette.Gold : Palette.Bronze, 14);
-                Icons.Currency(new Rect(slot.x + 6, slot.y + 6, 16, 16), Icons.Cur.MysticShard);
-                // A Radiant Shard as well: its own crystal on the slot's corner (was a 9-point "+R").
-                // Raised 6 over the slot's corner, but always 4 inside the row's border (the tablet's slimmer row: it touched it).
-                float cy = Mathf.Max(slot.y - 6, r.y + 4);
-                if (rw.Radiant > 0) Icons.Currency(new Rect(slot.xMax - 6, cy, 14, 14), Icons.Cur.RadiantShard);
-                if (got) Icons.Draw(new Rect(slot.xMax - 10, slot.yMax - 10, 12, 12), Icon.Check, Palette.Good);
+                RewardSlot(new Vector2(cx, r.center.y), r.y + 4, rw, got);
             }
+        }
+
+        // The same rewards in the panel beside the painting, in rows; in Hard, which has none, the chapter bosses beaten there.
+        void DrawRewardColumn(Rect r, int c0, int cn, bool hard)
+        {
+            Ui.Text(new Rect(r.x, r.y, r.width, MapLayout.RewardHead), hard ? "Hard bosses" : "Boss rewards", 12, Palette.Hex("#d6c7a6"), FontStyle.Bold, TextAnchor.MiddleCenter);
+            var cells = MapLayout.RewardCells(Ui.ToBox(r), cn);
+            for (int k = 0; k < cn; k++)
+            {
+                int boss = (c0 + k) * StagesPerChapter + StagesPerChapter - 1;
+                RewardSlot(new Vector2(cells[k].x, cells[k].y), r.y, hard ? null : Game.StageRewards(boss, true), boss < (hard ? G.S.hardCleared : G.S.cleared));
+            }
+        }
+
+        void RewardSlot(Vector2 at, float top, Reward rw, bool got)
+        {
+            var slot = new Rect(at.x - 14, at.y - 14, 28, 28);
+            Ui.Round(slot, got ? Palette.Hex("#3a2c14") : Palette.Card, got ? Palette.Gold : Palette.Bronze, 14);
+            if (rw == null) Icons.Draw(new Rect(slot.x + 6, slot.y + 6, 16, 16), Icon.Skull, got ? Palette.Gold : Palette.Dim);
+            else Icons.Currency(new Rect(slot.x + 6, slot.y + 6, 16, 16), Icons.Cur.MysticShard);
+            // A Radiant Shard as well: its own crystal on the slot's corner (was a 9-point "+R").
+            // Raised 6 over the slot's corner, but always 4 inside the row's border (the tablet's slimmer row: it touched it).
+            float cy = Mathf.Max(slot.y - 6, top);
+            if (rw != null && rw.Radiant > 0) Icons.Currency(new Rect(slot.xMax - 6, cy, 14, 14), Icons.Cur.RadiantShard);
+            if (got) Icons.Draw(new Rect(slot.xMax - 10, slot.yMax - 10, 12, 12), Icon.Check, Palette.Good);
         }
 
         // Parchment map of Sigilbound, generated once: value-noise land raised along the road,
