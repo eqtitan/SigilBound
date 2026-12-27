@@ -113,7 +113,7 @@ aveline area=1989 loose=0 still=0 sunk=58 float=0 holes=632
 azura area=445 loose=0 still=0 sunk=23 float=20 holes=12108
 barley area=65 loose=0 still=0 sunk=57 float=0 holes=49
 bastian area=1005 loose=25 still=43 sunk=24 float=248 holes=7310
-benedict area=2689 loose=0 still=0 sunk=97 float=906 holes=4155
+benedict area=2462 loose=0 still=0 sunk=92 float=0 holes=3187
 bram area=855 loose=0 still=44 sunk=22 float=24 holes=8009
 brann area=867 loose=0 still=196 sunk=24 float=22 holes=2648
 brannoc area=12625 loose=0 still=0 sunk=67 float=27 holes=1016
@@ -178,7 +178,8 @@ kaito area=332 loose=0 still=149 sunk=16 float=0 holes=7466
 kasimir area=735 loose=0 still=0 sunk=11 float=0 holes=17103
 kestrel area=168 loose=0 still=20 sunk=23 float=83 holes=10316
 kettle area=113 loose=0 still=0 sunk=66 float=0 holes=0
-kharra area=1015 loose=0 still=0 sunk=33 float=11 holes=1344
+# kharra 2026-12-26: both arms rebuilt as boulders (stone_arms.mjs). still 42 is one shoulder stone, rigid on the collarbone; frames looked at.
+kharra area=120 loose=0 still=42 sunk=37 float=0 holes=680
 lazlo area=14440 loose=0 still=0 sunk=22 float=92 holes=2178
 leofric area=606 loose=0 still=0 sunk=16 float=0 holes=9912
 linnet area=169 loose=0 still=244 sunk=16 float=0 holes=10290
@@ -200,7 +201,7 @@ marrow area=1546 loose=0 still=0 sunk=70 float=0 holes=0
 merrit area=312 loose=0 still=50 sunk=14 float=0 holes=4392
 mira area=30 loose=19 still=289 sunk=19 float=88 holes=13948
 morag area=96 loose=0 still=0 sunk=15 float=143 holes=3153
-morvoren area=2845 loose=229 still=0 sunk=68 float=332 holes=1800
+morvoren area=2875 loose=229 still=0 sunk=54 float=146 holes=1767
 morwenna area=0 loose=0 still=0 sunk=21 float=0 holes=0
 mungo area=900 loose=0 still=56 sunk=23 float=102 holes=2793
 nell area=170 loose=0 still=0 sunk=93 float=279 holes=2104

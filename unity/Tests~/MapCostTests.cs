@@ -19,7 +19,8 @@ static class MapCostTests
     // It also depends on DisplayShapes.Matrix, GameData.Chapters, Accessibility.ApproxWidth and MapLayout.Campaign: after a
     // deliberate change there (a new shape, a renamed chapter, a layout change), regenerate it by running this sweep on the
     // previous commit and pasting the printed hash, and say so in the PR (a placer change must never move it).
-    const ulong BeforeHash = 0x3c8774fc0a1d3179UL;
+    // 2026-12-27: regenerated for the map that fills its frame (Campaign changed; Labels, Settle and Repair did not).
+    const ulong BeforeHash = 0x7611a68bbb84ae2fUL;
     const int BeforeCases = 384;
 
     public static void Run(Action<bool, string> check)

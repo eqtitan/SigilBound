@@ -365,7 +365,7 @@ namespace Sigilbound.Client
         {
             string text = $"Lv {G.RenownLevel}"; var (have, need) = G.RenownProgress;
             var cr = new Rect(x, y, w, 28);
-            Ui.Panel(cr, Palette.Well, Palette.Trim, 13);
+            if (!TownBare) Ui.Panel(cr, Palette.Well, Palette.Trim, 13);   // over the town: no chip (App.Town.cs)
             if (fit.Level == 0)
             {
                 Icons.Draw(new Rect(x + 7, y + 6, 16, 16), Icon.Crown, Palette.TrimHi);

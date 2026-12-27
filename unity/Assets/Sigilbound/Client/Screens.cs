@@ -1,4 +1,5 @@
 // Menu screens (immediate-mode GUI on the 390-point logical canvas).
+using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
 using Sigilbound.Core;
@@ -100,7 +101,7 @@ namespace Sigilbound.Client
 
         void DrawHome(Rect area)
         {
-            if (Ui.Landscape) { DrawHomeWide(area); return; }
+            if (Ui.Landscape) { if (TownBare) DrawTown(area); else DrawHomeWide(area); return; }   // the town (App.Town.cs)
             var lay = HomeLayout.Portrait(new URect(area.x, area.y, area.width, area.height), Ui.H, Ui.Tap, Pad);
             var title = R(lay.title); var strip = R(lay.strip); var sheet = R(lay.sheet); var cta = R(lay.cta);
             LoadingPlaceholder.DrawLineup(Arena != null ? Arena.Cam : null, _lineup); // soft cards where heroes are still loading
@@ -232,14 +233,17 @@ namespace Sigilbound.Client
             // places are one tap away on the nav, so the line is a shortcut, not the only way.
             float w = Mathf.Min(r.width, Ui.Label(size).CalcSize(new GUIContent(text)).x + 24);
             var hit = new Rect(r.center.x - w / 2, r.y - 4, w, r.height + 6);
-            if (Ui.Button(hit, "", Ui.Kind.Ghost))
-                switch (kind)
-                {
-                    case GoalKind.FillTeam: Go(ScreenId.Heroes); break;
-                    case GoalKind.Unlock: Go(ScreenId.Trials); break;
-                    case GoalKind.RankUp: OpenHero(uid); break;
-                    case GoalKind.Essence: Go(ScreenId.Summon); break;
-                }
+            if (Ui.Button(hit, "", Ui.Kind.Ghost)) GoGoal(kind, uid);
+        }
+        void GoGoal(GoalKind kind, int uid)
+        {
+            switch (kind)
+            {
+                case GoalKind.FillTeam: Go(ScreenId.Heroes); break;
+                case GoalKind.Unlock: Go(ScreenId.Trials); break;
+                case GoalKind.RankUp: OpenHero(uid); break;
+                case GoalKind.Essence: Go(ScreenId.Summon); break;
+            }
         }
         string HomeSubtitle() => $"Campaign {G.S.cleared}/{TotalStages} · {G.S.heroes.Count} heroes · {G.S.wins} wins";
         float QuestsHeight => HomeNext.QuestsAllDone(G) ? 84 : UiLayout.QuestsH(DailyQuests.Length);   // all done: one line
@@ -249,19 +253,23 @@ namespace Sigilbound.Client
             HomeCta = r;
             // The best next thing (Core HomeNext: the campaign, then a Titan try, Hard mode, a dungeon run, an arena fight),
             // always on one line: the label shrinks to fit ("CAMPAIGN COMPLETE! REPLAY STAGES" wrapped on the S26+).
-            var (kind, label, stage) = HomeNext.Best(G);
+            var (_, label, _) = HomeNext.Best(G);
             int px = Ui.FitSize(label, r.width - 40, 17, 11, true);
-            if (Ui.Button(r, label, Ui.Kind.Primary, px))
-                switch (kind)
-                {
-                    case NextKind.Orchard: Go(ScreenId.Orchard); break;   // the Orchard screen opens at the current grove (and the awakening)
-                    case NextKind.Titan: Go(ScreenId.Titan); break;
-                    case NextKind.Hard: OpenPrep(stage, false, ScreenId.Home, true); break;
-                    case NextKind.Dungeons: Go(ScreenId.Trials); Go(ScreenId.Dungeon); break;
-                    case NextKind.Arena: Go(ScreenId.Trials); Go(ScreenId.ArenaPvp); break;
-                    case NextKind.Replay: Go(ScreenId.Campaign); break;
-                    default: OpenPrep(stage, false, ScreenId.Home); break;
-                }
+            if (Ui.Button(r, label, Ui.Kind.Primary, px)) GoNext();
+        }
+        void GoNext()
+        {
+            var (kind, _, stage) = HomeNext.Best(G);
+            switch (kind)
+            {
+                case NextKind.Orchard: Go(ScreenId.Orchard); break;   // the Orchard screen opens at the current grove (and the awakening)
+                case NextKind.Titan: Go(ScreenId.Titan); break;
+                case NextKind.Hard: OpenPrep(stage, false, ScreenId.Home, true); break;
+                case NextKind.Dungeons: Go(ScreenId.Trials); Go(ScreenId.Dungeon); break;
+                case NextKind.Arena: Go(ScreenId.Trials); Go(ScreenId.ArenaPvp); break;
+                case NextKind.Replay: Go(ScreenId.Campaign); break;
+                default: OpenPrep(stage, false, ScreenId.Home); break;
+            }
         }
 
         void LoginCard(Rect r)
@@ -792,12 +800,13 @@ namespace Sigilbound.Client
                 foreach (var g in G.S.gear.Where(g => g.Slot == _slot).OrderByDescending(Game.GearScore)) _gearOrder.TryAdd(g.uid, _gearOrder.Count);
             }
             var list = G.S.gear.Where(g => g.Slot == _slot && _gearOrder.ContainsKey(g.uid)).OrderBy(g => _gearOrder[g.uid]).ToList();
-            float tap = Mathf.Max(44, Ui.Tap), rowH = UiLayout.GearRowH(tap);
+            float tap = Mathf.Max(44, Ui.Tap), rowH;
             // Wide: the gear stands in as many columns as fit, and the two buttons share the title's row (it was one phone column
             // in the middle of the screen, two items to a page).
             bool wide = Ui.Landscape && Ui.W >= UiLayout.TwoColMin;
             float pw = Ui.W - Pad * 2; int cols = wide ? UiLayout.GearCols(pw) : 1, rows = (list.Count + cols - 1) / cols;
             float colW = (pw - (cols - 1) * UiLayout.GearColGap) / cols;
+            rowH = UiLayout.GearRowH(tap, colW);
             float content = (wide ? 30 + tap : 80 + tap * 2) + Mathf.Max(1, rows) * (rowH + 8) + 24;
             _scroll = Scroller.Begin(area, _scroll, content);
             float y = 8;
@@ -818,11 +827,12 @@ namespace Sigilbound.Client
             {
                 var g = list[gi];
                 // Core/UiLayout.GearRow: the name on its own line across the row (at 1024x768 it ran under Lock), then
-                // the stats on the left beside two 48 dp button rows: Lock and Upgrade, Sell and Equip (the Primary, last).
+                // the stats on the left beside two 48 dp button rows: Lock and Upgrade, Sell and Equip (the Primary, last). A wide
+                // card has all four in one row, so more pieces fit on a phone held sideways.
                 var r = new Rect(Pad + gi % cols * (colW + UiLayout.GearColGap), y + gi / cols * (rowH + 8), colW, rowH);
                 var owner = G.GearOwner(g);
                 Ui.CardFrame(r, false, Palette.GearRarity(g.rarity));
-                var L = UiLayout.GearRow(Ui.ToBox(r), Ui.CardBorder, tap);
+                var L = UiLayout.GearRow(Ui.ToBox(r), Ui.CardBorder, tap, g.level < GearMaxLevel, owner == null && !g.locked);
                 Ui.Text(Ui.ToRect(L.Name), $"{Ui.ColorTag(GearRarityNames[g.rarity], Palette.GearRarity(g.rarity))} {g.Set} {g.Slot} +{g.level}", 14, Palette.Text, FontStyle.Bold);
                 Ui.Text(Ui.ToRect(L.Main), $"{SlotMainStat(g.Slot).ToString().ToUpper()} +{Game.GearMainValue(g)}", 13, Palette.Text);
                 Ui.Text(Ui.ToRect(L.Subs), string.Join(" · ", g.subs.Select(s => SkillText.StatName((Stat)s.stat, s.val))) + (owner != null ? $"\nOn {Hero(owner.id).ShortName}" : ""), 11, Palette.Hex("#c9bda6"), FontStyle.Normal, TextAnchor.UpperLeft, true);
@@ -902,6 +912,11 @@ namespace Sigilbound.Client
             if (res.Count == 0) { Toast("Not enough shards."); return; }
             Save();
             TelemetryHooks.Summon(s.ToString(), res.Select(h => Hero(h.id).Rarity));
+            ShowSummon(s, n, res, joined);
+        }
+        // What a summon brought. Also called by the review film (ShotsMode.Video), with heroes it picks itself.
+        void ShowSummon(Shard s, int n, List<HeroSave> res, List<HeroSave> joined)
+        {
             var best = res.Max(h => Hero(h.id).Rarity);
             // The best rarity's reveal fanfare (Core/RevealAudio): one cue, so a 10-pull never stacks into noise (L273).
             // It lands as the best card turns over (Motion.cs), and the dialog's title names it once its face shows.
@@ -954,7 +969,7 @@ namespace Sigilbound.Client
                 int hit = Ui.ButtonRow(new Rect(b.x, b.yMax - tp, b.width, tp), row);
                 if (hit == 0) CloseModal(); else if (hit == 1) DoSummon(s, n);
             }, grid ? Mathf.Max(ModalW, gridW + 32) : ModalW);
-            StartReveal(res.Count, bestAt, Icons.ShardCur(s), ShardColor(s), Palette.Rarity(best), best == Rarity.Legendary ? "LEGENDARY!" : "Summoned!", Land);
+            StartReveal(res.Count, bestAt, Icons.ShardCur(s), ShardColor(s), best, best == Rarity.Legendary ? "LEGENDARY!" : "Summoned!", Land);
         }
 
         // ---------- titan ----------

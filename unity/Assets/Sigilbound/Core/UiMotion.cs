@@ -41,27 +41,36 @@ namespace Sigilbound.Core
         public static float ModalScale(float t, bool reduce) => reduce ? 1 : ModalScale0 + (1 - ModalScale0) * EaseOut(t / ModalSecs);
         public static float ModalAlpha(float t) => EaseOut(t / ModalSecs);
 
-        // ---------- the summon reveal (AUDIO_PLAN section 5) ----------
-        // Charge: the same length for every pull, so it never gives the result away early. Tell: its last part, when the light
-        // takes the best rarity's colour. Then the cards turn over one by one, the best one last after a short wait, and the
-        // fanfare lands as that one turns. A tap at any moment goes straight to the result.
-        public const float ChargeSecs = 0.8f, TellSecs = 0.25f, FlipSecs = 0.3f, DealSecs = 0.07f, BestWaitSecs = 0.25f, SheenSecs = 0.7f;
-        // When card i of n starts to turn, from the tap on Summon. best: the index of the best card.
-        public static float FlipAt(int i, int n, int best)
+        // ---------- the summon stones ----------
+        // Their glow breathes on the Summon page: 0 at rest, 1 at its brightest, one stone after another. Slow (a breath is
+        // 4 seconds), so it never blinks. Reduce motion leaves the resting glow.
+        public const float StoneSecs = 4f;
+        public static float StonePulse(float t, int stone)
         {
-            if (n <= 1) return ChargeSecs;
-            return i == best ? ChargeSecs + (n - 1) * DealSecs + BestWaitSecs : ChargeSecs + (i > best ? i - 1 : i) * DealSecs;
+            float k = 0.5f - 0.5f * (float)Math.Cos((t / StoneSecs - stone / 3f) * 2 * Math.PI);
+            return k * k * (3 - 2 * k);
         }
-        // The fanfare and the burst: as the best card starts to turn.
-        public static float LandAt(int n) => FlipAt(0, n, 0);
-        public static float RevealSecs(int n) => LandAt(n) + FlipSecs;
+
+        // ---------- the summon reveal (AUDIO_PLAN section 5) ----------
+        // The stone breaks open first (Core/StoneOpening); open: when its cards come up. They turn over one by one, the best one
+        // last after a short wait, and the fanfare lands as that one turns. A tap at any moment goes straight to the result.
+        public const float FlipSecs = 0.3f, DealSecs = 0.07f, BestWaitSecs = 0.25f, SheenSecs = 0.7f;
+        // When card i of n starts to turn, from the tap on Summon. best: the index of the best card.
+        public static float FlipAt(int i, int n, int best, float open)
+        {
+            if (n <= 1) return open;
+            return i == best ? open + (n - 1) * DealSecs + BestWaitSecs : open + (i > best ? i - 1 : i) * DealSecs;
+        }
+        // The fanfare: as the best card starts to turn.
+        public static float LandAt(int n, float open) => FlipAt(0, n, 0, open);
+        public static float RevealSecs(int n, float open) => LandAt(n, open) + FlipSecs;
         // When the title names the result: not before the best card shows its face.
-        public static float NameAt(int n) => LandAt(n) + FlipSecs / 2;
+        public static float NameAt(int n, float open) => LandAt(n, open) + FlipSecs / 2;
         // Until every card is up a tap (or Back) only skips there, and for a moment longer it does nothing, so a double tap or a late
         // "Tap to skip" never lands on OK or on Again, which spends shards.
         public const float GuardSecs = 0.3f;
-        public static bool TapSkips(float t, int n) => t < RevealSecs(n);
-        public static bool TapIsForReveal(float t, int n) => t < RevealSecs(n) + GuardSecs;
+        public static bool TapSkips(float t, int n, float open) => t < RevealSecs(n, open);
+        public static bool TapIsForReveal(float t, int n, float open) => t < RevealSecs(n, open) + GuardSecs;
         // A turning card: its width (1 flat, 0 edge on) and whether the face shows yet.
         public static (float width, bool face) Flip(float t)
         {

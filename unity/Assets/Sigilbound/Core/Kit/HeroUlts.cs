@@ -14,10 +14,10 @@ namespace Sigilbound.Core
             ["maelis"] = "Ult_Whirlwind",
             ["thrain"] = "Ult_Blessing",
             ["oriel"] = "Ult_Blessing",
-            ["vaelith"] = "Ult_DashStrike",
-            ["morwenna"] = "Ult_Channel_Gown",   // the channel with her legs held under the gown (its lunge stepped out through the front)
+            ["vaelith"] = "Sig_Vaelith_LastPyre",
+            ["morwenna"] = "Sig_Morwenna_DrownInDark",
             ["seraphine"] = "Sig_Seraphine_Requiem",
-            ["ulfgar"] = "Ult_LeapSlam",
+            ["ulfgar"] = "Sig_Ulfgar_Avalanche",
             ["astrid"] = "Ult_Whirlwind",
             ["caspian"] = "Ult_Blessing",
             ["ignis"] = "Ult_Twirl",
@@ -35,19 +35,19 @@ namespace Sigilbound.Core
             ["umbra"] = "Ult_Blessing",
             ["lucan"] = "Ult_DashStrike",
             ["kharra"] = "Ult_GroundPound",
-            ["nocturne"] = "Ult_DashStrike",
-            ["aelira"] = "Ult_Blessing",
+            ["nocturne"] = "Sig_Nocturne_HuntersEnd",
+            ["aelira"] = "Sig_Aelira_SunkenCrown",
             ["zephyrine"] = "Sig_Zephyrine_ThousandWinds",
-            ["solenne"] = "Ult_Blessing",
+            ["solenne"] = "Sig_Solenne_SaintsLight",
             ["calder"] = "Ult_Blessing",
             ["gideon"] = "Ult_Overhead",
             ["liora"] = "Ult_Twirl",
             ["bastian"] = "Sig_Bastian_Ult",
             ["elowen"] = "Ult_Volley",
             ["faelan"] = "Sig_Faelan_Ult",
-            ["wick"] = "Ult_Blessing",
-            ["azura"] = "Ult_DashStrike",
-            ["pyrrhus"] = "Ult_Overhead",
+            ["wick"] = "Sig_Wick_KindleAll",
+            ["azura"] = "Sig_Azura_AbyssalSpear",
+            ["pyrrhus"] = "Sig_Pyrrhus_SunderQuake",
             ["kaelith"] = "Sig_Kaelith_EclipseTide",
             ["aurex"] = "Ult_Overhead",
             ["stormbearer"] = "Sig_Stormbearer_Tempest",
@@ -56,15 +56,15 @@ namespace Sigilbound.Core
             ["kasimir"] = "Ult_Whirlwind",
             ["imogen"] = "Ult_Blessing",
             ["ilsabet"] = "Sig_Ilsabet_Starfall",
-            ["obrecht"] = "Ult_Whirlwind",
+            ["obrecht"] = "Sig_Obrecht_FlueRoar",
             ["ysabeau"] = "Ult_DashStrike",
             ["wendel"] = "Ult_Blessing",
             ["hilde"] = "Ult_Blessing",
-            ["aveline"] = "Ult_Blessing",
+            ["aveline"] = "Sig_Aveline_FourWinds",
             ["hendrick"] = "Ult_GroundPound",
             ["kaija"] = "Ult_Uppercut",
             ["morvoren"] = "Ult_Channel",
-            ["leofric"] = "Ult_Twirl",
+            ["leofric"] = "Sig_Leofric_Breach",
             ["ottavia"] = "Ult_DashStrike",
             ["fabian"] = "Ult_Blessing",
             ["augustin"] = "Ult_Blessing",
@@ -73,14 +73,14 @@ namespace Sigilbound.Core
             ["tindra"] = "Ult_Whirlwind",
             ["ambrose"] = "Sig_Ambrose_Ult",
             ["lune"] = "Ult_Channel",
-            ["aldric"] = "Ult_Whirlwind",
-            ["ondessa"] = "Ult_Channel",
+            ["aldric"] = "Sig_Aldric_EclipseWall",
+            ["ondessa"] = "Sig_Ondessa_DrownTheLight",
             ["vorgrim"] = "Ult_Overhead",
             ["talvo"] = "Ult_DashStrike",
             ["wystan"] = "Ult_Blessing",
             ["crusk"] = "Ult_DashStrike",
             ["hartwin"] = "Ult_Whirlwind",
-            ["nyssa"] = "Ult_TwinFlurry",
+            ["nyssa"] = "Sig_Nyssa_DeathmothStrike",
             ["gloam"] = "Ult_GroundPound",
             ["vessa"] = "Ult_LeapSlam",
             ["edda"] = "Sig_Edda_Ult",
@@ -106,6 +106,12 @@ namespace Sigilbound.Core
             ["Sig_Ilsabet_Starfall"] = 0.478,
             ["Sig_Zephyrine_ThousandWinds"] = 0.266, ["Sig_Stormbearer_Tempest"] = 0.524,
             ["Sig_Seraphine_Requiem"] = 0.417, ["Sig_Kaelith_EclipseTide"] = 0.417,   // at their release keys (20/48)
+            ["Sig_Ulfgar_Avalanche"] = 0.433, ["Sig_Azura_AbyssalSpear"] = 0.315, ["Sig_Vaelith_LastPyre"] = 0.354,
+            ["Sig_Solenne_SaintsLight"] = 0.385,   // at its release key (20/52)
+            ["Sig_Aveline_FourWinds"] = 0.365,   // its release key (19/52)
+            ["Sig_Obrecht_FlueRoar"] = 0.346, ["Sig_Nyssa_DeathmothStrike"] = 0.413, ["Sig_Wick_KindleAll"] = 0.365,   // Nyssa measured; the other two at their release keys (18/52, 19/52)
+            ["Sig_Pyrrhus_SunderQuake"] = 0.323, ["Sig_Leofric_Breach"] = 0.426, ["Sig_Aldric_EclipseWall"] = 0.413, ["Sig_Ondessa_DrownTheLight"] = 0.352,   // measured; Ondessa at her release key (19/54)
+            ["Sig_Nocturne_HuntersEnd"] = 0.354, ["Sig_Aelira_SunkenCrown"] = 0.385, ["Sig_Morwenna_DrownInDark"] = 0.360,   // measured; the two casts at their release keys (20/52, 18/50)
             ["Sig_Clemence_Ult"] = 0.304,   // Ult_DashStrike with her shield arm turned clear: the same timing
             ["Sig_Edda_Ult"] = 0.406,   // Ult_GroundPound with the mace turned clear of her: the same timing
             ["Sig_Bastian_Ult"] = 0.417,   // the ball lands (left fist, clip_contacts 2026-12-18)
@@ -113,9 +119,9 @@ namespace Sigilbound.Core
         };
         // Clips that run in to the target first on a single-target melee ultimate (the rest play in place).
         public static readonly HashSet<string> Travels = new HashSet<string> { "Ult_DashStrike", "Ult_LeapSlam", "Ult_Overhead", "Ult_TwinFlurry", "Ult_Uppercut", "Ult_Whirlwind",
-            "Sig_Ashmira_Pyre", "Sig_Ilsabet_Starfall", "Sig_Clemence_Ult", "Sig_Zephyrine_ThousandWinds" };
+            "Sig_Ashmira_Pyre", "Sig_Ilsabet_Starfall", "Sig_Clemence_Ult", "Sig_Zephyrine_ThousandWinds", "Sig_Azura_AbyssalSpear", "Sig_Vaelith_LastPyre", "Sig_Nocturne_HuntersEnd", "Sig_Nyssa_DeathmothStrike" };
         // Ultimates a support (ally-targeted) ultimate may play: the shared blessing and the heroes' own support ultimates.
-        public static readonly HashSet<string> SupportUlts = new HashSet<string> { "Ult_Blessing", "Sig_Ashmira_Ripen", "Sig_Seraphine_Requiem", "Sig_Ambrose_Ult", "Sig_Faelan_Ult" };
+        public static readonly HashSet<string> SupportUlts = new HashSet<string> { "Ult_Blessing", "Sig_Ashmira_Ripen", "Sig_Seraphine_Requiem", "Sig_Solenne_SaintsLight", "Sig_Aelira_SunkenCrown", "Sig_Wick_KindleAll", "Sig_Aveline_FourWinds", "Sig_Ambrose_Ult", "Sig_Faelan_Ult" };
         public static string ClipFor(string heroId) => heroId != null && Table.TryGetValue(heroId, out var c) ? c : null;
     }
 }

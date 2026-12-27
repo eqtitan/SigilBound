@@ -1689,8 +1689,10 @@ namespace Sigilbound.Client
             Finish();
             return true;
         }
-        public void HoldForWindow() { if (InProgress && !_paused) { _paused = true; Time.timeScale = 0; _retreatHold = true; } }
+        public void HoldForWindow() => WaitForTip();
 #endif
+        // The fight waits while a window is open, and goes on when it closes (ResumeAfterRetreat).
+        public void WaitForTip() { if (InProgress && !_paused) { _paused = true; Time.timeScale = 0; _retreatHold = true; } }
         void ResumeAfterRetreat()
         {
             if (!_retreatHold || App.ModalOpen) return;

@@ -2,7 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import { classify, holdFor } from "./stage-labels.mjs";
+import { classify, fromPages, holdFor } from "./stage-labels.mjs";
 
 test("code, tests, tools and docs only: auto-ok", () => {
   const r = classify(["unity/Assets/Sigilbound/Client/ResultsScreen.cs", "unity/Tests~/ResultsTimersTests.cs", "tools/unity-smoke-check.sh",
@@ -48,4 +48,14 @@ test("the label step runs with pipefail, so a failure is not hidden by tee", () 
   const step = yml.split(/^      - name: /m).find((s) => s.includes("stage-labels.mjs --pr"));
   assert.match(step, /\| tee /);
   assert.match(step, /^        shell: bash\b/m);
+});
+
+test("a pull request over 300 files is read page by page, with only the changelog's added lines", () => {
+  const all = Array.from({ length: 354 }, (_, i) => ({ filename: `docs/f${i}.md` }));
+  all[320] = { filename: "unity/Assets/Resources/Changelog.txt", patch: "@@ -1,2 +1,2 @@\n # What's new\n-balance: old\n+balance: Ember hits softer" };
+  const asked = [], r = fromPages((p) => { asked.push(p); return all.slice((p - 1) * 100, p * 100); });
+  assert.deepEqual(asked, [1, 2, 3, 4]);
+  assert.equal(r.files.length, 354);
+  assert.deepEqual(r.changelog, ["balance: Ember hits softer"]);
+  assert.throws(() => fromPages(() => [{ filename: "unity/Assets/Resources/Changelog.txt" }]), /no patch/);
 });

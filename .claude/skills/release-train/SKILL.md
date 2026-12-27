@@ -75,7 +75,9 @@ STAGES.md changes. Its URL is at the top of STAGES.md.
    - move the stage to "Shipped stages" with its build number, update "Now";
    - give the owner the APK link and a 3-6 line "what's in build N" (from the stage's What's New lines), plus the
      `unity-previous` link (the build before, for going back); release-check tags the run `build-N`;
-   - republish the stage board.
+   - republish the stage board;
+   - read `unity/Assets/Resources/ComingNext.txt` (the News page's "Coming Next"): take out what this build ships, add
+     what the owner has asked for next. The old wall board promised "after December 18" for nine days because nobody did.
 6. **Phone check**: the owner's notes on build N go under that stage. A problem found becomes a fix PR in the next stage.
 
 ## Rules

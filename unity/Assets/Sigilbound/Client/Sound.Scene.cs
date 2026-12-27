@@ -37,6 +37,23 @@ namespace Sigilbound.Client
             if (RevealAudio.Duck(r) < 0) Duck(RevealAudio.Duck(r), RevealAudio.Hold(r));
         }
 
+        // The stone breaking open (Core/StoneOpening): its build-up from the tap, silent for the held breath, with the music out of the
+        // way until the pieces have flown; then the burst, on the frame it is seen. A skip stops the build-up.
+        int _openVoice = -1; float _openAt;
+        public void Opening(Rarity best)
+        {
+            StopOpening(); _voiceLast = -1; Play(RevealAudio.OpenKey(best), 1, 1, 0);
+            _openVoice = _voiceLast; if (_openVoice >= 0) _openAt = _voiceAt[_openVoice];
+            Duck(RevealAudio.OpenDuckDb, StoneOpening.BurstAt(StoneOpening.Steps(best)) + 0.3f);
+        }
+        public void StoneBurst(int steps) => Play(RevealAudio.BurstKey(steps), 1, 1, 0);
+        public void StopOpening()
+        {
+            if (_openVoice < 0) return;
+            if (_openVoice < _sfx.Count && _voiceAt[_openVoice] == _openAt && Time.unscaledTime < _voiceEnd[_openVoice]) { _sfx[_openVoice].Stop(); _voiceEnd[_openVoice] = 0; _holdUntil = 0; }
+            _openVoice = -1;
+        }
+
         void InitScene(System.Func<bool, AudioSource> src)
         {
             _scatter = src(false); _critter = src(false);

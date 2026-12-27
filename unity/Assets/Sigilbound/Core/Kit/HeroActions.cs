@@ -79,6 +79,33 @@ namespace Sigilbound.Core
             // bury it), always inside her gown.
             ["kaelith"] = new ActionSet { Idle = "Sig_Kaelith_Idle", Ready = "Sig_Kaelith_Idle", Strike = new[] { "Sig_Kaelith_DuskReach" }, Cast = "Sig_Kaelith_ShadowOrb", Support = "Sig_Kaelith_Regalia", Win = "Sig_Kaelith_Win", Flourish = "Sig_Kaelith_Flourish",
                 Run = "Sig_Kaelith_Glide", Walk = "Sig_Kaelith_Glide", Hit = new[] { "Sig_Kaelith_Hit" }, BigHit = new[] { "Sig_Kaelith_BigHit" }, Defeat = "Sig_Kaelith_Defeat" },
+            // The second four Legendaries (free calendar heroes and first rate-ups).
+            // Ulfgar, long axe and round shield: a shield bash, then the axe; he beats axe on shield to hold the line, and leaps into Avalanche.
+            ["ulfgar"] = new ActionSet { Idle = "Sig_Ulfgar_Idle", Ready = "Sig_Ulfgar_Idle", Strike = new[] { "Sig_Ulfgar_WallBash", "Sig_Ulfgar_AxeHew" }, Support = "Sig_Ulfgar_HoldLine", Win = "Sig_Ulfgar_Win", Flourish = "Sig_Ulfgar_Flourish" },
+            // Azura, a star-headed spear: long thrusts and one full turn, in short steps under a calf-length skirt.
+            ["azura"] = new ActionSet { Idle = "Sig_Azura_Idle", Ready = "Sig_Azura_Idle", Strike = new[] { "Sig_Azura_StarThrust" }, Cast = "Sig_Azura_TidalCrash", Win = "Sig_Azura_Win", Flourish = "Sig_Azura_Flourish" },
+            // Vaelith, a burning sword and wings: a falling cut and the cut back out, and fire called down twice.
+            ["vaelith"] = new ActionSet { Idle = "Sig_Vaelith_Idle", Ready = "Sig_Vaelith_Idle", Strike = new[] { "Sig_Vaelith_PyreBrand", "Sig_Vaelith_Ashwake" }, Cast = "Sig_Vaelith_CinderRain", Win = "Sig_Vaelith_Win", Flourish = "Sig_Vaelith_Flourish" },
+            // Solenne, a long sun hammer: the swing is all back and arms; her feet stay under the gown.
+            ["solenne"] = new ActionSet { Idle = "Sig_Solenne_Idle", Ready = "Sig_Solenne_Idle", Strike = new[] { "Sig_Solenne_SunHammer" }, Support = "Sig_Solenne_DawnVigil", Win = "Sig_Solenne_Win", Flourish = "Sig_Solenne_Flourish" },
+            // The third group. Nocturne, a great hooked blade trailed behind him: two cuts and a low full turn.
+            ["nocturne"] = new ActionSet { Idle = "Sig_Nocturne_Idle", Ready = "Sig_Nocturne_Idle", Strike = new[] { "Sig_Nocturne_NightEdge", "Sig_Nocturne_Reap" }, Cast = "Sig_Nocturne_EclipseStrike", Win = "Sig_Nocturne_Win", Flourish = "Sig_Nocturne_Flourish" },
+            // Aelira, a great conch: every move is a swell, her feet under the gown.
+            ["aelira"] = new ActionSet { Idle = "Sig_Aelira_Idle", Ready = "Sig_Aelira_Idle", Cast = "Sig_Aelira_TidalGrace", Support = "Sig_Aelira_QueensTide", Win = "Sig_Aelira_Win", Flourish = "Sig_Aelira_Flourish" },
+            // Morwenna, a dark orb in her left hand: still until she reaches out.
+            ["morwenna"] = new ActionSet { Idle = "Sig_Morwenna_Idle", Ready = "Sig_Morwenna_Idle", Cast = "Sig_Morwenna_AbyssalTouch", Win = "Sig_Morwenna_Win", Flourish = "Sig_Morwenna_Flourish" },
+            // The fourth group. Three shield bearers who stand apart: Pyrrhus strikes as on an anvil, Leofric gives and comes back like the tide, Aldric's every move has an echo.
+            ["pyrrhus"] = new ActionSet { Idle = "Sig_Pyrrhus_Idle", Ready = "Sig_Pyrrhus_Idle", Strike = new[] { "Sig_Pyrrhus_SunderBash", "Sig_Pyrrhus_AnvilFall" }, Support = "Sig_Pyrrhus_FlameBulwark", Win = "Sig_Pyrrhus_Win", Flourish = "Sig_Pyrrhus_Flourish" },
+            ["leofric"] = new ActionSet { Idle = "Sig_Leofric_Idle", Ready = "Sig_Leofric_Idle", Strike = new[] { "Sig_Leofric_TideThrust", "Sig_Leofric_FlukeSlam" }, Support = "Sig_Leofric_SeaWall", Win = "Sig_Leofric_Win", Flourish = "Sig_Leofric_Flourish" },
+            ["aldric"] = new ActionSet { Idle = "Sig_Aldric_Idle", Ready = "Sig_Aldric_Idle", Strike = new[] { "Sig_Aldric_TwinStrike", "Sig_Aldric_SecondCut" }, Support = "Sig_Aldric_SecondShadow", Win = "Sig_Aldric_Win", Flourish = "Sig_Aldric_Flourish" },
+            // Ondessa, a wisp-lit staff: her hands move as if through water.
+            ["ondessa"] = new ActionSet { Idle = "Sig_Ondessa_Idle", Ready = "Sig_Ondessa_Idle", Cast = "Sig_Ondessa_MireGrasp", Support = "Sig_Ondessa_WispRing", Win = "Sig_Ondessa_Win", Flourish = "Sig_Ondessa_Flourish" },
+            // The fifth group. Obrecht, a hearth of stone: slow to start, very hard to stop. Nyssa, two daggers and moth wings: low, quick, gone. Wick, the lamplighter: easy on his feet, the lamp kept upright.
+            ["obrecht"] = new ActionSet { Idle = "Sig_Obrecht_Idle", Ready = "Sig_Obrecht_Idle", Strike = new[] { "Sig_Obrecht_PokerSlam", "Sig_Obrecht_RakeOut" }, Support = "Sig_Obrecht_Hearthguard", Win = "Sig_Obrecht_Win", Flourish = "Sig_Obrecht_Flourish" },
+            ["nyssa"] = new ActionSet { Idle = "Sig_Nyssa_Idle", Ready = "Sig_Nyssa_Idle", Strike = new[] { "Sig_Nyssa_DuskSlash", "Sig_Nyssa_WingCut" }, Cast = "Sig_Nyssa_EyesInTheDark", Win = "Sig_Nyssa_Win", Flourish = "Sig_Nyssa_Flourish" },
+            ["wick"] = new ActionSet { Idle = "Sig_Wick_Idle", Ready = "Sig_Wick_Idle", Cast = "Sig_Wick_LampSpark", Support = "Sig_Wick_HearthRite", Win = "Sig_Wick_Win", Flourish = "Sig_Wick_Flourish" },
+            // Aveline, a weaver: the hoop in her left hand is the loom and the shuttle, the empty right hand is the thread.
+            ["aveline"] = new ActionSet { Idle = "Sig_Aveline_Idle", Ready = "Sig_Aveline_Idle", Strike = new[] { "Sig_Aveline_ShuttleStrike" }, Support = "Sig_Aveline_WovenGale", Win = "Sig_Aveline_Win", Flourish = "Sig_Aveline_Flourish" },
             // Legendary. Clemence Brightlens (built by hand from her card, 2026-12-23): the shared sword and shield moves with her arms turned so the
             // blade and the ring of her lens shield stay clear of her head, chest and legs, hands closed (blenderforge/hand/arm_clear.py)
             ["clemence"] = new ActionSet { Idle = "Sig_Clemence_Ready", Ready = "Sig_Clemence_Ready", Strike = new[] { "Sig_Clemence_Strike" }, Cast = "Sig_Clemence_Cast", Win = "Sig_Clemence_Win", Flourish = "Sig_Clemence_Flourish",

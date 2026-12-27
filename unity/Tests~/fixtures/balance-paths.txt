@@ -61,6 +61,7 @@
 - unity/Assets/Sigilbound/Core/MarketLayout.cs
 - unity/Assets/Sigilbound/Core/EventsLayout.cs
 - unity/Assets/Sigilbound/Core/Changelog.cs
+- unity/Assets/Sigilbound/Core/ComingNext.cs
 - unity/Assets/Sigilbound/Core/CloseUpRule.cs
 - unity/Assets/Sigilbound/Core/ChipRaster.cs
 - unity/Assets/Sigilbound/Core/DisplayShapes.cs
@@ -75,8 +76,10 @@
 - unity/Assets/Sigilbound/Core/Json.cs
 - unity/Assets/Sigilbound/Core/Kit/
 - unity/Assets/Sigilbound/Core/LicenceText.cs
+- unity/Assets/Sigilbound/Core/LivingArtRules.cs
 - unity/Assets/Sigilbound/Core/Looks.cs
 - unity/Assets/Sigilbound/Core/MapLayout.cs
+- unity/Assets/Sigilbound/Core/HairTint.cs
 - unity/Assets/Sigilbound/Core/MeshCodec.cs
 - unity/Assets/Sigilbound/Core/ModelPack.cs
 - unity/Assets/Sigilbound/Core/NumberLayout.cs
@@ -117,6 +120,8 @@
 - unity/Assets/Sigilbound/Core/UiCache.cs
 - unity/Assets/Sigilbound/Core/MenuLayout.cs
 - unity/Assets/Sigilbound/Core/UiMotion.cs
+- unity/Assets/Sigilbound/Core/StoneOpening.cs
+- unity/Assets/Sigilbound/Core/Town.cs
 - unity/Assets/Sigilbound/Core/UiLayout.cs
 - unity/Assets/Sigilbound/Core/UnitFrame.cs
 - unity/Assets/Sigilbound/Core/UpdateCheck.cs

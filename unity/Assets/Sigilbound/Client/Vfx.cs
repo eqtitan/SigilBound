@@ -404,29 +404,6 @@ namespace Sigilbound.Client
             if (n.T != null) Destroy(n.T.gameObject);
         }
 
-        // The width in metres of a bold text line WorldText draws lineH metres tall (the font's real advances).
-        public static float TextWidth(string text, float lineH)
-        {
-            var font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            font.RequestCharactersInTexture(text, 64, FontStyle.Bold);
-            float adv = 0;
-            foreach (char ch in text) if (font.GetCharacterInfo(ch, out var ci, 64, FontStyle.Bold)) adv += ci.advance; else adv += 32;
-            return adv * lineH / 64f * 1.04f;
-        }
-
-        // A depth-tested text line in the world (the Friends works board), lineH metres tall.
-        public static TextMesh WorldText(Transform parent, string text, Vector3 localPos, float lineH, Color c, FontStyle fs, TextAnchor anchor)
-        {
-            var font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            var go = new GameObject("line"); go.transform.SetParent(parent, false); go.transform.localPosition = localPos;
-            var tm = go.AddComponent<TextMesh>();
-            tm.font = font; tm.text = text; tm.fontSize = 64; tm.fontStyle = fs; tm.color = c;
-            tm.anchor = anchor; tm.alignment = TextAlignment.Left;
-            tm.characterSize = lineH * 10f / 64f;
-            go.GetComponent<MeshRenderer>().sharedMaterial = font.material;
-            return tm;
-        }
-
         // Settings > Screen shake: full | reduced | off.
         public static System.Func<string> ShakeSetting;
         public void Shake(float intensity = 0.12f)

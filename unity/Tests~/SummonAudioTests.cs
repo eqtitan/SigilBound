@@ -74,11 +74,33 @@ static class SummonAudioTests
         double apk = files.Sum(f => V(rows[f], "dur_s") * V(rows[f], "ch") * 64_000 / 8);   // Vorbis 0.5 ~ 64 kbps a channel
         check(apk <= 300_000, $"summon audio: the reveals are about {apk / 1000:0} KB in the APK (allowance 300 KB, AUDIO_PLAN section 8)");
 
+        // ---- the stone breaking open (Tools~/audio/make_opening.py), from its own table ----
+        var ol = File.ReadAllLines(Path.Combine(root, "unity", "Tools~", "audio", "opening-measurements.csv")).Where(l => l.Trim().Length > 0).ToList();
+        head = ol[0].Split(',').ToList(); var open = ol.Skip(1).Select(l => l.Split(',')).ToDictionary(r => r[0], r => r);
+        var of = RevealAudio.OpenKeys.Concat(new[] { RevealAudio.Burst, RevealAudio.BurstBig }).Select(k => "sfx_" + k + ".ogg").ToList(); var ob = new List<string>();
+        foreach (var f in of)
+        {
+            var path = Path.Combine(audio, f); if (!File.Exists(path) || !open.TryGetValue(f, out var r)) { ob.Add(f + " missing or not measured"); continue; }
+            if (r[C("sha256")] != BitConverter.ToString(sha.ComputeHash(File.ReadAllBytes(path))).Replace("-", "").ToLowerInvariant()) ob.Add(f + " stale (re-run make_opening.py table)");
+            if (Math.Abs(V(r, "loud400") - V(r, "target")) > 0.5 || V(r, "tp_dbtp") > -1 || V(r, "clang_db") > -9) ob.Add($"{f} {V(r, "loud400"):0.0} LUFS, {V(r, "tp_dbtp"):0.0} dBTP, clang {V(r, "clang_db"):0.0} dB");
+        }
+        check(ob.Count == 0, "summon audio: the opening's sounds exist, are measured, on target, <= -1 dBTP, clang band under -9 dB" + (ob.Count > 0 ? " - " + string.Join("; ", ob) : ""));
+        if (ob.Count == 0)
+        {
+            var ups = RevealAudio.OpenKeys.Select(k => open["sfx_" + k + ".ogg"]).ToList();
+            check(ups.Select((r, i) => Math.Abs(V(r, "dur_s") - StoneOpening.BurstAt(i)) < 0.03).All(x => x), "summon audio: each build-up lasts exactly to the burst (make_opening.py has Core/StoneOpening's seconds)");
+            check(ups.Zip(ups.Skip(1), (a, b) => V(b, "phone_loud400") > V(a, "phone_loud400") - 0.5).All(x => x), "summon audio: the build-ups grow on a phone speaker too (within 0.5 dB, L276)");
+            check(ups.All(r => V(r, "hush_db") < -35), "summon audio: the held breath before the burst is silent");
+            check(ups.Zip(ups.Skip(1), (a, b) => V(b, "loud400") > V(a, "loud400")).All(x => x) && V(open["sfx_open_burst.ogg"], "loud400") > V(ups[1], "loud400") && V(open["sfx_open_burst_big.ogg"], "loud400") > V(ups[4], "loud400"), "summon audio: the build-ups grow with rarity and the burst is louder than what led to it");
+            double okb = of.Sum(f => V(open[f], "dur_s") * V(open[f], "ch") * 64_000 / 8); check(okb <= 300_000, $"summon audio: the opening is about {okb / 1000:0} KB in the APK (allowance 300 KB)");
+        }
+
         // ---- wiring ----
         var client = Path.Combine(root, "unity", "Assets", "Sigilbound", "Client");
         var sound = File.ReadAllText(Path.Combine(client, "Sound.cs"));
         var keysMapped = RevealAudio.Keys.All(k => sound.Contains($"[\"{k}\"] = \"sfx_{k}\""));
         check(keysMapped, "summon audio: Sound.Files maps every reveal key to its sfx_reveal_ file");
+        check(RevealAudio.OpenKeys.Concat(new[] { RevealAudio.Burst, RevealAudio.BurstBig }).All(k => sound.Contains($"[\"{k}\"] = \"sfx_{k}\"")) && sound.Contains("name.StartsWith(\"open_\")) return Bus.Sting"), "summon audio: Sound.Files maps the opening's sounds, on a bus the tap can't steal from");
         var scene = File.ReadAllText(Path.Combine(client, "Sound.Scene.cs"));
         check(Regex.IsMatch(scene, @"public void Reveal\(Rarity r\)[\s\S]{0,200}Play\(RevealAudio\.Key\(r\), 1, 1, 0\)[\s\S]{0,120}Duck\(RevealAudio\.Duck\(r\), RevealAudio\.Hold\(r\)\)"),
             "summon audio: Sound.Reveal plays the rarity's reveal without jitter and holds the music duck");

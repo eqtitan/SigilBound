@@ -500,7 +500,21 @@ namespace Sigilbound.Core
         //   paddings and reward track are trimmed (8 and 14 units) so the painting fills the map's width (241 -> 259 tall):
         //   at 241 "Saltmarsh Reaches" and "The Drowned Mill" had no spot that read as their own medallion's.
         // - Labels stay inside the painting's gilt frame (LabelBounds).
-        public struct CampaignRects { public Box Row, Map, Img, Banner, Counter, Card, Track, LabelBounds; public float BannerFont; public bool CounterLeft, CardBeside, CounterInTrack; }
+        // Phones and desktop: the painting has the page's height and its own gilt border is the frame (owner, 2026-12-27: "campaign
+        // maps screen are not fitting to the frame": it stood as a small picture inside a larger gold frame). Everything else is in
+        // one panel beside it, as tall as the painting: the stage counter, the boss rewards, the Orchard's card.
+        public struct CampaignRects { public Box Row, Map, Img, Banner, Counter, Card, Track, Column, LabelBounds; public float BannerFont; public bool CounterLeft, CardBeside, CounterInTrack, TrackInColumn; }
+        // The boss rewards in the side panel: slot centres in rows as wide as the panel allows, under a heading line.
+        public const float RewardHead = 20, RewardPitch = 31;
+        public static List<(float x, float y)> RewardCells(Box track, int n)
+        {
+            int cols = 1, most = Math.Max(1, (int)((track.W - 8) / RewardPitch)); var c = new List<(float, float)>(n);   // slots are 28 wide
+            while (cols < most && (track.H - RewardHead) / ((n + cols - 1) / cols) < 36) cols++;   // as few to a row as the height allows
+            int rows = (n + cols - 1) / cols;
+            float w = Math.Min(72, (track.W - 8) / cols), h = Math.Min(56, (track.H - RewardHead) / rows), x0 = track.CenterX - w * cols / 2;
+            for (int i = 0; i < n; i++) c.Add((x0 + w * (i % cols + 0.5f), track.Y + RewardHead + h * (i / cols + 0.5f)));
+            return c;
+        }
         public const float ColumnGap = 8, NarrowCol = 136, TrackCounterW = 116, CounterH = 24, TabletTrackH = 44, TrackH = 58;
         public static CampaignRects Campaign(Box area, bool switchRow, bool hard, bool orchard, bool act2, IList<(float x, float y)> pts, float tap)
         {
@@ -512,30 +526,24 @@ namespace Sigilbound.Core
             if (trackH > 0) r.Track = new Box(area.X + 10, r.Map.YMax + 6, area.W - 20, trackH - 8);
             r.Img = ImageRect(r.Map, Aspect(act2), pts);
             bool card = orchard && !hard;
-            float room = r.Map.W - r.Img.W;
-            float counterW = 118;
-            // Short of room for the column (desktop 16:9: 82 units), the painting gives up to 10% of its height for it.
-            if (!switchRow && room < 2 * ColumnGap + NarrowCol && r.Img.H >= r.Map.H - 1)
+            if (!switchRow)
             {
-                float w = r.Map.W - 2 * ColumnGap - NarrowCol, h = w / Aspect(act2);
-                if (h >= r.Map.H * 0.9f) { r.Img = new Box(r.Map.X, r.Map.CenterY - h / 2, w, h); room = r.Map.W - w; }
-            }
-            if (!switchRow && room >= 2 * ColumnGap + NarrowCol)
-            {
-                // A column at the painting's left: as wide as the card wants, or what the room allows.
-                float col = Math.Min(OrchardW, room - 2 * ColumnGap);
-                if (!card) col = Math.Min(col, Math.Max(counterW, (room - 2 * ColumnGap) / 2));
-                // The column and the painting as one group, centred in the panel (the spare room split both sides).
-                float spare = room - 2 * ColumnGap - col, left = r.Map.X + spare / 2;
-                r.Img = new Box(left + ColumnGap + col + ColumnGap, r.Img.Y, r.Img.W, r.Img.H);
-                r.Counter = new Box(left + ColumnGap + 4, r.Map.Y + 12, col - 8, CounterH);
+                float full = area.H - 2 * pad, fit = (r.Map.W - ColumnGap - NarrowCol) / Aspect(act2);
+                float h = Math.Min(full, fit), w = h * Aspect(act2);
+                r.TrackInColumn = true;
+                r.Map = new Box(r.Map.X, area.Y + pad + (full - h) / 2, r.Map.W, h);
+                r.Img = new Box(r.Map.XMax - w, r.Map.Y, w, h);
+                r.Column = new Box(r.Map.X, r.Map.Y, r.Map.W - w - ColumnGap, h);
+                r.Counter = new Box(r.Column.X + 6, r.Column.Y + 6, r.Column.W - 12, CounterH);
                 r.CounterLeft = true;
+                float foot = r.Column.YMax - 6;
                 if (card)
                 {
-                    float h = col >= 230 ? Math.Max(48, tap) + 14 : 112;   // a narrow column: the card's title and line wrap
-                    r.Card = new Box(left + ColumnGap, r.Map.YMax - ColumnGap - h, col, h);
-                    r.CardBeside = true;
+                    float ch = r.Column.W >= 236 ? Math.Max(48, tap) + 14 : 112;   // a narrow panel: the card's title and line wrap
+                    r.Card = new Box(r.Column.X + 4, r.Column.YMax - 4 - ch, r.Column.W - 8, ch);
+                    r.CardBeside = true; foot = r.Card.Y - 2;
                 }
+                r.Track = new Box(r.Column.X, r.Counter.YMax + 10, r.Column.W, foot - r.Counter.YMax - 10);
                 r.BannerFont = 18;
                 r.Banner = new Box(r.Img.CenterX - 170, Math.Max(r.Map.Y, r.Img.Y) + 3, 340, 30);   // on the frame's top edge (at 8, "Bellspire Ruins" had no room over 5)
             }

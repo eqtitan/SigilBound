@@ -140,7 +140,7 @@ static class Program
         if (args.Length > 0 && args[0] == "liveops") { LiveOpsTests.Run(Check); HuntTests.Run(Check); EventTests.Run(Check); Console.WriteLine(failures == 0 ? "All checks passed." : $"{failures} FAILED"); return failures == 0 ? 0 : 1; }
         if (args.Length > 0 && args[0] == "retention") { RetentionTests.Run(Check); HuntTests.Run(Check); MarketTests.Run(Check); EventTests.Run(Check); SaveFixtureTests.Run(Check); SaveSafetyTests.Run(Check); PolishTests.Run(Check); Console.WriteLine(failures == 0 ? "All checks passed." : $"{failures} FAILED"); return failures == 0 ? 0 : 1; }
         // `-- l10n`: only the localization checks; `-- strings`: the literal inventory as TSV (L10nTests).
-        if (args.Length > 0 && args[0] == "menus") { UxRulesTests.Run(Check); MenuLayoutTests.Run(Check); UiMotionTests.Run(Check); Console.WriteLine(failures == 0 ? "All checks passed." : $"{failures} FAILED"); return failures == 0 ? 0 : 1; }
+        if (args.Length > 0 && args[0] == "menus") { UxRulesTests.Run(Check); MenuLayoutTests.Run(Check); ComingNextTests.Run(Check); UiMotionTests.Run(Check); TownTests.Run(Check); Console.WriteLine(failures == 0 ? "All checks passed." : $"{failures} FAILED"); return failures == 0 ? 0 : 1; }
         if (args.Length > 0 && args[0] == "l10n") { L10nTests.Run(Check); Console.WriteLine(failures == 0 ? "All checks passed." : $"{failures} FAILED"); return failures == 0 ? 0 : 1; }
         if (args.Length > 0 && args[0] == "strings") { L10nTests.PrintInventory(); return 0; }
         if (args.Length > 0 && args[0] == "scenetests") { SceneGenTests.Run(Check); Console.WriteLine(failures == 0 ? "All checks passed." : $"{failures} FAILED"); return failures == 0 ? 0 : 1; }
@@ -202,7 +202,7 @@ static class Program
         RosterTests.Run(Check);
         MechanicsTests.Run(Check);
         SkillTextTests.Run(Check);
-        ChangelogTests.Run(Check);
+        ChangelogTests.Run(Check); ComingNextTests.Run(Check);
         TearCheckTests.Run(Check);
         HdClipTests.Run(Check);
         ImpactTests.Run(Check);
@@ -255,6 +255,7 @@ static class Program
         ClipCoverageTests.Run(Check);
         SaveFixtureTests.Run(Check);
         HeroTextureLodTests.Run(Check);
+        HairFadeTests.Run(Check);
         PolyBandTests.Run(Check);
         FaceRigTests.Run(Check);
         DigitigradeTests.Run(Check);
@@ -268,7 +269,7 @@ static class Program
         RetentionTests.Run(Check);
         UxTests.Run(Check);
         UxRulesTests.Run(Check);
-        MenuLayoutTests.Run(Check); UiMotionTests.Run(Check);
+        MenuLayoutTests.Run(Check); UiMotionTests.Run(Check); TownTests.Run(Check);
         LayoutStandardTests.Run(Check);
         AccessibilityTests.Run(Check);
         L10nTests.Run(Check);
@@ -297,6 +298,7 @@ static class Program
         PropDropTests.Run(Check);
         ArenaLifeTests.Run(Check);
         LifeAudioTests.Run(Check);
+        LivingArtTests.Run(Check);
         LiveOpsTests.Run(Check);
         HuntTests.Run(Check);
         MarketTests.Run(Check);

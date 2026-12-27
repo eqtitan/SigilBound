@@ -5758,3 +5758,23 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: UxRulesTests fails on a bare GUI.TextField. `-sbKeyboard=0.55` makes a desktop player act as if a keyboard were open: use it for every picture of a typing screen. Two traps: while the keyboard is open Unity copies its text over ours each frame, so call SoftKeyboard.Close() before clearing or replacing a box; and inside a scroll view GUIToScreenPoint adds the view's offset unscaled, so take only the offset from it.
 - Related: L225
 - Evidence: owner's screenshot 2026-12-24; unity/Assets/Sigilbound/Client/SoftKeyboard.cs
+
+## L543 - Hair drawn by cutting pixels out read as straw, and what lay behind it was not always scalp
+- Status: solved
+- Systems: hero-models, shaders, character-td
+- Symptom: the first real build with working fine hairs (run 51989533354) showed coarse straw on every light-haired hero, a white patch under Corwin's crest and a bright L at Lumen's and Emeric's front hairline.
+- Cause: three separate ones. Cut-out strands are fully on or off, so light hair on darker skin has no soft edge. The dark-paint edge light treated the crown as a silhouette edge. The L was the lit inside of the far temple, seen through the gap dropFringe leaves above the forehead; the hair layer has no part in it, so changing the layer did not close it.
+- Fix: SigilHairFade.hlsl blends hairs over the layer's own scalp colour, 1.8 times finer, with a quarter of the edge light; models/brow_fill.mjs continues the forehead under the hair, models/hair_tuck.mjs the layer (its ragged top edge came through the shell behind the ears, found by the reviewer in run 52004227286).
+- Prevention: before blaming a shader for a bright mark, colour the triangles by piece and mark back faces red from the shot's angle. HairFadeTests fails if the include cuts pixels out again. PerfBudgetTests fails if it cannot find the hair data of every hero in HairTint.txt: it had passed on 0 heroes after the data moved.
+- Related: L484, L494, L524
+- Evidence: runs 51989533354 (cut-out), 51997811545 (blended, gap still there), 51997816043; docs/sigilbound/art/HAIR_FADE.md
+
+## L544 - Forty-seven heroes showed their body through their clothes, and every check passed them
+- Status: solved
+- Systems: hero-models, animation
+- Symptom: gown heroes (Velka, Ember, Wren, Selene and 9 more) had a dark hole at the hip as soon as they moved; trouser heroes (Agathe, Clover, Hettie and 11 more) had pale specks on the legs; about 20 kit heroes (Nyx, Vesper, Briar, Wynn, Drift) had jagged patches of skin on their sleeves and mottled gloves.
+- Cause: three faults in one family. The body under a gown or trousers sits a few mm below the cloth but is weighted differently, so it comes through when a leg bends. The kit arms were joined from a bare body and a dressed one, and the join kept triangles of both in one surface. The tear check measures stretching and loose pieces, and none of this stretches or comes loose.
+- Fix: tuck_under.mjs finds the covered layer (another piece lies outside it, and it is unseen at rest), counts its pixels in posed frames and moves it towards the bone until it stays hidden; a gown also hangs up to 40 mm fuller. cloth_patches.mjs gives the skin triangles inside a sleeve a spot of the sleeve's own colour. Eleven gown heroes walk formally instead of jogging, and take a big hit in the head instead of kneeling (HeroAnim HdOverrides), because a jog puts a whole leg through any skirt.
+- Prevention: `node tuck_under.mjs measure HERO` for a new hero with a gown or loose trousers: over about 100 px of covered layer shows in a fight. Moving the skin patches inwards did not work: they share their vertices with the cloth, so the patch only gets smaller. Slivers on the men's kit trousers are cut-out tears in the cloth with their own 16-triangle patches; they were left alone.
+- Related: L245, L004
+- Evidence: unity/Tools~/models/tuck_under.mjs, cloth_patches.mjs; pictures of all 161 heroes standing, striking and falling, 2026-12-26

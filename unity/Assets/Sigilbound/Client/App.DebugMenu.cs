@@ -270,6 +270,11 @@ namespace Sigilbound.Client
             cols = 2;
             Btn("Titan (practice)", () => AdminFight(BattleSpec.TitanPractice()));
             Btn("Home", AdminHome);
+            Head("Home town (until the game closes)"); cols = 3;
+            Btn("By date", () => { TownSeason = null; _adminNote = "The town follows the calendar"; }, TownSeason == null);
+            Btn("Dark", () => { TownSeason = ""; _adminNote = "The dark town, whatever the date"; }, TownSeason == "");
+            Btn("Krampus", () => { TownSeason = "krampus"; _adminNote = "Krampus month, whatever the date"; }, TownSeason == "krampus");
+            cols = 2;
             Head($"Progress: {S.cleared} of {GameData.TotalStages} stages, {S.heroes.Count} heroes");
             Give("Clear 10 more stages", "stages10"); Give("Clear all stages", "stages");
             cols = 1;

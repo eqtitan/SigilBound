@@ -350,7 +350,7 @@ static class UxRulesTests
         // ---------- rule 10: icons ----------
         var icons = Src("Icons.cs");
         var curUsers = new[] { "App.cs", "BattleController.cs", "AutoClimbUi.cs", "PrepScreens.cs", "WorldMap.cs" }.Where(f => !files[f].Contains("Icons.Currency(")).ToList();
-        check(icons.Contains("public static void Currency(Rect r, Cur c)") && curUsers.Count == 0, $"ux rule 10: items draw through Icons.Currency everywhere (top bar, results, summaries, stage list, reward track){(curUsers.Count > 0 ? "; not: " + string.Join(", ", curUsers) : "")}");
+        check(icons.Contains("public static void Currency(Rect r, Cur c") && curUsers.Count == 0, $"ux rule 10: items draw through Icons.Currency everywhere (top bar, results, summaries, stage list, reward track){(curUsers.Count > 0 ? "; not: " + string.Join(", ", curUsers) : "")}");
         // Shards by shape, not only colour (owner's screenshot plan, 2026-12-02): own vector shapes, and a mark on the painted ones.
         check(icons.Contains("Icon.ShardWorn") && icons.Contains("Icon.ShardMystic") && icons.Contains("Icon.ShardRadiant") && icons.Contains("ShardPip(r, c)")
               && !icons.Contains(": Icon.Shard, CurColor(c)"), "ux rule 10: Worn, Mystic and Radiant shards differ by shape as well as colour");
@@ -557,6 +557,10 @@ static class UxRulesTests
         }
         check(Method(screens, "void DrawHomeWide(Rect area)").Contains("HomeLayout.ShiftFor(") && app.Contains("Arena.MenuShift = Screen == ScreenId.Home") && Src("Arena.cs").Contains("pos += Vector3.right * _menuShift"),
             "ux rule 12: compact Home slides the menu camera by that shift (and only on Home)");
+        // Full-width pages count from 0 to Ui.W, so W must be the safe area's width: with the whole screen's, the gear page, quests,
+        // achievements and the Orchard ran off the right edge of a phone with a camera hole (owner, 2026-12-26).
+        check(app.Contains("Ui.Begin(wide, !ModalOpen, wide && Screen != ScreenId.Battle)") && Src("Ui.cs").Contains("Offset = x0; W = x1 - x0;"),
+            "ux rule 6: full-width menu pages lay out inside the camera hole and the rounded corners");
         // Equipment rows: the name has its own line, clear of Lock and Upgrade, inside the frame (column and portrait widths).
         {
             var errs = new List<string>();
@@ -570,6 +574,17 @@ static class UxRulesTests
                     if (gr.Name.W < 280) errs.Add($"{w:0}: name {gr.Name.W:0} wide");
                     if (gr.Subs.H < 30) errs.Add($"{w:0}/{tap:0}: sub-stats {gr.Subs.H:0} tall");
                 }
+            // A wide card (a phone held sideways, 63 = large targets on the owner's phone): one row of buttons, three lines of stats.
+            foreach (float tap in new[] { 44f, 54f, 63f })
+                foreach (float w in new[] { UiLayout.GearFlatMin, 484f })
+                    foreach (var (up, sell) in new[] { (true, true), (true, false), (false, true), (false, false) })
+                    {
+                        var gr = UiLayout.GearRow(new Box(16, 0, w, UiLayout.GearRowH(tap, w)), cardB, tap, up, sell);
+                        var parts = new List<Box> { gr.Name, gr.Main, gr.Subs, gr.Lock, gr.Equip }; if (up) parts.Add(gr.Up); if (sell) parts.Add(gr.Sell);
+                        for (int i = 0; i < parts.Count; i++) { if (!parts[i].Inside(gr.Inner)) errs.Add($"flat {w:0}/{tap:0}: part {i} {parts[i]} outside {gr.Inner}"); for (int j = i + 1; j < parts.Count; j++) if (parts[i].Overlaps(parts[j])) errs.Add($"flat {w:0}/{tap:0}: parts {i}/{j} overlap"); }
+                        if (gr.Subs.W < 95 || gr.Subs.H < 40) errs.Add($"flat {w:0}/{tap:0}: sub-stats {gr.Subs.W:0}x{gr.Subs.H:0}");
+                        if (UiLayout.GearRowH(tap, w) >= UiLayout.GearRowH(tap)) errs.Add($"flat {w:0}/{tap:0}: no shorter than two rows");
+                    }
             check(errs.Count == 0 && Method(screens, "void DrawEquip(Rect area)").Contains("UiLayout.GearRow("), $"ux rule 12: equipment rows put the item name on its own line, clear of Lock (1024x768 ran it under){(errs.Count > 0 ? "; " + errs[0] : "")}");
         }
         check(!prep.Contains("Ui.Plate(r, Ui.Kind.ChipOn)") && !screens.Contains("Ui.Plate(r, Ui.Kind.ChipOn)") && prep.Contains("UiLayout.Picker(Ui.ToBox(R), tap)") && prep.Contains("Ui.CardFrame(pr, false"),
@@ -623,8 +638,8 @@ static class UxRulesTests
             // their first letters (run 49471120335); their cut waits on an owner choice (wider pill or a second line).
             check(screens.Contains("Ui.FitsAtFloor(rl, tw, 12) ? rl :") && Method(screens, "void DrawHomeWide(Rect area)").Contains("LoginCardH(") && Method(screens, "void LoginCard(Rect r)").Contains("TextAnchor.UpperLeft, true)")
                   && modes.Contains("Ui.FitsLine(c.Title, band.width - 12, 12, true)") && bars.Contains("Ui.Text(new Rect(iconsX, iy - 2, Mathf.Max(20, rightEnd - iconsX)") && !bars.Contains("float nx =")
-                  && consent.Contains("st.CalcHeight(") && consent.Contains("Mathf.Max(30, hs[i] + 6)") && !consent.Contains("b.width, 30), \"• \"") && Src("App.TeamCamera.cs").Contains("public const float FriendsTeamX = -3.0f;"),
-                "L368: the quest reward line (count dropped only when the whole line doesn't fit), mode titles, consent details (30-unit rows when they fit) and the Friends board keep their layout fixes; battle names keep main's start");
+                  && consent.Contains("st.CalcHeight(") && consent.Contains("Mathf.Max(30, hs[i] + 6)") && !consent.Contains("b.width, 30), \"• \""),
+                "L368: the quest reward line (count dropped only when the whole line doesn't fit), mode titles, and consent details (30-unit rows when they fit) keep their layout fixes; battle names keep main's start");
             // WrapSplit breaks only at spaces: a word wider than the box keeps its own line whole.
             {
                 double M(string t, int px) => t.Length * 8.0;
