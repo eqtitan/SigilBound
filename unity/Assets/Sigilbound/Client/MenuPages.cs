@@ -20,13 +20,12 @@ namespace Sigilbound.Client
 
         // ---------- painted backdrop ----------
         // Menus stand on the owner's paintings, dimmed, instead of an empty stretch of battlefield. Pages that show 3D heroes
-        // (Home, Friends, the hero and gear pages, team setup) and the campaign maps have their own background.
+        // (Home, the hero and gear pages, team setup) and the campaign maps have their own background.
         string BackdropOf(ScreenId s)
         {
             string name = s switch
             {
-                ScreenId.Friends when !FriendsSoonShown => "bg_title",
-                ScreenId.Chat or ScreenId.Blocked => "bg_title",
+                ScreenId.Friends or ScreenId.Chat or ScreenId.Blocked => "bg_title",
                 ScreenId.Modes or ScreenId.Heroes or ScreenId.Achievements or ScreenId.Quests or ScreenId.Calendar or ScreenId.Renown or ScreenId.Market => "bg_title",
                 ScreenId.Titan => "bg_titan",
                 ScreenId.Summon or ScreenId.Trials or ScreenId.Dungeon or ScreenId.ArenaPvp => "bg_summon",

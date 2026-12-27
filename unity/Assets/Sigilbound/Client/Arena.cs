@@ -83,7 +83,7 @@ namespace Sigilbound.Client
         public float PoseFov => _poseFov;
 
         public float MenuShift; float _menuShift; // metres, x right
-        public (Vector3 eye, Vector3 target, float fov)? TeamView;   // Home / Friends team camera (null = the usual menu view)
+        public (Vector3 eye, Vector3 target, float fov)? TeamView;   // Home team camera (null = the usual menu view)
         void ComposeCamera()
         {
             // Breathing tilt: eases toward the target in ~0.35 s (time-based, frame-rate independent).
@@ -99,7 +99,7 @@ namespace Sigilbound.Client
             pos += Vector3.right * _menuShift;
             var rot = b > 0 && BreathFocus != Vector3.zero ? Quaternion.Slerp(_poseRot, Quaternion.LookRotation(BreathFocus - pos), 0.3f * b) : _poseRot;
             float fov = _poseFov;
-            // Home and Friends: the closer, lower team camera fitted between the side panels (App.TeamCamera.cs sets it).
+            // Home: the closer, lower team camera fitted between the side panels (App.TeamCamera.cs sets it).
             if (!_framedBattle && !_framedTitan && TeamView.HasValue)
             { pos = TeamView.Value.eye; rot = Quaternion.LookRotation(TeamView.Value.target - pos); fov = TeamView.Value.fov; }
             float shakeK = 1f;

@@ -12,14 +12,6 @@ Stage board for the phone (owner's private page, republish on every change): htt
 - **Daily train:** the Release Captain cuts a stage at noon Eastern from what is merge-ready. Art, balance and store
   changes ship only with the owner's GO (studio floor `decisions`, relayed by the lead).
 
-## Open stages (newest first)
-<!-- The work in progress now, in player words (no PR numbers needed). tools/works-board.mjs turns this section into the
-     Friends "What's in the works" board (unity/Assets/Resources/WorksBoard.txt); prepare-models regenerates it and the CI
-     checks job fails when it is out of date. Keep it current with every release. -->
-- **Next update:** cleaner hero surfaces with no black or white flashes, gowns that will soon hold the legs, and the game made ready for the Play Store.
-- **After that:** a steadier boss intro, clearer badges on hero icons, Thrain's minions kept clear of his shoulder, and the Hollow's new look and ultimate effects.
-- **Ilsabet:** her flail and armour are being fixed under the new lighting; she joins after December 18.
-
 ## Next stage
 - **Non-art stage A** (branch `stage/nonart-a`, from main 6398d1e2): #223 gown solver, #140 store launch, zero-normals
   (`claude/zero-normals` 128665d1, re-run on heroes changed since its base: only Stormbearer needed it), lesson L352

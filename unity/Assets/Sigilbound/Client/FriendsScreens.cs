@@ -30,15 +30,16 @@ namespace Sigilbound.Client
         public void OpenFriends()
         {
             Go(ScreenId.Friends);
-            if (!Online.Probed) Online.Probe(); else if (Online.SignedIn) Online.Refresh();
+            if (!Online.Probed || (Online.Unavailable != null && !Online.Busy)) Online.Probe();   // the news page has no "Check again": opening the tab looks again
+            else if (Online.SignedIn) Online.Refresh();
         }
 
         void DrawFriends(Rect area)
         {
             var on = Online;
             float y0 = area.y + 8;
-            // While friends and chat can't be reached: the coming-soon page and the works board (App.TeamCamera.cs).
-            if (FriendsSoonShown) { DrawFriendsSoon(area); return; }
+            // While friends and chat can't be reached: the news page, release notes and what is coming next (NewsPage.cs).
+            if (NewsShown) { DrawNews(area); return; }
             if (!on.Probed || on.Busy && on.Data == null)
             {
                 Ui.Text(new Rect(Pad, y0, 300, 32), "Friends", 22, Palette.Text, FontStyle.Bold);

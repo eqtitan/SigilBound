@@ -438,7 +438,3 @@ function gz(p) {
 for (const n of ["heroes_hd", "heroes", "accessories", "ubc_anims.glb", "adventurer.glb", "hooded_adventurer.glb", "monarch.glb", "yeti.glb", ...fs.readdirSync(out).filter((f) => /^women_.*\.glb$/.test(f))]) gz(path.join(out, n));
 console.log(`GLBs packed: ${(before / 1048576).toFixed(1)} MB -> ${(after / 1048576).toFixed(1)} MB; heroes left to gzip (mesh-codec.mjs doesn't fit them): ${gzOnly.join(", ") || "none"}`);
 console.log(`Models ready in ${path.relative(process.cwd(), out)}`);
-// The Friends "What's in the works" board (Resources/WorksBoard.txt) from docs/sigilbound/STAGES.md (tools/works-board.mjs;
-// CI runs it with --check before this, so a stale committed board fails there).
-execFileSync(process.execPath, [fileURLToPath(new URL("../../../tools/works-board.mjs", import.meta.url))], { stdio: "ignore" });
-console.log("Works board regenerated from docs/sigilbound/STAGES.md");

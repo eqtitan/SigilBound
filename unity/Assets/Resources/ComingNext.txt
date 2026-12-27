@@ -1,0 +1,15 @@
+# "Coming Next" on the News page (player-facing). Edit this file by hand; it is the only place this list lives.
+#   ## Heading          a group, soonest first
+#   Title: one line     what the player will get, in plain words
+# Finished something? Take its line out here in the pull request that ships it. Changelog.txt says it is released.
+# No dates and no promises, unless the owner gives a date. ComingNextTests checks the format and the lengths.
+
+## Being made now
+A town for a home page: Home becomes a town, with places to visit.
+Gloam, redesigned: A new look and new moves of his own.
+Battle and Trials come alive: The paintings behind the mode cards start to move.
+Realistic summon stones: The stones you summon with look like real crystal.
+
+## Further ahead
+More heroes like their portraits: Better clothes, gear and moves, a few heroes at a time.
+Friends and chat: Add friends with a code, send small gifts and visit a friend's team.

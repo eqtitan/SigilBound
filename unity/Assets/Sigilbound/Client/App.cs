@@ -309,7 +309,7 @@ namespace Sigilbound.Client
             if (Input.GetKeyDown(KeyCode.Escape)) Back(); // Android back button
             if (Screen != ScreenId.Battle) UpdateLineup();
             if (Arena != null) Arena.MenuShift = Screen == ScreenId.Home && Ui.Landscape && !_shotNoUi && _shotLineup == null ? _homeShiftX : 0f;
-            UpdateTeamCamera(); if (Arena != null && Arena.TeamView.HasValue) Arena.MenuShift = 0f;   // Home / Friends: the team camera (App.TeamCamera.cs)
+            UpdateTeamCamera(); if (Arena != null && Arena.TeamView.HasValue) Arena.MenuShift = 0f;   // Home: the team camera (App.TeamCamera.cs)
             if (Screen == ScreenId.Hero && !ModalOpen) UpdateHeroViewer();
             CheckPopups();
 #if !SB_STORE
@@ -500,7 +500,7 @@ namespace Sigilbound.Client
             GearLook GearAt(int i) => gear != null && i < gear.Count ? gear[i] : null;
             bool PuzzleAt(int i) => puzzle != null && i < puzzle.Count && puzzle[i];
             string key = string.Join(",", want.Select((w, i) => w.def.Id + ":" + (GearAt(i)?.Key ?? "-") + (PuzzleAt(i) ? "+pz" : ""))) + (single ? "!" : "");
-            bool team = TeamScreen && !single;   // Home / Friends: the closer staggered group (App.TeamCamera.cs)
+            bool team = TeamScreen && !single;   // Home: the closer staggered group (App.TeamCamera.cs)
             if (team) key += "#team" + Screen;
             // an empty line-up has the key "", the same as a reset key: heroes still standing must go all the same (L498)
             if (key == _lineupKey && (want.Count > 0 || _lineup.Count == 0)) return;
@@ -515,7 +515,7 @@ namespace Sigilbound.Client
                 if (team)
                 {
                     pos = TeamPos(want.Select(x => x.def.Id).ToList(), i);
-                    toCam = (Screen == ScreenId.Friends ? WallPos : new Vector3(0, 0, -9f)) - pos; toCam.y = 0;
+                    toCam = new Vector3(0, 0, -9f) - pos; toCam.y = 0;
                 }
                 var v = CharacterView.Create(u, pos, Quaternion.LookRotation(toCam, Vector3.up).eulerAngles.y, scale, GearAt(i));
                 v.OnMenu = true;   // every menu hero is placed here; battles and review captures create their own views
@@ -578,7 +578,7 @@ namespace Sigilbound.Client
             PageCheck();
             bool wide = Screen == ScreenId.Battle || Screen == ScreenId.Modes || ((Screen == ScreenId.Campaign || Screen == ScreenId.Prep || Screen == ScreenId.Home || Screen == ScreenId.Calendar) && Ui.Landscape);
             if (Ui.Landscape && WidePage(Screen)) wide = true;   // full-width menu pages (MenuPages.cs)
-            if (Screen == ScreenId.Friends && Ui.Landscape && FriendsSoonShown) wide = true;   // the coming-soon page beside the team
+            if (Screen == ScreenId.Friends && NewsShown) wide = true;   // release notes and what's next, side by side (NewsPage.cs)
             Ui.Begin(wide, !ModalOpen);
             Column(0, 0);
             GUI.enabled = !ModalOpen; // a modal blocks taps on the screen behind it
@@ -781,10 +781,10 @@ namespace Sigilbound.Client
                 if (Ui.Button(cell, "", Ui.Kind.Ghost)) NavGo(it.id);
                 var tint = on ? Palette.Gold : Palette.Hex("#c4b89f"); // inactive labels 9:1 on the bar (art review H5: they were under 3:1 at phone size)
                 // Painted nav icons (dimmed when not selected) with the skin on; drawn ones without.
-                string pn = it.id == ScreenId.Home ? "home" : it.id == ScreenId.Modes ? "sword" : it.id == ScreenId.Heroes ? "helm" : it.id == ScreenId.Summon ? "portal" : it.id == ScreenId.Trials ? "tower" : "heart";
+                string pn = it.id == ScreenId.Home ? "home" : it.id == ScreenId.Modes ? "sword" : it.id == ScreenId.Heroes ? "helm" : it.id == ScreenId.Summon ? "portal" : it.id == ScreenId.Trials ? "tower" : NewsShown ? "tome" : "heart";
                 var sunk = Motion.Sink(cell, 0.06f); float grow = sunk.width / cell.width * (on ? 1 + 0.16f * Mathf.Sin(moved * Mathf.PI) : 1), big = 30 * grow, drawn = 24 * grow;
                 if (!Icons.Painted(new Rect(cell.x + w / 2 - big / 2, r.y + 19 - big / 2, big, big), pn, on ? 1f : 0.55f)) Icons.Draw(new Rect(cell.x + w / 2 - drawn / 2, r.y + 20 - drawn / 2, drawn, drawn), it.icon, tint);
-                Ui.FitText(new Rect(cell.x + 1, r.y + 34, w - 2, 22), it.label, 12, tint); // shrinks to its cell at any text size
+                Ui.FitText(new Rect(cell.x + 1, r.y + 34, w - 2, 22), it.id == ScreenId.Friends && NewsShown ? Loc.T("nav.news", "News") : it.label, 12, tint); // shrinks to its cell at any text size
                 int badge = NavBadge(it.id);
                 Ui.Badge(new Vector2(cell.x + w / 2 + 22, r.y + 16), badge); // the one red badge: something to claim
                 if (badge == 0 && it.id == ScreenId.Trials && HomeNext.TrialsWaiting(G)) Ui.NeutralDot(new Vector2(cell.x + w / 2 + 20, r.y + 10));   // tries or runs waiting

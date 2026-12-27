@@ -623,8 +623,8 @@ static class UxRulesTests
             // their first letters (run 49471120335); their cut waits on an owner choice (wider pill or a second line).
             check(screens.Contains("Ui.FitsAtFloor(rl, tw, 12) ? rl :") && Method(screens, "void DrawHomeWide(Rect area)").Contains("LoginCardH(") && Method(screens, "void LoginCard(Rect r)").Contains("TextAnchor.UpperLeft, true)")
                   && modes.Contains("Ui.FitsLine(c.Title, band.width - 12, 12, true)") && bars.Contains("Ui.Text(new Rect(iconsX, iy - 2, Mathf.Max(20, rightEnd - iconsX)") && !bars.Contains("float nx =")
-                  && consent.Contains("st.CalcHeight(") && consent.Contains("Mathf.Max(30, hs[i] + 6)") && !consent.Contains("b.width, 30), \"• \"") && Src("App.TeamCamera.cs").Contains("public const float FriendsTeamX = -3.0f;"),
-                "L368: the quest reward line (count dropped only when the whole line doesn't fit), mode titles, consent details (30-unit rows when they fit) and the Friends board keep their layout fixes; battle names keep main's start");
+                  && consent.Contains("st.CalcHeight(") && consent.Contains("Mathf.Max(30, hs[i] + 6)") && !consent.Contains("b.width, 30), \"• \""),
+                "L368: the quest reward line (count dropped only when the whole line doesn't fit), mode titles, and consent details (30-unit rows when they fit) keep their layout fixes; battle names keep main's start");
             // WrapSplit breaks only at spaces: a word wider than the box keeps its own line whole.
             {
                 double M(string t, int px) => t.Length * 8.0;
