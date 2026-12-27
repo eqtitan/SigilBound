@@ -35,6 +35,20 @@ change: Heroes in long gowns now walk with poise instead of jogging through thei
 ## 2026-12-27 | Kharra, whole again
 new: Kharra Titanborn has new arms of dark boulders over glowing lava, with one great fist, as in his portrait.
 fix: His hand no longer floats beside him, and the torn scraps on his side are gone.
+## 2026-12-27 | Three-cornered hats show the face
+change: Perrin, Hendrick, Pike and Thessaly wear their three-cornered hats further back, so you can see their faces in battle.
+## 2026-12-27 | Hilde and Edric take their caps off
+change: Hilde and Edric show their brown hair, as in their portraits, in place of a plain cap.
+## 2026-12-27 | Four heroes hold what their portraits show
+new: Nerys carries her ring of ice, Tobias plays a proper lute, Brann fights with burning forge gauntlets, and Dunstan holds a steel-rimmed oak shield.
+## 2026-12-27 | Real aprons and better capes
+new: Thrain, Ronan, Dulcie and Sorrel wear real aprons that wrap round them and move with their legs.
+new: Kaija's hood and cape are lined with fur, and Sprig and Dunstan wear cloaks of leaves.
+change: Imogen, Ottavia and Tallow have capes with folds and a trimmed edge.
+## 2026-12-27 | Sixteen new hats and helmets
+new: Perrin, Hendrick, Thessaly and Pike wear proper three-cornered hats. Cole, Tobias and Tamsin wear the tall hats from their portraits.
+new: Tallow's candle crown is lit, Sorrel has a miner's lamp, and Gideon's helmet burns.
+new: Calder, Dunstan, Loam, Wendel, Kestrel and Ottavia have the hats and helmets from their portraits too.
 ## 2026-12-27 | Ten heroes carry their own shields
 new: Dace, Gideon, Hilde, Edric, Malachar, Rowan, Lucan, Thessaly, Perrin and Saoirse now carry the shield from their portrait instead of a plain plank board.
 fix: Those shields are strapped to the arm the right way up, and the hand no longer pokes through the front.

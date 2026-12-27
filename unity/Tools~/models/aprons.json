@@ -1,0 +1,6 @@
+{
+  "thrain": {"color": [66, 48, 38], "trim": [48, 34, 26], "leather": 1, "scorch": 1, "pocket": 0},
+  "ronan": {"color": [58, 72, 42], "trim": [66, 44, 28], "leather": 1, "pocket": 0, "hem": 0.68},
+  "dulcie": {"color": [190, 174, 142], "trim": [166, 146, 110], "leather": 0, "pocket": 1, "hem": 0.5, "bib": 0.085, "hip": 0.14, "gap": 0.02, "off": [[-0.25, 0.38, 0.02, 0.25, 0.7, 0.25]]},
+  "sorrel": {"color": [70, 56, 86], "trim": [46, 38, 56], "leather": 1, "pocket": 1, "hem": 0.66}
+}

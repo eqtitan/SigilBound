@@ -1,0 +1,11 @@
+{
+  "kaija":   [{ "bone": "^sb_2", "as": "fur", "color": [44, 92, 122], "trim": [206, 216, 222], "tall": 0.5 }, { "bone": "Head", "only": "Head|neck_01|spine_03|clavicle.*", "as": "furhood", "color": [38, 80, 108], "trim": [206, 216, 222], "tall": 0.2, "wide": 0.3, "hood": 1 }],
+  "imogen":  [{ "bone": "^sb_2", "as": "cloth", "color": [112, 28, 20], "trim": [148, 92, 40], "tall": 0.5 }],
+  "sprig":   [{ "bone": "^sb_2", "as": "leaves", "color": [62, 92, 38], "trim": [92, 112, 44], "tall": 0.5 }, { "bone": "Head", "only": "Head|neck_01|spine_03|clavicle.*", "as": "leaves", "color": [58, 88, 36], "trim": [92, 112, 44], "tall": 0.2, "wide": 0.3, "hood": 1 }],
+  "ottavia": [{ "bone": "^sb_2", "as": "cloth", "color": [186, 170, 134], "trim": [170, 122, 48], "tall": 0.5 }],
+  "dunstan": [{ "bone": "^sb_2", "as": "leaves", "color": [64, 82, 50], "trim": [92, 100, 58], "tall": 0.5 }],
+  "tallow":  [{ "bone": "^sb_2", "as": "cloth", "color": [74, 46, 34], "trim": [140, 98, 52], "tall": 0.5 }],
+  "ronan":   [{ "bone": "hand_r", "only": "hand_r", "as": "lid", "color": [112, 74, 42], "trim": [66, 44, 28] }],
+  "hilde":   [{ "bone": "Head", "only": "Head|neck_01|spine_03|clavicle.*", "as": "scalp", "color": [84, 62, 44], "trim": [124, 96, 68], "tall": 0.25 }, { "bone": "Head", "only": "Head", "as": "hair", "color": [84, 62, 44], "trim": [124, 96, 68], "tall": 0.1, "wide": 0.09 }],
+  "edric":   [{ "bone": "Head", "only": "Head|neck_01|spine_03|clavicle.*", "as": "scalp", "color": [50, 39, 32], "trim": [78, 60, 47], "tall": 0.25 }, { "bone": "Head", "only": "Head", "as": "hair", "color": [50, 39, 32], "trim": [78, 60, 47], "tall": 0.1, "wide": 0.07, "min": 600 }]
+}
