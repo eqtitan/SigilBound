@@ -774,6 +774,7 @@ namespace Sigilbound.Client
         // and a glow that lingers on the ground. Crits are bigger, with rays, a flare and flying debris.
         public void Impact(Vector3 pos, Element el, bool crit)
         {
+            if (el == Blow) { BlowImpact(pos, crit); return; }
             var P = Of(el); float s = crit ? 1.55f : 1f; var g = Ground(pos);
             // Round 4 (the "bubble" over a crit target, 06-6): the flash in the air is a short glow and thin rings, not a filled
             // shock disc in front of the body.

@@ -58,7 +58,7 @@ namespace Sigilbound.Client
         {
             var pts = new List<V3>();
             foreach (var t in on) if (_views.TryGetValue(t, out var tv) && tv != null) AddPoints(pts, t, tv, tv.Home);
-            if (pts.Count == 0 || !big || melee)
+            if (pts.Count == 0 || !big || melee || Blows.Is(u.Template.Id))   // a ground slam: the fists that land it are in the shot too
             {
                 var at = view.Home;
                 if (melee && on.Count > 0 && _views.TryGetValue(on[0], out var t0) && t0 != null) at = t0.Home + (view.Home - t0.Home).normalized * 1.4f;
@@ -97,7 +97,7 @@ namespace Sigilbound.Client
         {
             if (!CamPlays || view == null) return;
             if (!_closeUp) { FrameAction(u, view, on, melee, ult, ult ? ActionCam.AreaIn : ActionCam.StrikeIn); return; }
-            float wait = view.UltContactIn(melee, support) - (float)(melee ? ActionCam.CutBeforeBlow : ActionCam.CutBeforeRelease);
+            float wait = view.UltContactIn(melee, support) - (float)(melee ? ActionCam.CutBeforeBlow : Blows.Is(u.Template.Id) ? Blows.CutBeforeSlam : ActionCam.CutBeforeRelease);
             StartCoroutine(CutToAction(_camRun, wait, u, view, on, melee));
         }
         IEnumerator CutToAction(int run, float wait, Unit u, CharacterView view, List<Unit> on, bool melee)

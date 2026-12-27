@@ -1104,6 +1104,7 @@ namespace Sigilbound.Client
                         Sound.I?.Status(e.Fx, Sound.PanOf(c));
                         if (SkillFx.I == null) Vfx.I.Buff(v.transform.position, FxDef.IsBuff(e.Fx));
                         else if (e.Fx == FxType.Shield) SkillFx.I.Shield(v.transform.position);
+                        else if (!FxDef.IsBuff(e.Fx) && e.Source != null && SkillFx.LookOf(e.Source) == SkillFx.Blow) SkillFx.I.Stagger(v.transform.position);   // weakened by a beating, not a curse
                         else SkillFx.I.Buff(v.transform.position, FxDef.IsBuff(e.Fx));
                         if (e.Fx == FxType.Stun) { if (KnocksDown(e)) v.KnockDown(); else v.Stun(); }
                         else if (e.Fx == FxType.Broken)
