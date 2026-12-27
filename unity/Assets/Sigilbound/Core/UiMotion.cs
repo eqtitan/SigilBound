@@ -41,6 +41,16 @@ namespace Sigilbound.Core
         public static float ModalScale(float t, bool reduce) => reduce ? 1 : ModalScale0 + (1 - ModalScale0) * EaseOut(t / ModalSecs);
         public static float ModalAlpha(float t) => EaseOut(t / ModalSecs);
 
+        // ---------- the summon stones ----------
+        // Their glow breathes on the Summon page: 0 at rest, 1 at its brightest, one stone after another. Slow (a breath is
+        // 4 seconds), so it never blinks. Reduce motion leaves the resting glow.
+        public const float StoneSecs = 4f;
+        public static float StonePulse(float t, int stone)
+        {
+            float k = 0.5f - 0.5f * (float)Math.Cos((t / StoneSecs - stone / 3f) * 2 * Math.PI);
+            return k * k * (3 - 2 * k);
+        }
+
         // ---------- the summon reveal (AUDIO_PLAN section 5) ----------
         // Charge: the same length for every pull, so it never gives the result away early. Tell: its last part, when the light
         // takes the best rarity's colour. Then the cards turn over one by one, the best one last after a short wait, and the

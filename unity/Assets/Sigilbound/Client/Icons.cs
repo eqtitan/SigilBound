@@ -83,14 +83,19 @@ namespace Sigilbound.Client
             Cur.RadiantShard => Palette.Hex("#ffb02e"), Cur.Essence => Palette.Hex("#8fd8ff"), _ => Palette.Gold,
         };
         static readonly string[] _curPainted = { "coin", "shard_worn", "shard_mystic", "shard_radiant", "essence", "tome" };
-        public static void Currency(Rect r, Cur c)
+        // glow (0..1): how far a summon stone's light is above its resting glow (the Summon page's pulse, the summon's flare).
+        public static void Currency(Rect r, Cur c, float glow = 0)
         {
             // The painted art has a little air around it: drawn a touch larger than the vector glyph.
             var pr = new Rect(r.x - r.width * 0.2f, r.y - r.height * 0.2f, r.width * 1.4f, r.height * 1.4f);
-            if (Painted(pr, _curPainted[(int)c])) { ShardPip(r, c); return; }
+            if (Painted(pr, _curPainted[(int)c]))
+            {
+                if (glow > 0.003f && (c == Cur.WornShard || c == Cur.MysticShard || c == Cur.RadiantShard)) Painted(pr, _curPainted[(int)c] + "_glow", glow);
+                ShardPip(r, c); return;
+            }
             Draw(r, c switch { Cur.Gold => Icon.Coin, Cur.Essence => Icon.Essence, Cur.Tome => Icon.Tome, Cur.WornShard => Icon.ShardWorn, Cur.MysticShard => Icon.ShardMystic, _ => Icon.ShardRadiant }, CurColor(c));
         }
-        // The painted shard crystals share one shape: a dark-edged mark in the top-right corner tells them apart without colour
+        // The three summon stones (Tools~/skin/shard_stones.py) are close in shape when small: a dark-edged mark in the top-right corner tells them apart without colour
         // (Worn none, Mystic a diamond, Radiant a sparkle), at every size the chips and reward rows draw them.
         static void ShardPip(Rect r, Cur c)
         {

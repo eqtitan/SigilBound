@@ -5,6 +5,9 @@
 # A merged branch's entry goes ON TOP with the merge date, never at the date it was written: the game only shows
 # entries above the last one a player saw (ChangelogTests checks this against Tests~/fixtures/changelog-released.txt).
 
+## 2026-12-27 | Stones with a fire inside
+new: Worn, Mystic and Radiant Shards are now real-looking stones, speckled rock with light glowing in its grains and cracks.
+new: On the Summon page their glow slowly rises and falls, and the stone you use flares as it opens.
 ## 2026-12-27 | A clear view in the fish market
 fix: The market stalls in Saltreach Harbor no longer stand behind the Pause, Auto and speed buttons.
 ## 2026-12-27 | The Hollow, up close

@@ -182,7 +182,7 @@ namespace Sigilbound.Client
             var L = MenuLayout.ShardCard(Ui.ToBox(Ui.CardInner(r)));
             var ic = Ui.ToRect(L.Icon);
             Ui.Round(new Rect(ic.x - 2, ic.y - 2, ic.width + 4, ic.height + 4), new Color(c.r, c.g, c.b, 0.16f), new Color(c.r, c.g, c.b, 0.5f), 28);
-            Icons.Currency(ic, Icons.ShardCur(s));
+            Icons.Currency(ic, Icons.ShardCur(s), Motion.Moves ? UiMotion.StonePulse(Motion.Now, (int)s) : 0);   // the stones breathe, one after another
             Ui.Text(Ui.ToRect(L.Name), L.Name.W < 130 ? ShardName(s).Replace(" Shard", "") : ShardName(s), 18, c, FontStyle.Bold, TextAnchor.MiddleLeft, false, true);
             Ui.Text(Ui.ToRect(L.Owned), $"Owned {Ui.ColorTag(Ui.Fmt(have), Palette.Text)}", 13, Palette.Hex("#d6c7a6"), FontStyle.Bold);
             Ui.Text(Ui.ToRect(L.Rates), RateText(rates), 12, Palette.Text, FontStyle.Normal, TextAnchor.UpperLeft, true);
