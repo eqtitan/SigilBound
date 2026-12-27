@@ -55,6 +55,8 @@ new: Kaija's hood and cape are lined with fur, and Sprig and Dunstan wear cloaks
 change: Imogen, Ottavia and Tallow have capes with folds and a trimmed edge.
 ## 2026-12-27 | Four heroes hold what their portraits show
 new: Nerys carries her ring of ice, Tobias plays a proper lute, Brann fights with burning forge gauntlets, and Dunstan holds a steel-rimmed oak shield.
+## 2026-12-27 | Saskia Emberbark, rebuilt
+new: Saskia has a whole new model, made to match her portrait: living bark with embers in the cracks, a crown of burning leaves, a halberd and a smouldering shield.
 ## 2026-12-27 | Hartwin Sunhorn, rebuilt
 new: Hartwin has a whole new model, made to match his portrait: white and gold plate, golden antlers with bells, a sun halo and a great hammer he really holds.
 ## 2026-12-27 | Kharra, whole again
