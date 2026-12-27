@@ -1727,6 +1727,111 @@ clip("Sig_Solenne_Flourish", (0, so_ready),       # the hammer turned slowly on 
 idle_loop("Sig_Solenne_Idle", so_ready, (both(breath(2.5), lambda: hips(0.012, 0, 0), lambda: nod(0, yaw=7)), both(breath(3.5), lambda: nod(-2)), both(breath(2.5), lambda: hips(-0.012, 0, 0), lambda: nod(0, yaw=-7))))
 
 
+# ==================================================================== BATCH 3: Nocturne, Aelira, Morwenna (Legendary)
+# ---------------- NOCTURNE (attacker, a great hooked blade, Shadow): a hunter. Low and still, the blade trailing behind him, then one long line.
+NO_L = ((0.4, -0.7, -0.6), (0.0, -0.85, 0.15))
+def no_ready(b=0.0):
+    pose(stand(0.42, 0.36, 0.15 + b, 0.0, wide=0.12), ((-0.75, 0.25, -0.65), (-0.6, 0.15, -0.6), (-0.6, 0.75, -0.12)), NO_L, tw=-14, le=14, head=(-14, 12, 0), open_l=0.4)
+clip("Sig_Nocturne_NightEdge", (0, no_ready),     # from the trail behind him, up and across in one drawn line to his left shoulder
+    (4, dict(on=stand(0.36, 0.3, 0.15, -0.04, wide=0.12), r=((-0.7, 0.55, -0.5), (-0.6, 0.45, -0.5), (-0.45, 0.85, -0.05)), l=((0.35, -0.85, -0.35), (0.0, -0.95, 0.1)), tw=-34, le=16, head=(-12, 28, 0), open_l=0.4)),
+    (8, dict(on=stand(0.75, 0.3, 0.15, 0.2, wide=0.12), r=((-0.45, -0.9, -0.2), (-0.35, -0.95, 0.0), (-0.45, -0.9, 0.05)), l=((0.75, 0.2, -0.5), (0.65, 0.1, -0.4)), tw=14, le=14, head=(-12, -6, 0), open_l=0.4)),
+    (11, dict(on=stand(0.75, 0.3, 0.15, 0.2, wide=0.12), r=((0.15, -0.95, 0.05), (0.35, -0.85, 0.2), (0.85, -0.35, 0.3)), l=((0.75, 0.45, -0.4), (0.7, 0.35, -0.3)), tw=36, le=10, head=(-10, -20, 0), open_l=0.4)),
+    (18, dict(on=stand(0.55, 0.33, 0.14, 0.1, wide=0.12), r=((-0.45, -0.6, -0.6), (-0.35, -0.85, -0.1), (-0.5, -0.8, 0.2)), l=((0.6, 0.0, -0.7), (0.4, -0.5, -0.2)), tw=12, le=12, head=(-12, -2, 0), open_l=0.4)),
+    (28, no_ready))
+clip("Sig_Nocturne_Reap", (0, no_ready),          # the second cut: the hook brought over from high on his right, pulled down through the foe
+    (5, dict(on=stand(0.4, 0.4, 0.12, -0.05, wide=0.12), r=((-0.88, 0.1, 0.4), (-0.7, 0.05, 0.7), (-0.6, 0.4, 0.7)), l=((0.4, -0.8, -0.35), (0.15, -0.95, 0.15)), tw=-28, le=4, head=(-8, 20, 0), open_l=0.4)),
+    (9, dict(on=stand(0.72, 0.32, 0.16, 0.2, wide=0.12), r=((-0.25, -1, -0.05), (-0.15, -1, -0.15), (-0.1, -0.92, -0.35)), l=((0.75, 0.4, -0.35), (0.7, 0.3, -0.3)), tw=26, le=20, head=(-12, -12, 0), open_l=0.4)),
+    (13, dict(on=stand(0.72, 0.32, 0.17, 0.19, wide=0.12), r=((-0.3, -0.9, -0.3), (-0.22, -0.92, -0.35), (-0.18, -0.85, -0.45)), l=((0.75, 0.38, -0.38), (0.7, 0.28, -0.33)), tw=22, le=20, head=(-12, -10, 0), open_l=0.4)),
+    (21, dict(on=stand(0.5, 0.34, 0.15, 0.08, wide=0.12), r=((-0.7, -0.3, -0.65), (-0.6, -0.65, -0.3), (-0.8, -0.55, -0.1)), l=((0.5, -0.4, -0.65), (0.2, -0.75, -0.05)), tw=0, le=15, head=(-13, 6, 0), open_l=0.4)),
+    (30, no_ready))
+_no_whirl = lambda a: dict(on=stand(0.32, 0.32, 0.2, 0.0, wide=0.14), r=((-0.92, -0.1, -0.05), (-0.9, -0.1, 0.0), (-0.98, 0.05, 0.05)), l=((0.8, 0.0, -0.3), (0.75, -0.15, 0.0)), le=14, head=(-12, 0, 0), body=a, open_l=0.4)
+clip("Sig_Nocturne_EclipseStrike", (0, no_ready), (4, _no_whirl(0)), (6, _no_whirl(100)), (8, _no_whirl(200)), (10, _no_whirl(300)),      # a low full turn with the blade out level: a ring of shadow
+    (13, dict(on=stand(0.6, 0.45, 0.2, 0.15, wide=0.14), r=((-0.4, -0.92, -0.1), (-0.3, -0.95, -0.05), (-0.2, -0.95, -0.1)), l=((0.75, 0.35, -0.2), (0.7, 0.3, 0.0)), tw=20, le=16, head=(-12, -10, 0), body=360, open_l=0.4)),
+    (19, dict(on=stand(0.6, 0.45, 0.21, 0.15, wide=0.14), r=((-0.45, -0.88, -0.18), (-0.35, -0.92, -0.12), (-0.25, -0.93, -0.15)), l=((0.75, 0.32, -0.25), (0.7, 0.25, -0.05)), tw=18, le=16, head=(-12, -8, 0), body=360, open_l=0.4)),
+    (27, dict(on=stand(0.5, 0.4, 0.17, 0.06, wide=0.13), r=((-0.78, -0.1, -0.62), (-0.68, -0.5, -0.4), (-0.9, -0.3, -0.15)), l=((0.55, -0.3, -0.65), (0.25, -0.7, 0.0)), tw=0, le=14, head=(-13, 6, 0), body=360, open_l=0.4)),
+    (36, lambda: (no_ready(), turn_body(360))))
+clip("Sig_Nocturne_HuntersEnd", (0, no_ready),    # he sinks until only the blade shows behind him, waits, and is through them (impact 17), the blade held out past the foe
+    (6, dict(on=stand(0.42, 0.34, 0.2, -0.05, wide=0.14), r=((-0.7, 0.6, -0.4), (-0.6, 0.55, -0.4), (-0.4, 0.9, 0.02)), l=((0.3, -0.9, -0.3), (-0.05, -0.95, 0.15)), tw=-34, le=20, head=(-20, 28, 0), open_l=0.5)),
+    (14, dict(on=stand(0.42, 0.34, 0.22, -0.06, wide=0.14), r=((-0.68, 0.64, -0.38), (-0.58, 0.6, -0.38), (-0.38, 0.92, 0.04)), l=((0.32, -0.88, -0.32), (-0.03, -0.95, 0.12)), tw=-37, le=22, head=(-22, 31, 0), open_l=0.5)),
+    (17, dict(on=stand(0.85, 0.36, 0.2, 0.26, wide=0.13), r=((-0.15, -1, -0.08), (-0.05, -1, -0.05), (0.05, -1, -0.05)), l=((0.7, 0.65, -0.15), (0.65, 0.65, -0.05)), tw=34, le=20, head=(-16, -20, 0), open_l=0.4)),
+    (25, dict(on=stand(0.85, 0.36, 0.21, 0.26, wide=0.13), r=((-0.17, -0.98, -0.12), (-0.07, -1, -0.09), (0.03, -1, -0.08)), l=((0.7, 0.62, -0.18), (0.65, 0.6, -0.08)), tw=32, le=20, head=(-16, -19, 0), open_l=0.4)),
+    (32, dict(on=stand(0.65, 0.34, 0.16, 0.18, wide=0.13), r=((-0.9, -0.4, -0.05), (-0.85, -0.45, 0.1), (-0.85, -0.5, 0.1)), l=((0.65, 0.0, -0.6), (0.5, -0.35, -0.2)), tw=0, le=12, head=(-12, 0, 0), open_l=0.4)),
+    (39, dict(on=stand(0.5, 0.34, 0.15, 0.08, wide=0.12), r=((-0.85, -0.05, -0.45), (-0.75, -0.3, -0.35), (-0.95, 0.1, -0.05)), l=((0.5, -0.4, -0.65), (0.2, -0.75, 0.0)), tw=-8, le=13, head=(-13, 8, 0), open_l=0.4)),
+    (48, no_ready))
+_no_win = lambda d: dict(on=stand(0.2, 0.18, 0.03, 0.0, wide=0.1), r=((-0.8, -0.15, -0.45 - d), (-0.75, -0.45, 0.2), (-0.75, -0.2, 0.65)), l=((0.5, 0.05, -0.85), (0.3, -0.3, -0.85)), tw=-8, le=-2, head=(-4, 16, 0), open_l=0.4)
+clip("Sig_Nocturne_Win", (0, no_ready), (12, _no_win(0.0)), (28, _no_win(0.05)), (46, _no_win(0.02)))      # he straightens, the blade lifted once off his shoulder's side, and looks for the next one
+clip("Sig_Nocturne_Flourish", (0, no_ready),      # the blade brought round to his front, his fingers run along its flat, let go into the dark again
+    (13, dict(on=stand(0.3, 0.28, 0.1, 0.0, wide=0.12), r=((-0.7, -0.5, -0.5), (-0.45, -0.85, 0.05), (0.5, -0.75, 0.12)), l=((0.35, -0.7, -0.6), (-0.1, -0.9, 0.1)), tw=-6, le=8, head=(8, 4, 0), open_l=0.2)),
+    (27, dict(on=stand(0.3, 0.28, 0.1, 0.0, wide=0.12), r=((-0.7, -0.5, -0.5), (-0.45, -0.85, 0.05), (0.5, -0.75, 0.12)), l=((0.6, -0.55, -0.5), (0.35, -0.9, 0.1)), tw=-6, le=8, head=(8, 16, 0), open_l=0.2)),
+    (38, dict(on=stand(0.36, 0.32, 0.13, 0.0, wide=0.12), r=((-0.85, -0.25, -0.45), (-0.75, -0.5, -0.1), (-0.95, -0.25, 0.1)), l=((0.5, -0.5, -0.65), (0.15, -0.8, 0.05)), tw=-4, le=12, head=(-10, 8, 0), open_l=0.4)),
+    (50, no_ready))
+idle_loop("Sig_Nocturne_Idle", no_ready, (both(breath(2.0, 0.014), lambda: nod(0, yaw=-14)), both(breath(3.0, 0.024), lambda: roll_hand("r", 8)), both(breath(2.0, 0.014), lambda: nod(0, yaw=10))))
+
+# casters with a held focus: both arms by direction, the focus hand closed, the other open
+def cast(r, l, hold="r", tw=0.0, le=0.0, ti=0.0, head=(0, 0, 0), toes=0.0, sway=0.0, open_=0.2, body=0.0, turn=0.0):
+    reset(); narrow(0.004, sway, toes=toes); twist(tw); lean(le); tilt(ti); nod(head[0], yaw=head[1], roll=head[2])
+    arm_to("l", V(*l[0]), V(*l[1])); arm_to("r", V(*r[0]), V(*r[1]))
+    if turn: roll_hand(hold, turn)
+    if body: turn_body(body)
+    grip(hold); open_hand("l" if hold == "r" else "r", open_)
+def cclip(name, *keys):
+    """as clip(), for cast(): keys are (frame, function) or (frame, cast arguments), or a frame alone: the pose held."""
+    clip(name, *[k if isinstance(k, int) or callable(k[1]) else (k[0], (lambda p: lambda: cast(**p))(k[1])) for k in keys])
+
+# ---------------- AELIRA TIDECROWNED (support, a great conch, Tide): a queen in deep water. Every move is a swell: it gathers, crests and runs out.
+def ae_ready(sway=0.0):
+    cast(((-0.7, -0.1, -0.75), (-0.6, -0.7, -0.25)), ((0.5, -0.1, -0.85), (0.35, -0.6, -0.45)), sway=sway, le=-2, head=(-3, 4, 0))
+cclip("Sig_Aelira_TidalGrace", (0, ae_ready),     # the open hand drawn back like a tide going out, then sent forward: the wave leaves at 11
+    (6, dict(r=((-0.72, 0.0, -0.72), (-0.62, -0.65, -0.25)), l=((0.75, 0.45, -0.2), (0.6, -0.1, 0.6)), tw=22, le=-6, head=(-3, -14, 0))),
+    (11, dict(r=((-0.75, 0.1, -0.6), (-0.65, -0.6, -0.1)), l=((0.25, -0.98, 0.0), (0.05, -1, 0.1)), tw=-24, le=8, head=(-4, 18, 0), open_=0.08)),
+    (17, dict(r=((-0.75, 0.08, -0.62), (-0.65, -0.62, -0.1)), l=((0.3, -0.95, -0.05), (0.12, -1, 0.05)), tw=-21, le=7, head=(-4, 16, 0), open_=0.08)),
+    (30, ae_ready))
+cclip("Sig_Aelira_QueensTide", (0, ae_ready),     # she sounds the conch: drawn in, lifted before her, and the tide comes in with her open arm
+    (6, dict(r=((-0.6, -0.4, -0.7), (-0.1, -0.95, 0.2)), l=((0.45, -0.45, -0.75), (-0.2, -0.85, 0.2)), le=9, head=(10, 0, 0))),
+    (12, dict(r=((-0.85, -0.5, 0.15), (-0.65, -0.65, 0.45)), l=((0.8, -0.35, 0.3), (0.65, -0.4, 0.65)), le=-10, head=(-14, 0, 0), toes=0.02, open_=0.1)),
+    (22, dict(r=((-0.87, -0.46, 0.1), (-0.68, -0.63, 0.4)), l=((0.85, -0.3, 0.2), (0.72, -0.4, 0.55)), le=-9, head=(-12, 0, 0), toes=0.02, open_=0.1)),
+    (36, ae_ready))
+cclip("Sig_Aelira_SunkenCrown", (0, ae_ready),    # she bends low over the water, both hands down in it, and raises the drowned crown over everyone (release 20)
+    (8, dict(r=((-0.5, -0.65, -0.75), (-0.25, -0.8, -0.55)), l=((0.5, -0.65, -0.75), (0.25, -0.8, -0.55)), le=20, head=(14, 0, 0))),
+    (14, dict(r=((-0.48, -0.68, -0.72), (-0.22, -0.85, -0.45)), l=((0.48, -0.68, -0.72), (0.22, -0.85, -0.45)), le=23, head=(16, 0, 0))),
+    (20, dict(r=((-0.88, -0.05, 0.48), (-0.68, -0.1, 0.72)), l=((0.75, -0.15, 0.6), (0.5, -0.15, 0.85)), le=-12, head=(-20, 0, 0), toes=0.03, open_=0.1)),
+    (32, dict(r=((-0.92, -0.05, 0.4), (-0.74, -0.1, 0.66)), l=((0.82, -0.15, 0.5), (0.6, -0.15, 0.78)), le=-10, head=(-18, 0, 0), toes=0.03, open_=0.1)),
+    (42, dict(r=((-0.8, -0.25, -0.35), (-0.6, -0.7, 0.1)), l=((0.78, -0.2, -0.35), (0.65, -0.55, 0.05)), le=-4, head=(-8, 2, 0))),
+    (52, ae_ready))
+_ae_win = lambda d: dict(r=((-0.75, -0.35, -0.5 + d), (-0.45, -0.75, 0.45)), l=((0.85, -0.1, 0.0 + d), (0.75, -0.3, 0.55)), le=-6, ti=-2, head=(-10, 6, 0), open_=0.12)
+cclip("Sig_Aelira_Win", (0, ae_ready), (13, _ae_win(0.0)), (29, _ae_win(-0.06)), (46, _ae_win(-0.02)))     # the queen receives it: hand out to her people, chin up
+cclip("Sig_Aelira_Flourish", (0, ae_ready),       # she lifts the conch beside her head and listens to the sea in it
+    (14, dict(r=((-0.95, -0.25, -0.1), (-0.65, -0.35, 0.65)), l=((0.45, -0.3, -0.85), (-0.1, -0.75, -0.25)), ti=-3, head=(2, -10, -10))),
+    (32, dict(r=((-0.95, -0.25, -0.06), (-0.63, -0.33, 0.7)), l=((0.45, -0.3, -0.85), (-0.12, -0.75, -0.2)), ti=-4, head=(5, -12, -12))),
+    (54, ae_ready))
+idle_loop("Sig_Aelira_Idle", ae_ready, (both(breath(2.5), lambda: hips(0.012, 0, 0), lambda: nod(0, yaw=-8)), both(breath(3.5), lambda: nod(-2)), both(breath(2.5), lambda: hips(-0.012, 0, 0), lambda: nod(0, yaw=6))))
+
+# ---------------- MORWENNA ABYSS-CROWNED (attacker, a dark orb in her LEFT hand, Shadow): still water over a long drop. She hardly moves until she does.
+def mo_ready(sway=0.0):
+    cast(((-0.45, 0.1, -0.9), (-0.25, -0.35, -0.9)), ((0.5, -0.5, -0.7), (0.15, -0.85, 0.45)), hold="l", sway=sway, le=-2, ti=1, head=(2, 6, 3))
+cclip("Sig_Morwenna_AbyssalTouch", (0, mo_ready), # the orb swept back to her hip, then set out at the foe at arm's length: it takes (release 11)
+    (6, dict(hold="l", r=((-0.4, -0.7, -0.6), (-0.1, -0.95, 0.1)), l=((0.75, 0.4, -0.5), (0.65, -0.35, 0.2)), tw=24, le=-4, head=(2, -18, 0))),
+    (11, dict(hold="l", r=((-0.75, 0.4, -0.45), (-0.65, 0.2, -0.5)), l=((0.2, -1, 0.15), (0.03, -1, 0.22)), tw=-26, le=10, head=(4, 20, 0))),
+    (17, dict(hold="l", r=((-0.73, 0.35, -0.5), (-0.63, 0.12, -0.55)), l=((0.24, -0.97, 0.1), (0.08, -1, 0.17)), tw=-23, le=9, head=(4, 18, 0))),
+    (30, mo_ready))
+cclip("Sig_Morwenna_DrownInDark", (0, mo_ready),  # she gathers the orb between her hands and bows over it; it is lifted, and thrown open at one foe (release 18), held there while they go under
+    (6, dict(hold="l", r=((-0.45, -0.65, -0.65), (0.35, -0.9, 0.0)), l=((0.45, -0.65, -0.65), (-0.3, -0.9, 0.1)), le=14, head=(18, 0, 0))),
+    (10, dict(hold="l", r=((-0.9, -0.35, -0.15), (-0.75, -0.55, 0.35)), l=((0.85, -0.4, -0.15), (0.7, -0.55, 0.4)), le=2, head=(2, 0, 0))),
+    (14, dict(hold="l", r=((-0.85, -0.1, 0.4), (-0.55, -0.15, 0.82)), l=((0.85, -0.1, 0.4), (0.5, -0.15, 0.85)), le=-10, head=(-12, 0, 0), toes=0.025)),
+    (18, dict(hold="l", r=((-0.55, -0.85, 0.0), (-0.35, -0.95, 0.1)), l=((0.35, -0.95, 0.02), (0.12, -1, 0.08)), tw=-10, le=14, head=(4, 8, 0), open_=0.05)),
+    (31, dict(hold="l", r=((-0.6, -0.8, -0.08), (-0.4, -0.9, 0.05)), l=((0.38, -0.92, -0.05), (0.15, -1, 0.03)), tw=-10, le=15, head=(6, 8, 0), open_=0.3)),
+    (40, dict(hold="l", r=((-0.6, -0.3, -0.7), (-0.4, -0.7, -0.4)), l=((0.5, -0.65, -0.5), (0.2, -0.9, 0.3)), tw=-2, le=4, head=(4, 6, 0))),
+    (50, mo_ready))
+_mo_win = lambda d: dict(hold="l", r=((-0.8, 0.15, -0.55 + d), (0.4, -0.35, -0.7)), l=((0.65, -0.55, -0.35 + d), (0.3, -0.6, 0.75)), ti=2, le=-5, head=(-2, 16, 4))
+cclip("Sig_Morwenna_Win", (0, mo_ready), (13, _mo_win(0.0)), (29, _mo_win(-0.05)), (46, _mo_win(-0.02)))   # hand on her hip, the orb held up beside her: she looks at what she took
+cclip("Sig_Morwenna_Flourish", (0, mo_ready),     # the orb rolled in her fingers while the other hand passes over it
+    (13, dict(hold="l", r=((-0.4, -0.7, -0.45), (0.4, -0.8, 0.35)), l=((0.45, -0.6, -0.65), (0.05, -0.9, 0.3)), head=(12, 8, 4), turn=25)),
+    (27, dict(hold="l", r=((-0.6, -0.65, -0.35), (0.05, -0.9, 0.45)), l=((0.45, -0.6, -0.65), (0.05, -0.9, 0.3)), head=(12, 4, 2), turn=-25)),
+    (39, dict(hold="l", r=((-0.6, -0.2, -0.75), (-0.4, -0.6, -0.4)), l=((0.5, -0.55, -0.65), (0.12, -0.88, 0.4)), head=(4, 10, 4))),
+    (52, mo_ready))
+idle_loop("Sig_Morwenna_Idle", mo_ready, (both(breath(2.0), lambda: hips(0.01, 0, 0), lambda: nod(0, yaw=8)), both(breath(3.0), lambda: roll_hand("l", 12)), both(breath(2.0), lambda: hips(-0.01, 0, 0), lambda: nod(0, yaw=-6))))
+
+
 # ------------------------------------------------------------------ chain-weapon heroes (template, off unless CHAIN_SETS names them)
 import os
 if os.environ.get("CHAIN_SETS"): exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "chain_set.py")).read(), globals())

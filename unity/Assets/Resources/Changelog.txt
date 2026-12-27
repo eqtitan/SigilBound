@@ -10,6 +10,10 @@ fix: Kasimir, Corwin, Nocturne and Kaito have their slicked-back hair all the wa
 fix: Lumen, Emeric, Abel, Vaelith, Wick, Oswin, Amber, Merrit and Aurelia have close-cropped hair over the sides and the back of the neck, fading naturally at the hairline.
 ## 2026-12-27 | Small fixes
 fix: The fight now waits while you read a tip that opens in battle.
+## 2026-12-27 | Nocturne, Aelira and Morwenna fight their own way
+new: Nocturne, Aelira and Morwenna have moves of their own: how they stand, attack, cast, celebrate, and their ultimates.
+new: Nocturne trails his great blade behind him and ends a hunt in one long lunge.
+new: Aelira raises the Sunken Crown over her allies with conch in hand, and Morwenna throws her dark orb open at a single foe.
 ## 2026-12-27 | Four more Legendaries fight their own way
 new: Ulfgar, Azura, Vaelith and Solenne have moves of their own: how they stand, attack, cast, celebrate, and their ultimates.
 new: Ulfgar leaps into Avalanche with axe and shield overhead, and Azura runs the Abyssal Spear through at full reach.
