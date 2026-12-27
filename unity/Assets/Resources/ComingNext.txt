@@ -5,7 +5,6 @@
 # No dates and no promises, unless the owner gives a date. ComingNextTests checks the format and the lengths.
 
 ## Being made now
-A town for a home page: Home becomes a town, with places to visit.
 Gloam, redesigned: A new look and new moves of his own.
 
 ## Further ahead

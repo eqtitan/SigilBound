@@ -41,6 +41,7 @@ namespace Sigilbound.Client
         {
             if (Arena == null) return;
             if (Screen != ScreenId.Dungeon) _dungeonOpenKey = "";   // the floor list opens at the highest floor again next time
+            if (UpdateTown()) return;         // Home is the town (App.Town.cs)
             if (UpdateHeroCamera()) return;   // the hero page frames its own hero (App.HeroCamera.cs)
             // Portrait Home: the band between the title and chips and the two bottom buttons, inside the safe sides.
             if (TeamScreen && !Ui.Landscape && Screen == ScreenId.Home) { var sf = Ui.Safe; _teamBox = NdcBox(sf.x + 8, sf.y + 44 + PortraitTeamTop, sf.xMax - 8, sf.yMax - 64 - PortraitTeamBottom); }

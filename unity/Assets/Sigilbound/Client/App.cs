@@ -514,12 +514,14 @@ namespace Sigilbound.Client
                 var pos = single ? new Vector3(0, 0, 0.4f) : new Vector3(LineupX(want.Select(x => x.def.Id).ToList(), i), 0, 0.6f + (i % 2) * 0.5f);
                 if (want.Count == 1 && !single) pos = new Vector3(0, 0, 0.6f);
                 var toCam = Arena.Cam.transform.position - pos; toCam.y = 0;
-                if (team)
+                float size = scale;
+                if (team && TownOn) { var (hx, hz) = Town.HeroSpot(i, want.Count); pos = new Vector3(hx, 0, hz); toCam = new Vector3(0, 0, -1); size = Town.HeroScale; }
+                else if (team)
                 {
                     pos = TeamPos(want.Select(x => x.def.Id).ToList(), i);
                     toCam = new Vector3(0, 0, -9f) - pos; toCam.y = 0;
                 }
-                var v = CharacterView.Create(u, pos, Quaternion.LookRotation(toCam, Vector3.up).eulerAngles.y, scale, GearAt(i));
+                var v = CharacterView.Create(u, pos, Quaternion.LookRotation(toCam, Vector3.up).eulerAngles.y, size, GearAt(i));
                 v.OnMenu = true;   // every menu hero is placed here; battles and review captures create their own views
                 if (PuzzleAt(i)) HellsPuzzle.Attach(v);
                 _lineup.Add(v);
@@ -594,7 +596,7 @@ namespace Sigilbound.Client
             DrawTopBar(new Rect(0, top, Ui.W, barH));
             // Full-width screens keep their content inside the safe area (camera hole, rounded corners: UX review #6).
             float cx0 = wide ? Mathf.Max(0, safe.x) : 0, cx1 = wide ? Mathf.Min(Ui.W, safe.xMax) : Ui.W;
-            var content = new Rect(cx0, top + barH, cx1 - cx0, bottom - top - barH - 64);
+            var content = new Rect(cx0, top + barH, cx1 - cx0, bottom - top - barH - (TownNoNav ? 0 : 64));
             MenuBackdrop(content);
             PageIn();
             switch (Screen)
@@ -627,7 +629,7 @@ namespace Sigilbound.Client
 #endif
             }
             PageOut();
-            DrawNav(new Rect(0, bottom - 64, Ui.W, 64 + (Ui.H - bottom)));
+            if (!TownNoNav) DrawNav(new Rect(0, bottom - 64, Ui.W, 64 + (Ui.H - bottom)));
             Tutorial.Draw(this, bottom - 64); // first-time guide (new saves only)
             DrawModalAndToasts();
         }
@@ -663,8 +665,9 @@ namespace Sigilbound.Client
         // Carved top bar with a gold rule: currencies and the settings button.
         void DrawTopBar(Rect r)
         {
-            GUI.DrawTexture(new Rect(Ui.Left, 0, Ui.FullW, r.yMax), Ui.GradientTex(Palette.Card, Palette.WellFocus, null, 2));
-            Ui.GoldRule(new Rect(Ui.Left, r.yMax - 1, Ui.FullW, 1));
+            bool bare = TownBare;   // over the town: no bar and no chips, just the pictures and the amounts
+            if (!bare) { GUI.DrawTexture(new Rect(Ui.Left, 0, Ui.FullW, r.yMax), Ui.GradientTex(Palette.Card, Palette.WellFocus, null, 2)); Ui.GoldRule(new Rect(Ui.Left, r.yMax - 1, Ui.FullW, 1)); }
+            else { var was = GUI.color; GUI.color = new Color(1, 1, 1, was.a * 0.6f); GUI.DrawTexture(new Rect(Ui.Left, 0, Ui.FullW, r.yMax + 14), Ui.GradientTex(new Color(0.02f, 0.02f, 0.05f, 1f), new Color(0.02f, 0.02f, 0.05f, 0f), null, 2)); GUI.color = was; }
             // Contents inside the safe area, so the gold and the menu never sit under a camera hole or a rounded corner.
             var sc = Ui.SafeContent(8);
             float x = Ui.Landscape ? sc.x : Mathf.Max(8, sc.x);
@@ -695,11 +698,11 @@ namespace Sigilbound.Client
                 string text = fit.Texts[i]; var c = Icons.CurColor(cur);
                 var cr = new Rect(x, r.y + 8, w, 28);
                 if (cur == Icons.Cur.Gold) _goldChip = cr;
-                Ui.Panel(cr, Palette.Well, Palette.Bronze, 13);
+                if (!bare) Ui.Panel(cr, Palette.Well, Palette.Bronze, 13);
                 // The same picture as everywhere else for this item (Icons.Currency: painted, vector fallback).
                 Icons.Currency(new Rect(x + fit.PadL, r.y + 22 - fit.Icon / 2, fit.Icon, fit.Icon), cur);
                 float tx = x + fit.PadL + fit.Icon + (fit.Level == 0 ? TopBarFit.RoomyGap : 2);
-                Ui.Text(new Rect(tx, r.y + 8, cr.xMax - fit.PadR - tx + (fit.Level == 0 ? 0 : 2), 28), text, TopBarFit.TextPx, c, FontStyle.Bold, TextAnchor.MiddleCenter);
+                Ui.Text(new Rect(tx, r.y + 8, cr.xMax - fit.PadR - tx + (fit.Level == 0 ? 0 : 2), 28), text, TopBarFit.TextPx, bare ? Palette.Text : c, FontStyle.Bold, TextAnchor.MiddleCenter);
                 if (Ui.Button(new Rect(cr.x, r.y, cr.width + fit.Gap, Mathf.Max(r.height, Ui.Tap)), "", Ui.Kind.Ghost)) Toast(HomeNext.CurrencyInfo(key));
                 if (cur == Icons.Cur.WornShard || cur == Icons.Cur.MysticShard || cur == Icons.Cur.RadiantShard) ShardsSpent(cr, cur, amount, key);
                 x += w + fit.Gap;

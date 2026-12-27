@@ -74,6 +74,10 @@ new: On the Summon page their glow slowly rises and falls, and the stone you use
 ## 2026-12-27 | The paintings come alive
 new: The paintings on the Battle and Trials cards move: clouds drift past the keep, the storm turns, gold light spills from the vault, banners sway in the arena and the Titan breathes.
 new: On Low quality only their lights move. Settings > Accessibility > Reduce motion keeps them still, and Flash effects softens or stops the lightning.
+## 2026-12-27 | A town of your own
+new: Home is now a dark little town seen from above. Every building is a menu: tap the gate for Battle, the portal to Summon, the Titan in his lava pit.
+new: Light shows the way. A golden trail runs to the next thing to do, and the bell, the statue and the notice board shine when a reward waits.
+new: In December Krampus walks the town, with snow falling on the roofs.
 ## 2026-12-27 | A clear view in the fish market
 fix: The market stalls in Saltreach Harbor no longer stand behind the Pause, Auto and speed buttons.
 ## 2026-12-27 | The Hollow, up close

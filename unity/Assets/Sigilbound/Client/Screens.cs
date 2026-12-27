@@ -101,7 +101,7 @@ namespace Sigilbound.Client
 
         void DrawHome(Rect area)
         {
-            if (Ui.Landscape) { DrawHomeWide(area); return; }
+            if (Ui.Landscape) { if (TownBare) DrawTown(area); else DrawHomeWide(area); return; }   // the town (App.Town.cs)
             var lay = HomeLayout.Portrait(new URect(area.x, area.y, area.width, area.height), Ui.H, Ui.Tap, Pad);
             var title = R(lay.title); var strip = R(lay.strip); var sheet = R(lay.sheet); var cta = R(lay.cta);
             LoadingPlaceholder.DrawLineup(Arena != null ? Arena.Cam : null, _lineup); // soft cards where heroes are still loading
@@ -233,14 +233,17 @@ namespace Sigilbound.Client
             // places are one tap away on the nav, so the line is a shortcut, not the only way.
             float w = Mathf.Min(r.width, Ui.Label(size).CalcSize(new GUIContent(text)).x + 24);
             var hit = new Rect(r.center.x - w / 2, r.y - 4, w, r.height + 6);
-            if (Ui.Button(hit, "", Ui.Kind.Ghost))
-                switch (kind)
-                {
-                    case GoalKind.FillTeam: Go(ScreenId.Heroes); break;
-                    case GoalKind.Unlock: Go(ScreenId.Trials); break;
-                    case GoalKind.RankUp: OpenHero(uid); break;
-                    case GoalKind.Essence: Go(ScreenId.Summon); break;
-                }
+            if (Ui.Button(hit, "", Ui.Kind.Ghost)) GoGoal(kind, uid);
+        }
+        void GoGoal(GoalKind kind, int uid)
+        {
+            switch (kind)
+            {
+                case GoalKind.FillTeam: Go(ScreenId.Heroes); break;
+                case GoalKind.Unlock: Go(ScreenId.Trials); break;
+                case GoalKind.RankUp: OpenHero(uid); break;
+                case GoalKind.Essence: Go(ScreenId.Summon); break;
+            }
         }
         string HomeSubtitle() => $"Campaign {G.S.cleared}/{TotalStages} · {G.S.heroes.Count} heroes · {G.S.wins} wins";
         float QuestsHeight => HomeNext.QuestsAllDone(G) ? 84 : UiLayout.QuestsH(DailyQuests.Length);   // all done: one line
@@ -250,19 +253,23 @@ namespace Sigilbound.Client
             HomeCta = r;
             // The best next thing (Core HomeNext: the campaign, then a Titan try, Hard mode, a dungeon run, an arena fight),
             // always on one line: the label shrinks to fit ("CAMPAIGN COMPLETE! REPLAY STAGES" wrapped on the S26+).
-            var (kind, label, stage) = HomeNext.Best(G);
+            var (_, label, _) = HomeNext.Best(G);
             int px = Ui.FitSize(label, r.width - 40, 17, 11, true);
-            if (Ui.Button(r, label, Ui.Kind.Primary, px))
-                switch (kind)
-                {
-                    case NextKind.Orchard: Go(ScreenId.Orchard); break;   // the Orchard screen opens at the current grove (and the awakening)
-                    case NextKind.Titan: Go(ScreenId.Titan); break;
-                    case NextKind.Hard: OpenPrep(stage, false, ScreenId.Home, true); break;
-                    case NextKind.Dungeons: Go(ScreenId.Trials); Go(ScreenId.Dungeon); break;
-                    case NextKind.Arena: Go(ScreenId.Trials); Go(ScreenId.ArenaPvp); break;
-                    case NextKind.Replay: Go(ScreenId.Campaign); break;
-                    default: OpenPrep(stage, false, ScreenId.Home); break;
-                }
+            if (Ui.Button(r, label, Ui.Kind.Primary, px)) GoNext();
+        }
+        void GoNext()
+        {
+            var (kind, _, stage) = HomeNext.Best(G);
+            switch (kind)
+            {
+                case NextKind.Orchard: Go(ScreenId.Orchard); break;   // the Orchard screen opens at the current grove (and the awakening)
+                case NextKind.Titan: Go(ScreenId.Titan); break;
+                case NextKind.Hard: OpenPrep(stage, false, ScreenId.Home, true); break;
+                case NextKind.Dungeons: Go(ScreenId.Trials); Go(ScreenId.Dungeon); break;
+                case NextKind.Arena: Go(ScreenId.Trials); Go(ScreenId.ArenaPvp); break;
+                case NextKind.Replay: Go(ScreenId.Campaign); break;
+                default: OpenPrep(stage, false, ScreenId.Home); break;
+            }
         }
 
         void LoginCard(Rect r)

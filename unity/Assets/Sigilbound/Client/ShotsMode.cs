@@ -842,6 +842,7 @@ namespace Sigilbound.Client
             {
                 Go(s); yield return new WaitForSecondsRealtime(0.4f);
                 yield return Snap(s.ToString().ToLowerInvariant());
+                if (s == ScreenId.Home) ShotLog("SBTOWN " + TownLine());
             }
 #if !SB_STORE
             Go(ScreenId.Friends); yield return new WaitForSecondsRealtime(0.4f); yield return Snap("news");
@@ -879,6 +880,7 @@ namespace Sigilbound.Client
             {
                 Go(ScreenId.Trials); Go(s); yield return new WaitForSecondsRealtime(0.4f);
                 yield return Snap(s.ToString().ToLowerInvariant());
+                if (s == ScreenId.Home) ShotLog("SBTOWN " + TownLine());
             }
             // Act I with every chapter closed (99), then chapter 10 open and scrolled into view. In portrait the campaign is a
             // list that opens the furthest chapter by default and draws it below the fold, so both shots used to be the top of

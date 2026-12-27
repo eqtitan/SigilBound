@@ -1,0 +1,83 @@
+// The home town (Core/Town.cs, docs/sigilbound/art/TOWN.md): every menu it stands for has a building, the pictures are
+// whole and small enough, and the seasons change by date. How the lettering fits needs the game's fonts, so the tours check
+// that at every display shape (the SBTOWN line, App.TownLine).
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using Sigilbound.Core;
+
+static class TownTests
+{
+    static readonly string Root = Assets();
+    static readonly string[] Ids = { "battle", "summon", "heroes", "trials", "news", "market", "achievements", "calendar", "titan", "quests", "help" };
+
+    static string Assets()
+    {
+        for (var d = new DirectoryInfo(AppContext.BaseDirectory); d != null; d = d.Parent)
+            if (Directory.Exists(Path.Combine(d.FullName, "Assets/Sigilbound"))) return Path.Combine(d.FullName, "Assets");
+        return "Assets";
+    }
+
+    // Width and height from a JPEG's frame header; (0, 0) when it isn't a whole JPEG.
+    static (int w, int h) Jpeg(byte[] d)
+    {
+        if (d.Length < 4 || d[0] != 0xFF || d[1] != 0xD8 || d[^2] != 0xFF || d[^1] != 0xD9) return (0, 0);
+        for (int i = 2; i + 9 < d.Length && d[i] == 0xFF; i += 2 + (d[i + 2] << 8 | d[i + 3]))
+            if (d[i + 1] >= 0xC0 && d[i + 1] <= 0xC2) return (d[i + 7] << 8 | d[i + 8], d[i + 5] << 8 | d[i + 6]);
+        return (0, 0);
+    }
+
+    public static void Run(Action<bool, string> check)
+    {
+        check(Town.Places.Select(p => p.Id).OrderBy(x => x).SequenceEqual(Ids.OrderBy(x => x)), "Town: one building for each menu (" + string.Join(", ", Town.Places.Select(p => p.Id)) + ")");
+        string signs = File.ReadAllText(Path.Combine(Root, "Sigilbound/Client/App.Town.cs"));
+        var unsigned = Ids.Where(id => !signs.Contains("case \"" + id + "\":")).ToList();
+        check(unsigned.Count == 0, "Town: every building has a sign and a page" + (unsigned.Count == 0 ? "" : " BROKEN " + string.Join(", ", unsigned)));
+
+        // Two buildings standing in each other, or on the team's square.
+        var close = new List<string>();
+        for (int i = 0; i < Town.Places.Length; i++)
+            for (int k = i + 1; k < Town.Places.Length; k++)
+            {
+                TownPlace a = Town.Places[i], b = Town.Places[k];
+                if (Math.Abs(a.X - b.X) < a.HalfW + b.HalfW && Math.Abs(a.Z - b.Z) < 2.4f) close.Add(a.Id + " in " + b.Id);
+            }
+        for (int count = 1; count <= 4; count++)
+            for (int i = 0; i < count; i++)
+            {
+                var (x, z) = Town.HeroSpot(i, count);
+                foreach (var p in Town.Places) if (Math.Abs(p.X - x) < p.HalfW + 0.5f && Math.Abs(p.Z - z) < 1.2f) close.Add($"hero {i} of {count} in {p.Id}");
+            }
+        check(close.Count == 0, "Town: buildings and the team stand clear of each other" + (close.Count == 0 ? "" : " BROKEN " + string.Join(" | ", close.Distinct())));
+
+        check(Town.Season(new DateTime(2026, 12, 1)) == "krampus" && Town.Season(new DateTime(2026, 12, 31, 23, 59, 0)) == "krampus"
+            && Town.Season(new DateTime(2027, 1, 1)) == "" && Town.Season(new DateTime(2026, 11, 30, 23, 59, 0)) == "", "Town: Krampus comes on 1 December and leaves on 1 January");
+
+        // On every shape of screen each building's door is in the picture, below the top bar and above the bottom edge.
+        var off = new List<string>();
+        foreach (double shape in new[] { 21 / 9.0, 19.5 / 9, 16 / 9.0, 4 / 3.0 })
+            foreach (var p in Town.Places) { var (x, y) = Town.OnScreen(p.X, 0, p.Z - p.Foot, (float)shape); if (x < 0.03f || x > 0.97f || y < 0.12f || y > 0.97f) off.Add($"{p.Id} at {shape:0.00} ({x:0.00}, {y:0.00})"); }
+        check(off.Count == 0, "Town: every building is on screen from 4:3 to 21:9" + (off.Count == 0 ? "" : " BROKEN " + string.Join(" | ", off)));
+
+        // The trail of light starts by the team and ends at the building's door.
+        var lost = Town.Places.Where(p => { var t = Town.TrailTo(p); var (ax, az) = Town.Along(t, 0); var (bx, bz) = Town.Along(t, 1); return Math.Abs(ax - Town.SquareX) > 4 || Math.Abs(az - Town.SquareZ) > 4 || Math.Abs(bx - p.X) > p.HalfW + 1 || Math.Abs(bz - (p.Z - p.Foot)) > 1.5; }).Select(p => p.Id).ToList();
+        check(lost.Count == 0, "Town: the trail of light runs from the team to the door" + (lost.Count == 0 ? "" : " BROKEN " + string.Join(", ", lost)));
+
+        // Both versions ship whole: the picture, what moves in it, and the shared effects.
+        string dir = Path.Combine(Root, "Resources/Town/");
+        foreach (var tag in new[] { "", "_krampus" })
+        {
+            var missing = new[] { $"town{tag}.bytes", $"spots{tag}.txt", "fx.bytes" }.Where(f => !File.Exists(dir + f)).ToList();
+            check(missing.Count == 0, $"Town{tag}: its files ship" + (missing.Count == 0 ? "" : " BROKEN " + string.Join(", ", missing)));
+            if (missing.Count > 0) continue;
+            var (w, h) = Jpeg(File.ReadAllBytes(dir + $"town{tag}.bytes"));
+            check(w >= 2340 && w <= 2600 && Math.Abs(w * 3 - h * 4) <= 8, $"Town{tag}: the picture is whole, 4:3 and as wide as a phone ({w} x {h})");
+            var spots = File.ReadAllLines(dir + $"spots{tag}.txt").Where(l => l.Length > 0).Select(l => l.Split(' ')).ToList();
+            var bad = spots.Where(l => !((l[0] == "flame" || l[0] == "coldflame" || l[0] == "lamp" || l[0] == "lava") && l.Length == 5 || l[0] == "swirl" && l.Length == 6) || l.Skip(1).Any(v => !float.TryParse(v, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out _))).ToList();
+            check(bad.Count == 0 && spots.Count(l => l[0] == "swirl") == 1 && spots.Count(l => l[0] == "lava") == 1 && spots.Count(l => l[0].EndsWith("flame")) >= 6, $"Town{tag}: its fires, lamps, portal and lava are listed ({spots.Count})" + (bad.Count == 0 ? "" : " BROKEN " + string.Join(" ", bad[0])));
+        }
+        long total = Directory.GetFiles(dir).Where(f => !f.EndsWith(".meta")).Sum(f => new FileInfo(f).Length);
+        check(total < 5_000_000, $"Town: both versions together under 5 MB ({total / 1e6:0.0} MB)");
+    }
+}
