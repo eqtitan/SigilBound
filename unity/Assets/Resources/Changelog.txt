@@ -36,6 +36,8 @@ change: Equipping keeps you on the gear page: the piece flies to its place on th
 new: Win a fight and your team steps up together in the light, the best hero in front, while the rewards drop in one by one. Tap once to skip ahead.
 new: A lost fight has its own quiet ending, with the one thing that helps most and a way to try again.
 change: The damage, taken and healing table is one tap away, under Stats.
+## 2026-12-28 | Closer to town
+change: The town on Home is closer and fuller. Its buildings and heroes are bigger, and every name is still on screen.
 ## 2026-12-27 | Gloam, remade
 new: Gloam Barrowgate has a new body: a great hunched watchman with long claws, heavy boots and a grin you can see from across the field, crowned with antlers, burning grave candles and crow feathers. His tunic still carries the dedication to Sam Kieth.
 new: Every move is his own: he rakes and rips with his claws, slams his arms shut to Lock the Doors, and leaps into his ultimate, Barrow Breaker, with both claws overhead.
