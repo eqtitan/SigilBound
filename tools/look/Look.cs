@@ -110,8 +110,6 @@ namespace Sigilbound.Client
                     _heroUid = h.uid; if (what == "equip") { _slot = GameData.Slot.Weapon; Go(ScreenId.Equip); } else Go(ScreenId.Hero);
                     return LookNothing();
                 }
-                case "puton":   // the gear page as the player taps Equip (0.6 s in)
-                    _heroUid = (arg.Length > 0 && GameData.Hero(arg) != null ? G.AddHero(arg) : G.Team[0]).uid; _slot = GameData.Slot.Weapon; Go(ScreenId.Equip); return LookPutOn();
                 case "codex": _codex = true; Go(ScreenId.Heroes); return LookNothing();
                 case "settings": OpenSettings(); return LookNothing();
                 case "whatsnew": OpenWhatsNew(); return LookNothing();
@@ -137,17 +135,6 @@ namespace Sigilbound.Client
         const int LookFps = 15;   // steps per game second for stills; films use Clip's own 30
         static IEnumerator LookNothing() { yield break; }
 
-        IEnumerator LookPutOn()
-        {
-            yield return new WaitForSecondsRealtime(4f);
-            StartCoroutine(Later());
-            IEnumerator Later()
-            {
-                yield return new WaitForSeconds(0.6f);
-                float tap = Mathf.Max(44, Ui.Tap); var a = Ui.SafeContent();
-                PutOn(G.HeroByUid(_heroUid), G.GearByUid(_gearPick), Ui.ToRect(MenuLayout.Gear(new Box(a.x, 56, a.width, Ui.H - 120), tap).Picture));
-            }
-        }
         IEnumerator LookSummoned(string shard)
         {
             yield return null;
