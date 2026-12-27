@@ -33,6 +33,9 @@ namespace Sigilbound.Client
             // summon reveals by rarity (Core/RevealAudio, Tools~/audio/make_summon.py); Sound.Reveal plays them
             ["reveal_common"] = "sfx_reveal_common", ["reveal_rare"] = "sfx_reveal_rare", ["reveal_epic"] = "sfx_reveal_epic",
             ["reveal_legendary"] = "sfx_reveal_legendary", ["reveal_mythical"] = "sfx_reveal_mythical",
+            // the stone breaking open before it (Core/RevealAudio, Tools~/audio/make_opening.py): a build-up a rarity, and two bursts
+            ["open_common"] = "sfx_open_common", ["open_rare"] = "sfx_open_rare", ["open_epic"] = "sfx_open_epic",
+            ["open_legendary"] = "sfx_open_legendary", ["open_mythical"] = "sfx_open_mythical", ["open_burst"] = "sfx_open_burst", ["open_burst_big"] = "sfx_open_burst_big",
             // arena life (Core/CritterAudio, SceneAudioRules scatter; Tools~/audio/make_life.py)
             ["life_gull"] = "sfx_life_gull", ["life_hawk"] = "sfx_life_hawk", ["life_crab"] = "sfx_life_crab", ["life_frog"] = "sfx_life_frog",
             ["life_salamander"] = "sfx_life_salamander", ["life_crow"] = "sfx_life_crow", ["life_bird"] = "sfx_life_bird", ["life_owl"] = "sfx_life_owl",
@@ -195,10 +198,11 @@ namespace Sigilbound.Client
             if (name.StartsWith("cast")) return Bus.Cast;
             if (name == "kill" || name == "downed" || name == "hurt") return Bus.Death;
             if (name == "heal" || name == "buff" || name == "debuff" || name == "stun" || name == "poison" || name == "shield") return Bus.Status;
+            if (name.StartsWith("open_")) return Bus.Sting;      // held to its end: the tap's own click must not take its voice
             if (name.StartsWith("titan") || name.StartsWith("lair") || name == "earthsplit" || name == "meteor" || name == "hellsPuzzle") return Bus.Sting;
             return Bus.Ui;   // tap, confirm, reward, coin, bigKill, victory, the summon cues
         }
-        Bus[] _voiceBus; float[] _voiceAt, _voiceEnd;
+        Bus[] _voiceBus; float[] _voiceAt, _voiceEnd; int _voiceLast = -1;
         float _duck, _duckUntil;   // 0..1 how far the mix is ducked; held until _duckUntil (unscaled seconds)
         public int Dropped { get; private set; }   // cues the per-beat or priority rules skipped (for the battle log)
         // Review videos only (ShotsMode.Video.cs StartCues; null in play, so play is untouched): every effect as it starts -
@@ -250,7 +254,7 @@ namespace Sigilbound.Client
             float gain = volume * SfxVol * rule.Gain * vj / Mathf.Sqrt(1 + beat);
             src.PlayOneShot(set[i], gain);
             CueLog?.Invoke(set[i].name, gain * src.volume, src.pitch, src.panStereo);
-            _voiceBus[slot] = bus; _voiceAt[slot] = now; _voiceEnd[slot] = now + set[i].length / Mathf.Max(0.1f, Mathf.Abs(src.pitch));
+            _voiceLast = slot; _voiceBus[slot] = bus; _voiceAt[slot] = now; _voiceEnd[slot] = now + set[i].length / Mathf.Max(0.1f, Mathf.Abs(src.pitch));
         }
         // An ultimate: the element's signature, and the rest of the mix steps back under it (music and ambience -8 dB, swings,
         // casts and statuses -5 dB, hits and armour -3 dB; crits, deaths and stings untouched) for most of its length.

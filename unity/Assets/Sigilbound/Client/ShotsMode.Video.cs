@@ -73,7 +73,8 @@ namespace Sigilbound.Client
             ["puzzle"] = (app, name, a, team) => app.VideoPuzzle(name, a, team),
             // page[:hero=ysabeau][,visits=8][,lift=old]: the hero page and its close-up, opened afresh `visits` times (VideoPage)
             ["page"] = (app, name, a, team) => app.VideoPage(name, a, team),
-            // menus[:show=pages|summon]: menu motion with a pretend finger: pages, buttons and cards, then the summon reveals (VideoMenus)
+            // menus[:show=pages|summon|opening]: menu motion with a pretend finger: pages, buttons and cards; the summon reveals; or one
+            // opening of a stone for every rarity and a ten, of heroes picked here (VideoMenus)
             ["menus"] = (app, name, a, team) => app.VideoMenus(name, a, team),
         };
         // The capture's file name (Core/VideoCaptures.Name): scene_<name>, else scene_<id> plus its skill, beat or stage.
@@ -642,7 +643,7 @@ namespace Sigilbound.Client
             foreach (var h in GameData.Heroes.Where(h => h.Rarity < Rarity.Mythical && Portraits.Get(h.Id) != null).Take(24)) G.AddHero(h.Id);
             G.S.shardMystic = 10; G.S.pityMystic = GameData.ShardPity(GameData.Shard.Mystic) - 7; G.S.shardRadiant = 1; G.S.pityRadiant = GameData.ShardPity(GameData.Shard.Radiant) - 1;   // the single pull is a Legendary
             _shotLineup = null; _shotNoUi = false; _codex = false; _lineupKey = ""; CloseModal();
-            bool summon = Arg(a, "show", "pages") == "summon";
+            bool opening = Arg(a, "show", "pages") == "opening", summon = opening || Arg(a, "show", "pages") == "summon";
             const float hold = 0.17f;   // seconds the finger stays down
             Vector2 Px(Rect r) => r.center * Ui.Scale;
             Rect Page() { var s = Ui.Safe; return new Rect(0, s.y + 44, Ui.FullW, s.height - 44 - 64); }
@@ -655,17 +656,28 @@ namespace Sigilbound.Client
                 var L = MenuLayout.ShardCard(Ui.ToBox(Ui.CardInner(c))); return Px(Ui.ToRect(ten ? L.Ten : L.One));
             }
             Vector2 Ok() => new Vector2(ModalPx.center.x, UnityEngine.Screen.height - ModalPx.y - (16 + Mathf.Max(44, Ui.Tap) / 2) * Ui.Scale);
-            var taps = summon ? new List<(float at, Func<Vector2> where, Action act)>
+            Action Open(GameData.Shard shard, int n, Rarity best) => () =>
             {
-                (0.6f, () => Shard(2, false), () => DoSummon(GameData.Shard.Radiant, 1)), (4.6f, Ok, CloseModal),
-                (5.6f, () => Shard(1, true), () => DoSummon(GameData.Shard.Mystic, 10)), (11f, Ok, CloseModal),
+                var pick = GameData.Heroes.Where(h => h.Rarity == best && Portraits.Get(h.Id) != null).Take(1).Concat(GameData.Heroes.Where(h => h.Rarity <= Rarity.Rare && Portraits.Get(h.Id) != null).Take(n - 1)).ToList();
+                if (n > 1) { pick.Add(pick[0]); pick.RemoveAt(0); pick.Insert(6, pick[n - 1]); pick.RemoveAt(n); }
+                ShowSummon(shard, n, pick.Select(h => G.S.heroes.First(x => x.id == h.Id)).ToList(), new List<HeroSave>());
+            };
+            var taps = opening ? new List<(float at, Func<Vector2> where, Action act)>
+            {
+                (0.4f, () => Shard(0, false), Open(GameData.Shard.Common, 1, Rarity.Common)), (4.4f, Ok, CloseModal), (5f, () => Shard(0, false), Open(GameData.Shard.Common, 1, Rarity.Rare)), (9.6f, Ok, CloseModal),
+                (10.2f, () => Shard(1, false), Open(GameData.Shard.Mystic, 1, Rarity.Epic)), (15.4f, Ok, CloseModal), (16f, () => Shard(2, false), Open(GameData.Shard.Radiant, 1, Rarity.Legendary)), (22.6f, Ok, CloseModal),
+                (23.2f, () => Shard(1, true), Open(GameData.Shard.Mystic, 10, Rarity.Legendary)), (31f, Ok, CloseModal),
+            } : summon ? new List<(float at, Func<Vector2> where, Action act)>
+            {
+                (0.6f, () => Shard(2, false), () => DoSummon(GameData.Shard.Radiant, 1)), (6.6f, Ok, CloseModal),
+                (7.4f, () => Shard(1, true), () => DoSummon(GameData.Shard.Mystic, 10)), (14.4f, Ok, CloseModal),
             } : new List<(float at, Func<Vector2> where, Action act)>
             {
                 (0.6f, () => Nav(1), () => Go(ScreenId.Modes)), (2f, () => Nav(2), () => Go(ScreenId.Heroes)),
                 (3.4f, () => Card(2), () => { _heroUid = SortedHeroes()[2].uid; Go(ScreenId.Hero); }), (5.4f, Back, GoBack),
                 (6.8f, () => Nav(4), () => Go(ScreenId.Trials)), (8.2f, () => Nav(3), () => Go(ScreenId.Summon)), (9.6f, () => Nav(0), () => Go(ScreenId.Home)),
             };
-            float seconds = ArgF(a, "seconds", summon ? 12f : 11f);
+            float seconds = ArgF(a, "seconds", opening ? 32f : summon ? 15.4f : 11f);
             Go(ScreenId.Hero); yield return new WaitForSecondsRealtime(1f);
             if (summon) Go(ScreenId.Summon);
             else { foreach (var s in new[] { ScreenId.Modes, ScreenId.Heroes, ScreenId.Trials, ScreenId.Summon }) { Go(s); yield return new WaitForSecondsRealtime(0.3f); } Go(ScreenId.Home); }   // every painting loaded once

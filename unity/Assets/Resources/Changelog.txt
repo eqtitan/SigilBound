@@ -5,6 +5,11 @@
 # A merged branch's entry goes ON TOP with the merge date, never at the date it was written: the game only shows
 # entries above the last one a player saw (ChangelogTests checks this against Tests~/fixtures/changelog-released.txt).
 
+## 2026-12-27 | Break the stone
+new: Summoning is a show now. The stone rises, spins and burns, cracks open, holds its breath and bursts into shards.
+new: Watch the light: it turns blue, purple, then gold as it builds. If it reaches gold, a Legendary is inside.
+new: New sounds for every opening, bigger for rarer heroes. A tap still skips straight to your heroes.
+new: The summon stones have cut gem faces: an ember stone, a pair of blue crystals and a golden crown.
 ## 2026-12-27 | Stones with a fire inside
 new: Worn, Mystic and Radiant Shards are now real-looking stones, speckled rock with light glowing in its grains and cracks.
 new: On the Summon page their glow slowly rises and falls, and the stone you use flares as it opens.
