@@ -371,3 +371,10 @@ and paint. Prompts, images and notes are in `unity/Tools~/artgen/sources/ansel/v
 The five battle mode cards (`unity/Assets/Resources/Skin/mode_*.jpg`) and the Titan page's backdrop (`bg_titan.jpg`) were
 generated with Google's Gemini image model (Nano Banana 3) from project-written prompts, in the style of the project's own
 menu paintings, and picked by the owner. Cropping, scaling and shading are done in code.
+
+## Hartwin (rebuilt by hand, 2026-12-27)
+
+Hartwin's generated mesh is no longer used. His armour is the Knight outfit of Quaternius' Modular Character Outfits - Fantasy
+(CC0, the same pack as the other kit heroes), his cape and its chains are Lucan's, and his head, antlers, bells, halo, hammer,
+hooves, belt and tabard are shapes made in code by `unity/Tools~/models/hero_build.mjs` with `builds/hartwin.mjs`. The paint is
+worked out by the same script from the pack's own textures. No image or model generator was used.
