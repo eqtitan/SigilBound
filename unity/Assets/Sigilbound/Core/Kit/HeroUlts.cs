@@ -45,7 +45,7 @@ namespace Sigilbound.Core
             ["bastian"] = "Sig_Bastian_Ult",
             ["elowen"] = "Ult_Volley",
             ["faelan"] = "Sig_Faelan_Ult",
-            ["wick"] = "Ult_Blessing",
+            ["wick"] = "Sig_Wick_KindleAll",
             ["azura"] = "Sig_Azura_AbyssalSpear",
             ["pyrrhus"] = "Sig_Pyrrhus_SunderQuake",
             ["kaelith"] = "Sig_Kaelith_EclipseTide",
@@ -56,7 +56,7 @@ namespace Sigilbound.Core
             ["kasimir"] = "Ult_Whirlwind",
             ["imogen"] = "Ult_Blessing",
             ["ilsabet"] = "Sig_Ilsabet_Starfall",
-            ["obrecht"] = "Ult_Whirlwind",
+            ["obrecht"] = "Sig_Obrecht_FlueRoar",
             ["ysabeau"] = "Ult_DashStrike",
             ["wendel"] = "Ult_Blessing",
             ["hilde"] = "Ult_Blessing",
@@ -80,7 +80,7 @@ namespace Sigilbound.Core
             ["wystan"] = "Ult_Blessing",
             ["crusk"] = "Ult_DashStrike",
             ["hartwin"] = "Ult_Whirlwind",
-            ["nyssa"] = "Ult_TwinFlurry",
+            ["nyssa"] = "Sig_Nyssa_DeathmothStrike",
             ["gloam"] = "Ult_GroundPound",
             ["vessa"] = "Ult_LeapSlam",
             ["edda"] = "Sig_Edda_Ult",
@@ -108,6 +108,7 @@ namespace Sigilbound.Core
             ["Sig_Seraphine_Requiem"] = 0.417, ["Sig_Kaelith_EclipseTide"] = 0.417,   // at their release keys (20/48)
             ["Sig_Ulfgar_Avalanche"] = 0.433, ["Sig_Azura_AbyssalSpear"] = 0.315, ["Sig_Vaelith_LastPyre"] = 0.354,
             ["Sig_Solenne_SaintsLight"] = 0.385,   // at its release key (20/52)
+            ["Sig_Obrecht_FlueRoar"] = 0.346, ["Sig_Nyssa_DeathmothStrike"] = 0.413, ["Sig_Wick_KindleAll"] = 0.365,   // Nyssa measured; the other two at their release keys (18/52, 19/52)
             ["Sig_Pyrrhus_SunderQuake"] = 0.323, ["Sig_Leofric_Breach"] = 0.426, ["Sig_Aldric_EclipseWall"] = 0.413, ["Sig_Ondessa_DrownTheLight"] = 0.352,   // measured; Ondessa at her release key (19/54)
             ["Sig_Nocturne_HuntersEnd"] = 0.354, ["Sig_Aelira_SunkenCrown"] = 0.385, ["Sig_Morwenna_DrownInDark"] = 0.360,   // measured; the two casts at their release keys (20/52, 18/50)
             ["Sig_Clemence_Ult"] = 0.304,   // Ult_DashStrike with her shield arm turned clear: the same timing
@@ -117,9 +118,9 @@ namespace Sigilbound.Core
         };
         // Clips that run in to the target first on a single-target melee ultimate (the rest play in place).
         public static readonly HashSet<string> Travels = new HashSet<string> { "Ult_DashStrike", "Ult_LeapSlam", "Ult_Overhead", "Ult_TwinFlurry", "Ult_Uppercut", "Ult_Whirlwind",
-            "Sig_Ashmira_Pyre", "Sig_Ilsabet_Starfall", "Sig_Clemence_Ult", "Sig_Zephyrine_ThousandWinds", "Sig_Azura_AbyssalSpear", "Sig_Vaelith_LastPyre", "Sig_Nocturne_HuntersEnd" };
+            "Sig_Ashmira_Pyre", "Sig_Ilsabet_Starfall", "Sig_Clemence_Ult", "Sig_Zephyrine_ThousandWinds", "Sig_Azura_AbyssalSpear", "Sig_Vaelith_LastPyre", "Sig_Nocturne_HuntersEnd", "Sig_Nyssa_DeathmothStrike" };
         // Ultimates a support (ally-targeted) ultimate may play: the shared blessing and the heroes' own support ultimates.
-        public static readonly HashSet<string> SupportUlts = new HashSet<string> { "Ult_Blessing", "Sig_Ashmira_Ripen", "Sig_Seraphine_Requiem", "Sig_Solenne_SaintsLight", "Sig_Aelira_SunkenCrown", "Sig_Ambrose_Ult", "Sig_Faelan_Ult" };
+        public static readonly HashSet<string> SupportUlts = new HashSet<string> { "Ult_Blessing", "Sig_Ashmira_Ripen", "Sig_Seraphine_Requiem", "Sig_Solenne_SaintsLight", "Sig_Aelira_SunkenCrown", "Sig_Wick_KindleAll", "Sig_Ambrose_Ult", "Sig_Faelan_Ult" };
         public static string ClipFor(string heroId) => heroId != null && Table.TryGetValue(heroId, out var c) ? c : null;
     }
 }

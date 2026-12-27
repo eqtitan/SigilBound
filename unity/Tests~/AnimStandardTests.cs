@@ -27,7 +27,8 @@ static class AnimStandardTests
         "Sig_Zephyrine_WindEdge", "Sig_Zephyrine_TwinCut", "Sig_Zephyrine_ThousandWinds", "Sig_Stormbearer_GaleBash", "Sig_Stormbearer_StormThrust", "Sig_Kaelith_DuskReach", "Sig_Kettle_HookSlash",
         "Sig_Ulfgar_WallBash", "Sig_Ulfgar_AxeHew", "Sig_Ulfgar_Avalanche", "Sig_Azura_StarThrust", "Sig_Azura_AbyssalSpear", "Sig_Vaelith_PyreBrand", "Sig_Vaelith_Ashwake", "Sig_Vaelith_LastPyre", "Sig_Solenne_SunHammer",
         "Sig_Nocturne_NightEdge", "Sig_Nocturne_Reap", "Sig_Nocturne_HuntersEnd",
-        "Sig_Pyrrhus_SunderBash", "Sig_Pyrrhus_AnvilFall", "Sig_Pyrrhus_SunderQuake", "Sig_Leofric_TideThrust", "Sig_Leofric_FlukeSlam", "Sig_Leofric_Breach", "Sig_Aldric_TwinStrike", "Sig_Aldric_SecondCut", "Sig_Aldric_EclipseWall" };
+        "Sig_Pyrrhus_SunderBash", "Sig_Pyrrhus_AnvilFall", "Sig_Pyrrhus_SunderQuake", "Sig_Leofric_TideThrust", "Sig_Leofric_FlukeSlam", "Sig_Leofric_Breach", "Sig_Aldric_TwinStrike", "Sig_Aldric_SecondCut", "Sig_Aldric_EclipseWall",
+        "Sig_Obrecht_PokerSlam", "Sig_Obrecht_RakeOut", "Sig_Nyssa_DuskSlash", "Sig_Nyssa_WingCut", "Sig_Nyssa_DeathmothStrike" };
 
     public static void Run(Action<bool, string> check)
     {
