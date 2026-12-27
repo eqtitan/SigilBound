@@ -861,8 +861,8 @@ namespace Sigilbound.Client
                 if (blow && !melee && fx != null)
                 {
                     var blowAt = view.transform.position + view.transform.forward * 0.7f;
-                    if (support) StartCoroutine(Later((float)Blows.DoorsSlam - 0.35f, () => { fx.GroundSlam(blowAt, false); Vfx.I.Shake(0.12f); }));   // Attack returns 0.35 s into a support move
-                    else fx.GroundSlam(blowAt, true);
+                    if (support) StartCoroutine(Later((float)Blows.DoorsSlam - 0.35f, () => { fx.GroundSlam(blowAt, false); Vfx.I.Shake(0.12f); Sound.I?.PlayAt("earthsplit", blowAt, 0.55f); }));   // Attack returns 0.35 s into a support move
+                    else { fx.GroundSlam(blowAt, true); Vfx.I.Shake(0.22f); StartCoroutine(view.FreezeFor((float)Blows.SlamHold)); }   // he holds as his fists land; each foe when the ground reaches it
                 }
                 else if (ult && fx != null && !u.Titan && ash < 0)
                 {
@@ -896,7 +896,7 @@ namespace Sigilbound.Client
                 // The attacker holds with its targets on a blow it lands itself (ANIMATION_STANDARD.md 1): a melee strike, and an
                 // ultimate played in place whose clip has a contact frame (Ground Pound, Whirlwind, Overhead: until 2026-12-04 only
                 // the targets held, the swing ran on through the stop). Ranged blows hold the target only (MECHANICS.md 4.1).
-                bool selfHold = melee || (ult && !support && view.Hero?.Current != null && HeroUlts.Impact.ContainsKey(view.Hero.Current));
+                bool selfHold = melee || (ult && !support && !blow && view.Hero?.Current != null && HeroUlts.Impact.ContainsKey(view.Hero.Current));
                 if (!support && hit.Count > 0 && !u.Titan && !shown)
                 { shown = true; shownCo = StartCoroutine(ShowEvents(events, color, multi, stop, selfHold ? view : null, u)); }
             }

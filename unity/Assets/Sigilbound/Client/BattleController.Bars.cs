@@ -246,7 +246,7 @@ namespace Sigilbound.Client
         {
             var fx = SkillFx.I; var h = GameData.Hero(heroId);
             if (fx == null || h == null || idx < 0 || idx >= h.Skills.Length) return false;
-            var sk = h.Skills[idx]; var E = el ?? h.Element; var motif = HeroSignatures.Of(heroId, E);
+            var sk = h.Skills[idx]; var E = SkillFx.LookOf(heroId, el ?? h.Element); var motif = HeroSignatures.Of(heroId, E);
             var targets = new List<CharacterView>(); var units = new List<Unit>();
             foreach (var kv in _views) if (kv.Key.Ally && kv.Key.Alive && kv.Value != null) { targets.Add(kv.Value); units.Add(kv.Key); }
             if (targets.Count == 0) return false;
@@ -259,10 +259,11 @@ namespace Sigilbound.Client
             {
                 _banner = sk.Name;   // the cast's own banner, as a real cast sets it (never the last real cast's)
                 float cpan = Sound.PanOf(c);
-                if (support || fam == WeaponFamily.Caster || fam == WeaponFamily.Support) Sound.I?.Cast(E, 0.6f, cpan); else Sound.I?.Swing(fam, 0.6f, cpan);
+                if (E != SkillFx.Blow && (support || fam == WeaponFamily.Caster || fam == WeaponFamily.Support)) Sound.I?.Cast(E, 0.6f, cpan); else Sound.I?.Swing(fam, 0.6f, cpan);
                 if (idx == 2) Sound.I?.Ult(E, cpan, heroId, false, 0f);
             }
-            if (idx == 2 && all && !support) { fx.Aoe(c, 1.9f, E); fx.Shockwave(c, E, 2.6f, E != Element.Shadow); }
+            if (E == SkillFx.Blow) { if (!support && idx == 2) fx.GroundSlam(c, true); }
+            else if (idx == 2 && all && !support) { fx.Aoe(c, 1.9f, E); fx.Shockwave(c, E, 2.6f, E != Element.Shadow); }
             // L412: support skills lay their heal pool and one buff ring per status, as the battle does (deduped per unit);
             // multi-hit skills land every hit MultiHitGap apart with crits on alternate hits (Thousand Winds), as the battle does.
             if (support)
