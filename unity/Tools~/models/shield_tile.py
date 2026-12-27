@@ -5,71 +5,13 @@ back, edge and straps into them only. Writes albedo, normal, ao, glow (and mat, 
 
   python shield_tile.py ID CUT.glb HERO_STEM PORTRAIT.jpg OUT_STEM TILE.json
 """
-import json, math, os, random, struct, sys
-from PIL import Image, ImageChops, ImageDraw, ImageFilter
+import json, math, os, random, sys
+from PIL import Image, ImageDraw, ImageFilter
+from atlas_room import Room
 
 id_, cut, stem, portrait, out, tile = sys.argv[1:7]
 S = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "shields.json")))[id_]
-d = open(cut, "rb").read(); n = struct.unpack("<I", d[12:16])[0]; j = json.loads(d[20:20 + n]); b = d[28 + n:]
-p = j["meshes"][0]["primitives"][0]
-
-
-def acc(i, f, size):
-    a = j["accessors"][i]; v = j["bufferViews"][a["bufferView"]]; s = v.get("byteStride") or size
-    o = v.get("byteOffset", 0) + a.get("byteOffset", 0)
-    return [struct.unpack_from(f, b, o + s * q) for q in range(a["count"])]
-
-
-uv = [(u / 65535, v / 65535) for u, v in acc(p["attributes"]["TEXCOORD_0"], "<2H", 4)]
-ix = [x[0] for x in acc(p["indices"], "<H", 2)]
-W = Image.open(stem + "_albedo.jpg").width
-m = Image.new("L", (W, W)); D = ImageDraw.Draw(m)
-for t in range(0, len(ix), 3): D.polygon([(uv[i][0] * W, uv[i][1] * W) for i in ix[t:t + 3]], fill=255, outline=255)
-m = m.filter(ImageFilter.MaxFilter(5))
-
-
-def largest(asp, most):
-    """largest free rectangle of width : height = asp (in steps of 1 % of the atlas), at most `most` pixels high"""
-    lo, hi, best = 8, most, None
-    while lo <= hi:
-        h = (lo + hi) // 2; w = max(4, round(h * asp)); hit = None
-        # a summed table by running sums: free when no used pixel lies in the window
-        if w < W and h < W:
-            for y in range(0, W - h, 3):
-                x = 0
-                while x < W - w:
-                    r = first(x, y, w, h)
-                    if r is None: hit = (x, y, w, h); break
-                    x = r + 1
-                if hit: break
-        if hit: best = hit; lo = h + 1
-        else: hi = h - 1
-    if not best: raise SystemExit("no room in the atlas")
-    ImageDraw.Draw(m).rectangle([best[0], best[1], best[0] + best[2], best[1] + best[3]], fill=255); build()
-    return best
-
-
-def build():
-    global SUM
-    px = m.load(); SUM = [[0] * (W + 1) for _ in range(W + 1)]
-    for y in range(W):
-        r = 0; up, row = SUM[y], SUM[y + 1]
-        for x in range(W):
-            r += px[x, y] > 0; row[x + 1] = up[x + 1] + r
-
-
-def first(x, y, w, h):
-    a, b_ = SUM[y], SUM[y + h]
-    if b_[x + w] - a[x + w] - b_[x] + a[x] == 0: return None
-    lo, hi = x, x + w - 1                                  # the rightmost used column of the window
-    while lo < hi:
-        q = (lo + hi + 1) // 2
-        if b_[x + w] - a[x + w] - b_[q] + a[q] > 0: lo = q
-        else: hi = q - 1
-    return lo
-
-
-build()
+W = Image.open(stem + "_albedo.jpg").width; largest = Room(cut, W).take
 x0, y0, x1, y1 = S["box"]; mx, my = "x" in S["sym"], "y" in S["sym"]
 asp = S["size"][0] / S["size"][1] * (.5 if mx else 1) * (2 if my else 1)
 front = largest(asp, 250); back = largest(1, 72); flat = largest(2, 14)

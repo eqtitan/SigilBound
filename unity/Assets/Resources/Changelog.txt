@@ -5,6 +5,10 @@
 # A merged branch's entry goes ON TOP with the merge date, never at the date it was written: the game only shows
 # entries above the last one a player saw (ChangelogTests checks this against Tests~/fixtures/changelog-released.txt).
 
+## 2026-12-27 | Sixteen new hats and helmets
+new: Perrin, Hendrick, Thessaly and Pike wear proper three-cornered hats. Cole, Tobias and Tamsin wear the tall hats from their portraits.
+new: Tallow's candle crown is lit, Sorrel has a miner's lamp, and Gideon's helmet burns.
+new: Calder, Dunstan, Loam, Wendel, Kestrel and Ottavia have the hats and helmets from their portraits too.
 ## 2026-12-27 | Ten heroes carry their own shields
 new: Dace, Gideon, Hilde, Edric, Malachar, Rowan, Lucan, Thessaly, Perrin and Saoirse now carry the shield from their portrait instead of a plain plank board.
 fix: Those shields are strapped to the arm the right way up, and the hand no longer pokes through the front.
