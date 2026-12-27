@@ -17,11 +17,11 @@ renown modes achievements`), and:
 | `hero:vex` `equip:vex` `codex` `rankup` `release` | the hero pages |
 | `map:3` `prep:03-2` `prep-arena` `arena` | a chapter's stages, team setup, the arena |
 | `battle:03-2` `hard:03-2` `dungeonfight[:forge]` `titanfight` | a fight, 4 seconds in |
-| `victory[:03-2]` `defeat[:08-6]` | the real end of a real fight |
+| `victory[:03-2]` `defeat[:08-6]` | the real end of a real fight; also `:next` (a first clear), `:hard`, `:dungeon`, `:stats` (the table behind Stats), `defeat:titan` (a Titan run always ends this way) |
 | `settings` `whatsnew` `news` `summoned:Mystic[,10]` `tutorial:1` | the rest |
 
 Add `@0.3,1,2.5` for stills at those game seconds, or `~3` for a 3 second film: `"victory@0.5,1.5,4"`, `"battle:12-2~5"`.
-With `victory` and `defeat`, second 0 is when the fight is decided; the last blows still play before the results.
+With `victory` and `defeat`, second 0 is when the results open.
 Every stop starts from the same made-up save, so the order never changes a picture.
 
 ## Options

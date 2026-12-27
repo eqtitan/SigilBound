@@ -123,8 +123,8 @@ namespace Sigilbound.Client
                 case "hard": return LookBattle(BattleSpec.ForHard(Mathf.Max(0, StageOf(arg))), timed);
                 case "dungeonfight": return LookBattle(BattleSpec.ForDungeon((DungeonKey)Enum.Parse(typeof(DungeonKey), arg.Length > 0 ? arg : "Forge", true), arg.Length > 0 && !arg.Equals("forge", StringComparison.OrdinalIgnoreCase) ? 0 : 1), timed);
                 case "titanfight": return LookBattle(BattleSpec.TitanPractice(), timed);
-                case "victory": return LookEnd(Mathf.Max(0, StageOf(arg.Length > 0 ? arg : "03-2")), true, timed);
-                case "defeat": return LookEnd(Mathf.Max(0, StageOf(arg.Length > 0 ? arg : "08-6")), false, timed);
+                case "victory": return LookEnd(LookSpec(arg == "stats" ? "" : arg, "03-2"), true, timed, arg == "stats");
+                case "defeat": return LookEnd(LookSpec(arg, "08-6"), false, timed);
             }
             if (Enum.TryParse(what, true, out ScreenId id) && id != ScreenId.Battle && id != ScreenId.Hero && id != ScreenId.Equip && id != ScreenId.Prep) { Go(id); return LookNothing(); }
             return null;
@@ -143,6 +143,7 @@ namespace Sigilbound.Client
         {   // load every model in a first fight, then start the same fight again, so second 0 is its first frame
             if (spec.Mode == BattleMode.Stage) HeroModels.Preload(Game.StageWaves(spec.Stage).SelectMany(w => w).Select(e => (e.Template.Id, e.El, false, true)).ToList());
             Battle.Begin(spec);
+            if (spec.Mode == BattleMode.Titan) { yield return LookSettled(60f); yield break; }   // its entrance can't be cut short
             yield return new WaitForSecondsRealtime(1f); Battle.HoldTurns = true; yield return LookSettled(60f); Battle.HoldTurns = false;
             Battle.End(ScreenId.Home); yield return null; UnityEngine.Random.InitState(7);
             if (exact) Time.captureFramerate = LookFps;
@@ -153,11 +154,21 @@ namespace Sigilbound.Client
         }
 
         // The real end of a real fight: one side is left on 1 health, the last blow and everything after it play as they do for a player.
-        IEnumerator LookEnd(int stage, bool win, bool timed)
+        BattleSpec LookSpec(string arg, string stage)
         {
-            yield return LookBattle(BattleSpec.ForStage(stage), true, false);
+            switch (arg)
+            {
+                case "titan": return BattleSpec.TitanPractice();
+                case "dungeon": return BattleSpec.ForDungeon(Trials.Dungeons[0].Key, 0);
+                case "hard": return BattleSpec.ForHard(0);
+                case "next": return BattleSpec.ForStage(Mathf.Min(G.S.cleared, GameData.TotalStages - 1));   // a first clear
+                default: return BattleSpec.ForStage(Mathf.Max(0, StageOf(arg.Length > 0 ? arg : stage)));
+            }
+        }
+        IEnumerator LookEnd(BattleSpec spec, bool win, bool timed, bool stats = false)
+        {
+            yield return LookBattle(spec, true, false);
             yield return LookSettled(60f);   // the slow software renderer: never film the block stand-ins
-            if (timed) Time.captureFramerate = LookFps;
             var core = Battle.Engine; G.S.settings.speed = 3;
             if (core.Waves.Count > 1) core.Waves.RemoveRange(1, core.Waves.Count - 1);
             float until = Time.realtimeSinceStartup + 90f;
@@ -167,10 +178,11 @@ namespace Sigilbound.Client
                 foreach (var u in win ? core.Allies : core.Enemies) if (u.Alive) u.Hp = u.MaxHp;
                 yield return null;
             }
-            G.S.settings.speed = 1; Time.timeScale = 1;
             ShotLog($"SBLOOK end result={core.Result}");
-            if (timed) yield break;   // second 0 = the fight is decided
-            while (!ModalOpen && Time.realtimeSinceStartup < until) yield return null;
+            while (!ModalOpen && Time.realtimeSinceStartup < until) yield return null;   // the last blows, still at the fight's pace
+            G.S.settings.speed = 1; Time.timeScale = 1;
+            if (stats) Battle.SendMessage("ShowEndStats", UnityEngine.SendMessageOptions.DontRequireReceiver);
+            if (timed) { Time.captureFramerate = LookFps; yield break; }   // second 0 = the results open
             yield return new WaitForSecondsRealtime(2.5f);
         }
 
