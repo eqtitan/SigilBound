@@ -378,3 +378,9 @@ Hartwin's generated mesh is no longer used. His armour is the Knight outfit of Q
 (CC0, the same pack as the other kit heroes), his cape and its chains are Lucan's, and his head, antlers, bells, halo, hammer,
 hooves, belt and tabard are shapes made in code by `unity/Tools~/models/hero_build.mjs` with `builds/hartwin.mjs`. The paint is
 worked out by the same script from the pack's own textures. No image or model generator was used.
+
+## Saskia (rebuilt by hand, 2026-12-27)
+
+Saskia's generated mesh is no longer used. Her body is the female base body of Quaternius' Universal Base Characters (CC0), and
+her roots, crown, leaves, halberd and shield are shapes made in code by `unity/Tools~/models/hero_build.mjs` with
+`builds/saskia.mjs`, which also works out all of her paint. No image or model generator was used.

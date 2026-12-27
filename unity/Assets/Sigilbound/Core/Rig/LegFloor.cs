@@ -13,11 +13,11 @@ namespace Sigilbound.Core
     public static class LegFloor
     {
         // Left as the clips have them, measured with leg_check.mjs on 2026-12-23. First line: the rule put a lying boot deeper than the clip did,
-        // or (saskia, wystan) threw a knee-drop leg up in the air. Second: rigs the tool cannot pose and nobody has seen. The 22 heroes whose
+        // or (wystan) threw a knee-drop leg up in the air. Second: rigs the tool cannot pose and nobody has seen. The 22 heroes whose
         // whole body lay under the floor came off this list on 2026-12-24, when BodyFloor.cs put the body on it.
         public static readonly HashSet<string> Off = new HashSet<string>
         {
-            "aurex", "crusk", "holt", "marrow", "obrecht", "odo", "saskia", "wystan",
+            "aurex", "crusk", "holt", "marrow", "obrecht", "odo", "wystan",
             "gloam", "titan", "ysolde",
         };
         public static bool On(string heroId) => heroId != null && !Off.Contains(heroId);
