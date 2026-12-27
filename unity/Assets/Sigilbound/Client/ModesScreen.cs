@@ -17,16 +17,17 @@ namespace Sigilbound.Client
             public Icon Icon; public Color Tint; public bool Open;
             public Action Go;
             public Texture2D Art; public float Cx, Cy, Share;   // the card's picture and the part of it that shows (Ui.Picture)
+            public string Lives; public Color Mote;     // how the picture moves (LivingArt; null: it doesn't), and the colour of a portrait's motes
         }
 
         // The picture on a mode's card: its own square painting (subject in the middle 45% of the width, a little above the centre,
         // so every card shape from tall phone to wide tablet keeps it); Events shows the hero of the running Hunt.
-        ModeCard Painted(ModeCard c, string skin) => WithArt(c, skin, 0.5f, 0.4f, 1f);
+        ModeCard Painted(ModeCard c, string skin) { c.Lives = skin; return WithArt(c, skin, 0.5f, 0.4f, 1f); }
         ModeCard WithArt(ModeCard c, string skin, float cx, float cy, float share, string hero = null)
         {
             c.Art = hero != null ? Portraits.Get(hero) : null;
             if (c.Art == null) { c.Art = skin != null ? Skin.Tex(skin) : null; c.Cx = cx; c.Cy = cy; c.Share = share; }
-            else { c.Cx = 0.5f; c.Cy = 0.4f; c.Share = 0.96f; }
+            else { c.Cx = 0.5f; c.Cy = 0.4f; c.Share = 0.96f; c.Lives = LivingArtRules.Portrait; c.Mote = Palette.Element(Hero(hero).Element); }
             return c;
         }
 
@@ -102,7 +103,9 @@ namespace Sigilbound.Client
             // The painted card frame with the mode's picture inside it, dark at the head (title) and the foot (status).
             Ui.Row(r, Color.Lerp(Palette.WellFocus, c.Tint, 0.2f), c.Open ? c.Tint : Palette.Bronze);
             var inner = Ui.CardInner(r); var pic = new Rect(inner.x + 1, inner.y + 1, inner.width - 2, inner.height - 2);
-            Ui.Picture(pic, c.Art, c.Cx, c.Cy, c.Share, c.Open ? (Color?)null : new Color(0.32f, 0.32f, 0.38f, 1f));
+            var alive = c.Open ? LivingArt.Of(c.Lives, c.Art, Ui.CardInner(tap), c.Cx, c.Cy, c.Share, c.Mote) : null;   // a locked card stays still
+            if (alive != null) GUI.DrawTexture(pic, alive, ScaleMode.StretchToFill, false);
+            else Ui.Picture(pic, c.Art, c.Cx, c.Cy, c.Share, c.Open ? (Color?)null : new Color(0.32f, 0.32f, 0.38f, 1f));
             // A short card (two rows on tablets and 16:9 phones) has room for the painting or the medallion, not both.
             bool small = pic.height < 220;
             Ui.Shade(new Rect(pic.x, pic.y, pic.width, small ? 48 : 64), 0.9f, true);

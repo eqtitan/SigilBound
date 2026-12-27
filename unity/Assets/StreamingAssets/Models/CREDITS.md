@@ -379,3 +379,5 @@ menu paintings, and picked by the owner. Cropping, scaling and shading are done 
 `unity/Assets/Resources/HairFadeTile.bytes` (a 256 px tile of short hairs, made procedurally by
 `unity/Tools~/blenderforge/hair_fade_tile.py`) and `unity/Assets/Resources/HairTint.txt` (per-hero hair colours) are the
 project's own work (docs/sigilbound/art/HAIR_FADE.md).
+menu paintings, and picked by the owner. Cropping, scaling and shading are done in code. What makes the cards move (`mode_*_live.png`,
+`mode_*_sky.jpg`) was made in-project from those same paintings by `unity/Tools~/skin/living_masks.py`.

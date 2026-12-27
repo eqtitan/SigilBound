@@ -304,6 +304,7 @@ namespace Sigilbound.Client
         void Update()
         {
             Motion.Tick(); PageCheck(); RevealTick();   // menu motion (Motion.cs)
+            LivingArt.Tick();
             Scroller.Tick();
             TelemetryHooks.Tick();
             if (Input.GetKeyDown(KeyCode.Escape)) Back(); // Android back button

@@ -44,6 +44,9 @@ change: Friends and chat are still being built; Coming Next lists them.
 ## 2026-12-27 | Stones with a fire inside
 new: Worn, Mystic and Radiant Shards are now real-looking stones, speckled rock with light glowing in its grains and cracks.
 new: On the Summon page their glow slowly rises and falls, and the stone you use flares as it opens.
+## 2026-12-27 | The paintings come alive
+new: The paintings on the Battle and Trials cards move: clouds drift past the keep, the storm turns, gold light spills from the vault, banners sway in the arena and the Titan breathes.
+new: On Low quality only their lights move. Settings > Accessibility > Reduce motion keeps them still, and Flash effects softens or stops the lightning.
 ## 2026-12-27 | A clear view in the fish market
 fix: The market stalls in Saltreach Harbor no longer stand behind the Pause, Auto and speed buttons.
 ## 2026-12-27 | The Hollow, up close
