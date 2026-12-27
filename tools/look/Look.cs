@@ -70,7 +70,7 @@ namespace Sigilbound.Client
         void LookReset()
         {
             Time.timeScale = 1; Time.captureFramerate = 0;
-            if (Battle.InProgress) Battle.End(ScreenId.Home);
+            if (Battle.InProgress || Screen == ScreenId.Battle) Battle.End(ScreenId.Home);   // a finished fight still stands on its results
             CloseModal(); _tipAt = float.MaxValue; Tutorial.Step = 0; _toasts.Clear(); _rewards.Clear();
             UnityEngine.Random.InitState(7);
             string save = LookOpt("Save", "mid");
