@@ -21,7 +21,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { notReady, planStage, report, buildErrors } from "./stage-plan-core.mjs";
+import { notReady, planStage, report, buildErrors, fromRest } from "./stage-plan-core.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const args = process.argv.slice(2);
@@ -33,8 +33,15 @@ const top = run("git", ["rev-parse", "--show-toplevel"]).trim();
 const say = (s) => { if (!flag("--json")) console.error(s); };
 
 say("stage-plan: reading open PRs...");
-let prs = JSON.parse(run("gh", ["pr", "list", "--state", "open", "-L", "300", "--json", "number,title,labels,isDraft,baseRefName,headRefOid,statusCheckRollup"], { cwd: top }));
-if (only) prs = prs.filter((p) => only.includes(p.number));
+const api = (p) => JSON.parse(run("gh", ["api", p], { cwd: top }));   // REST only: it works on a laptop, in CI and in cloud sessions
+const repo = /github\.com[/:]([^/]+\/[^/]+?)(?:\.git)?\/?$/.exec(run("git", ["remote", "get-url", "origin"], { cwd: top }).trim())?.[1] ?? "eqtitan/SigilBound";
+const pulls = [];
+for (let page = 1; ; page++) { const got = api(`repos/${repo}/pulls?state=open&per_page=100&page=${page}`); pulls.push(...got); if (got.length < 100) break; }
+// Checks are read only for a PR that nothing else holds back (its label, a draft, its base).
+const prs = pulls.filter((p) => !only || only.includes(p.number)).map((p) => {
+  const bare = fromRest(p), why = flag("--force") ? null : notReady(bare, { kind });
+  return why && !why.startsWith("no checks") ? bare : fromRest(p, api(`repos/${repo}/commits/${p.head.sha}/check-runs?check_name=checks&filter=all&per_page=100`).check_runs);
+});
 const ready = [], waiting = [];
 for (const pr of prs) { const why = flag("--force") ? null : notReady(pr, { kind }); (why ? waiting : ready).push(why ? { pr, why } : pr); }
 

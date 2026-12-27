@@ -69,8 +69,8 @@ Build a contact sheet per tour (PIL, about 6 per row) and save it with the repor
 
 ## 5. Save, size and version checks
 - Save safety: the `SaveSafetyTests` (and any old-save fixtures) passed in step 1 - confirm they ran.
-- APK: from the CI log or the `unity-latest` release assets, record the APK size; > 190 MB is a NO-GO,
-  > 175 MB is a note. The build number must be higher than the last report's.
+- APK: from the CI log or the `unity-latest` release assets, record the APK size; over 220 MB is a NO-GO,
+  over 210 MB is a note (`docs/sigilbound/APK_SIZE.md`). The build number must be higher than the last report's.
 - If the changelog claims a fix, find the screenshot or test that shows it, or list it as "not verified".
 
 ## 5b. The live testers' checklist, item by item

@@ -22,6 +22,7 @@ brief says otherwise: do the work yourself, and use the three helpers in `.claud
   main, no force push; from the laptop-review worktree no commit of unity/Packages/manifest.json or ProjectVersion.txt, L092).
 - Visual changes are proven in a real build, not only offline previews (L004). Dispatch once and wait (L005).
 - One topic per pull request, named by what it fixes, never by a build number. Releases go through the `release-train` skill.
+- Look before and after every visual step: `node tools/look/look.mjs home battle:03-2` (about a minute; `polish-look` skill).
 - Hero work: load the `character-td` skill first; every frame, visual verdict (L008).
 - Concept art and new models: the `art-pipeline` skill. Found or AI-generated FBX meshes enter `Assets/` only through
   `unity/Tools~/meshclean` (L424). Authoring formats (.fbx .blend .psd .tga ...) go through Git LFS (L418).

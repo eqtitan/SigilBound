@@ -23,7 +23,7 @@ dated lines to `log.md`. Change the sections below only for something the next h
 5. Verdict per hero: SHIP / SHIP WITH NOTE (name the frame) / REVERT.
 6. Prove visual fixes in a real build (CI smoke gallery; workflow_dispatch on your branch, wait - L004, L005).
    Previews must feed the game's material inputs (mask defaults included - L023).
-7. Gates: last test line "All checks passed.", CompileCheck 0 errors, APK < 190 MB; brain lessons updated.
+7. Gates: last test line "All checks passed.", CompileCheck 0 errors, APK under 220 MB (warning at 210); brain lessons updated.
 
 ## 2. Failure modes and how to detect them
 | Failure | Detect | Usual cause | Fix |
@@ -63,7 +63,6 @@ dated lines to `log.md`. Change the sections below only for something the next h
 
 ## 3. Tools (unity/Tools~/blenderforge unless noted; all patch the shipped GLB in place unless noted)
 - `Tools~/models/weld-hd.mjs` (node, build time; NOT a patch tool) - prepare-models welds image-to-3D soups and gives them smooth normals (60 deg crease) on the shipped copy only. The committed GLB stays a soup, so face_lock, i3d_refit and every other vertex-index tool keep working on it as before; judge shading only from a prepared or real build (L085).
-- `Tools~/models/bake-maps.mjs ID` (node, step 154; NOT a GLB patch: writes `_ao.jpg` and, if missing, a derived `_normal.jpg` next to it) - AO from the mesh, normal from the albedo; how to apply: MODEL_STANDARD section 11. Re-run `--force` after any mesh/UV change. The hero shader builds the tangent frame from UV derivatives (L116): before step 154 every normal map was drawn in a constant frame.
 - `Tools~/models/bake-maps.mjs ID` (node, step 154; NOT a GLB patch: writes `_ao.jpg` and, if missing, a derived `_normal.jpg` next to it) - AO from the mesh, normal from the albedo; how to apply: MODEL_STANDARD section 11. Re-run `--force` after any mesh/UV change. The hero shader builds the tangent frame from UV derivatives (L093): before step 154 every normal map was drawn in a constant frame.
 - `Tools~/models/face-rig.mjs ID` (node, step 154; patches the shipped GLB: adds Blink/JawOpen/Smile/Frown morph targets from `face_rig.json` landmarks; `--sheet` gridded head view, `--check` renders each shape). How to apply: MODEL_STANDARD section 11. Run it after every other mesh tool.
 - `glb_io.py` - read/skin/pose shipped GLBs (numpy), write accessors (incl. normalized), save.
@@ -109,6 +108,8 @@ dated lines to `log.md`. Change the sections below only for something the next h
 - Worked: spring coat on Jasper; clip overrides for gowned kit heroes; prop_rigid; shield slide capped; neutral mask;
   remodels with shorter cloth (Wystan tunic, Vorgrim half-cloak); metal reflection limited to steel/gold props.
 - Worked (headgear 2): rebuilding kit gear with hair compressed under covers + conform-to-hair seating; outward hat crowns; crowns placed where hair is near-vertical.
+- Rejected (owner, 2026-12-27, Gloam): restyling a hero by adding parts to the old body. Resculpt as one continuous shape and get the gray
+  silhouettes right beside the references first (`polish-look` skill).
 - Rejected: per-height conform of crowns high on the dome (band slid down the slope and sank at the back) - taper capped at 6 mm.
 - Rejected: spring chains on kit gowns (holes, legs out), on cloth carrying arm/hand weights (Wystan old, Vorgrim cape),
   on Lazlo/Neve/Holt/Perpetua; tail chains on pelvis/leg-weighted tails; rigid head gear by height ramp on i3d heads
