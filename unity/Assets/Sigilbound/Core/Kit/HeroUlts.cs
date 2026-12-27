@@ -81,7 +81,7 @@ namespace Sigilbound.Core
             ["crusk"] = "Ult_DashStrike",
             ["hartwin"] = "Ult_Whirlwind",
             ["nyssa"] = "Ult_TwinFlurry",
-            ["gloam"] = "Ult_GroundPound",
+            ["gloam"] = "Sig_Gloam_LanternFlare",
             ["vessa"] = "Ult_LeapSlam",
             ["edda"] = "Sig_Edda_Ult",
         };
@@ -111,6 +111,7 @@ namespace Sigilbound.Core
             ["Sig_Pyrrhus_SunderQuake"] = 0.323, ["Sig_Leofric_Breach"] = 0.426, ["Sig_Aldric_EclipseWall"] = 0.413, ["Sig_Ondessa_DrownTheLight"] = 0.352,   // measured; Ondessa at her release key (19/54)
             ["Sig_Nocturne_HuntersEnd"] = 0.354, ["Sig_Aelira_SunkenCrown"] = 0.385, ["Sig_Morwenna_DrownInDark"] = 0.360,   // measured; the two casts at their release keys (20/52, 18/50)
             ["Sig_Clemence_Ult"] = 0.304,   // Ult_DashStrike with her shield arm turned clear: the same timing
+            ["Sig_Gloam_LanternFlare"] = 0.417,   // measured: both claws land (frame 20 of 48)
             ["Sig_Edda_Ult"] = 0.406,   // Ult_GroundPound with the mace turned clear of her: the same timing
             ["Sig_Bastian_Ult"] = 0.417,   // the ball lands (left fist, clip_contacts 2026-12-18)
             ["Sig_Ambrose_Ult"] = 0.385,   // a support one at its release key (20/52); the Rare chain heroes' own ultimates play as ActionSet.Ult
