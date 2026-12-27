@@ -30,6 +30,9 @@ fix: The loose scraps that floated beside Benedict are gone.
 fix: Gowns no longer open a dark hole at the hip when a hero moves: Velka, Ember, Wren, Selene and nine more.
 fix: Sleeves, gloves and trousers no longer show patches of skin poking through: Nyx, Vesper, Briar, Wynn, Agathe, Clover and 28 more.
 change: Heroes in long gowns now walk with poise instead of jogging through their skirts.
+## 2026-12-27 | Kharra, whole again
+new: Kharra Titanborn has new arms of dark boulders over glowing lava, with one great fist, as in his portrait.
+fix: His hand no longer floats beside him, and the torn scraps on his side are gone.
 ## 2026-12-27 | A clear view in the fish market
 fix: The market stalls in Saltreach Harbor no longer stand behind the Pause, Auto and speed buttons.
 ## 2026-12-27 | The Hollow, up close
