@@ -111,9 +111,9 @@ namespace Sigilbound.Client
                 plates.Add((plate, Rect.MinMaxRect(l.x, Mathf.Max(area.y, top.y), r.x, plate.y), s));
             }
             Spread(plates, area, cta);
-            // plates first (IMGUI gives a tap to the first button drawn under it), then the buildings behind them, nearest first
+            // the gold button and the plates first (IMGUI gives a tap to the first button drawn under it), then the buildings behind them, nearest first
             foreach (var (plate, _, s) in plates) DrawTownPlate(plate, s, tap);
-            for (int i = plates.Count - 1; i >= 0; i--) if (plates[i].body.height > 8 && !plates[i].body.Overlaps(cta) && Ui.Button(plates[i].body, "", Ui.Kind.Ghost)) plates[i].s.Go();
+            for (int i = plates.Count - 1; i >= 0; i--) if (plates[i].body.height > 8 && Ui.Button(plates[i].body, "", Ui.Kind.Ghost)) plates[i].s.Go();
             // the goal line, over the button; last, so its tap area never takes a sign's
             var (kind, _, _) = HomeNext.Goal(G);
             if (kind != GoalKind.None)
