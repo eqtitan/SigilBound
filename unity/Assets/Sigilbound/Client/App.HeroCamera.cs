@@ -58,7 +58,7 @@ namespace Sigilbound.Client
 
         public void ToggleHeroClose() { _heroClose = !_heroClose; _heroTouchT = Time.unscaledTime; }
 
-        bool HeroPage => Screen == ScreenId.Hero && _lineup.Count == 1 && _lineup[0] && !HeroPresentationOff && !_shotNoUi;
+        bool HeroPage => (Screen == ScreenId.Hero || GearStage || RankStage || TitanStage) && _lineup.Count == 1 && _lineup[0] && !HeroPresentationOff && !_shotNoUi;
 
         // Screenshots of the close-up wait for the hero's close-up model (CharacterView.ShowCloseUp), 20 s at most.
         IEnumerator CloseUpReady()
@@ -74,6 +74,7 @@ namespace Sigilbound.Client
             UpdateStudioLight(on);
             UpdateBackdrop(on);
             if (!on || _heroStage == null) { _heroFitKey = ""; if (!on) _heroClose = false; PostFx.SetHeroFocus(null); if (Arena != null) Arena.ClearStage(null, default, 0, 0); return false; }
+            if (_lineupStay && Arena.TeamView.HasValue) return true;   // changing gear: the view holds still
             var v = _lineup[0];
             var b = _heroStage.Value;
             float scale = v.transform.lossyScale.y;
@@ -235,7 +236,7 @@ namespace Sigilbound.Client
             _heroPool.transform.localScale = Vector3.one * 2.4f * scale;
             // Dark heroes (Vex, Morwenna, Ulfgar) need a lighter field behind them to read: a mid-value card, only lightly
             // element-tinted, so a hero dressed in their own element colour (Vex's purple robe) does not melt into it.
-            var cardCol = Color.Lerp(new Color(0.36f, 0.37f, 0.43f), el, 0.2f);
+            var cardCol = Color.Lerp(new Color(0.36f, 0.37f, 0.43f), el, 0.2f); if (TitanStage) cardCol = new Color(0.13f, 0.07f, 0.075f);   // the dark of its lair: its seams are the light
             Materials.SetBase(_heroCard.GetComponent<Renderer>().sharedMaterial, new Color(cardCol.r, cardCol.g, cardCol.b, 0.97f * _studio));
             var haloCol = Color.Lerp(el, Color.white, 0.5f);   // a paler glow than the element, for the same reason
             Materials.SetBase(_heroHalo.GetComponent<Renderer>().sharedMaterial, new Color(haloCol.r, haloCol.g, haloCol.b, 0.7f * _studio));

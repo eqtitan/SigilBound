@@ -163,6 +163,13 @@ namespace Sigilbound.Core
             return st;
         }
         public int Power(HeroSave h) => HeroStats(h).Power;
+        // The hero's power with another piece in a slot (0: none), as the gear page shows before the player equips it.
+        public int PowerWith(HeroSave h, Slot slot, int uid)
+        {
+            int was = h.GetGear(slot);
+            try { h.SetGear(slot, uid); return Power(h); }
+            finally { h.SetGear(slot, was); }
+        }
 
         // Equipped gear as the 3D model shows it (art.js heroGearLook): rarity and set per slot.
         public GearLook GearLookOf(HeroSave h)

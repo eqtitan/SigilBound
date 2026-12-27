@@ -59,22 +59,20 @@ namespace Sigilbound.Client
         string _dungeonOpenKey = "";
         void DrawDungeon(Rect area)
         {
+            if (Ui.Landscape) { DrawDungeonWide(area); return; }
             var key = _dungeonKey; var D = Trials.Dungeon(key);
             int best = G.DungeonFloorsCleared(key), runs = G.DungeonRunsLeft(key);
             float tap = Mathf.Max(44, Ui.Tap), y = area.y + 6;
-            // Landscape: the dungeon's card on the left, its floors on the right (MenuLayout.Dungeon).
-            bool wide = Ui.Landscape; var W = MenuLayout.Dungeon(Ui.ToBox(area), tap);
-            if (Ui.ScreenHeader(wide ? Ui.ToRect(W.Header) : new Rect(Pad, y, Ui.W - Pad * 2, tap), "Dungeons", wide ? 0 : 120)) { GoBack(); if (wide) return; }
-            Ui.TextOnArt(wide ? Ui.ToRect(W.Power) : new Rect(Ui.W - Pad - 118, y + (tap - 24) / 2, 118, 24), $"Power {Ui.Fmt(G.TeamPower)}", 13, Palette.Text, FontStyle.Bold, TextAnchor.MiddleRight);
+            if (Ui.ScreenHeader(new Rect(Pad, y, Ui.W - Pad * 2, tap), "Dungeons", 120)) GoBack();
+            Ui.TextOnArt(new Rect(Ui.W - Pad - 118, y + (tap - 24) / 2, 118, 24), $"Power {Ui.Fmt(G.TeamPower)}", 13, Palette.Text, FontStyle.Bold, TextAnchor.MiddleRight);
             y += tap + 4;
             // The three dungeons: one segmented switch (one "selected" style, 48 dp).
             var names = Trials.Dungeons.Select(d => d.Name).ToArray();
             int sel = Array.FindIndex(Trials.Dungeons, d => d.Key == key);
             float segH = Mathf.Max(48, tap);
-            int hit = Ui.Segmented(wide ? Ui.ToRect(W.Tabs) : new Rect(Pad, y, Ui.W - Pad * 2, segH), names, sel, null, 12);
+            int hit = Ui.Segmented(new Rect(Pad, y, Ui.W - Pad * 2, segH), names, sel, null, 12);
             if (hit >= 0 && hit != sel) { _dungeonKey = Trials.Dungeons[hit].Key; _dungeonOpenKey = ""; }
             y += segH + 6;
-            if (wide) { DungeonWide(W, key, best, runs, tap); return; }
             // Runs left as a count you still have, with what a loss costs on its own line.
             var rb = new Rect(Pad, y, Ui.W - Pad * 2, 46);
             Ui.SmallCard(rb, new Color(0.1f, 0.08f, 0.14f, 0.95f), Palette.Bronze);
@@ -178,54 +176,22 @@ namespace Sigilbound.Client
                 }
             }
         }
-
-        void DungeonWide(MenuLayout.DungeonRects W, DungeonKey key, int best, int runs, float tap)
-        {
-            var D = Trials.Dungeon(key); bool forge = key == DungeonKey.Forge; const float m = MenuLayout.PaneInset;
-            var left = Ui.ToRect(W.Left); var view = Ui.ToRect(W.Right); float w = left.width - 2 * m;
-            PaneFor("dungeon" + key);
-            float lc = 4 + 56 + 10 + DungeonCardH(D, w) + 10 + (forge ? ForgeSetsH(tap, w) + 10 : 0);
-            _paneScroll = Scroller.Begin(left, _paneScroll, lc);
-            Column(m, w);
-            float y = 4;
-            var rb = Row(ref y, 56);
-            Ui.Row(rb, new Color(0.1f, 0.08f, 0.14f, 0.95f));
-            Ui.Text(new Rect(rb.x + 16, rb.y + 7, rb.width - 32, 22), RunsLeftText(runs), 15, runs > 0 ? Palette.Gold : Palette.Dim, FontStyle.Bold);
-            Ui.Text(new Rect(rb.x + 16, rb.y + 29, rb.width - 32, 18), Loc.T("dungeon.loss", "A loss doesn't use a run"), 12, Palette.Dim);
-            DungeonCard(ref y, D, 10);
-            if (forge) ForgeSets(ref y, tap, 10);
-            Scroller.End();
-            if (lc > left.height + 1) ScrollFade(left, _paneScroll.y, lc);
-
-            float content = 4 + Trials.DungeonFloors * (FloorH + FloorGap) + 8;
-            if (DungeonOpens(key, best, out int open)) _scroll.y = Mathf.Clamp(4 + (open + 1) * (FloorH + FloorGap) + 8 - view.height, 0, Mathf.Max(0, content - view.height));
-            _scroll = Scroller.Begin(view, _scroll, content);
-            Column(m, view.width - 2 * m);
-            float ly = 4;
-            DungeonFloorRows(ref ly, key, best, runs, open);
-            Scroller.End();
-            Column(0, 0);
-            ScrollFade(view, _scroll.y, content);
-        }
         public static string RunsLeftText(int runs) => runs == 1 ? "1 run left today" : $"{runs} runs left today";
 
         void DrawArenaPvp(Rect area)
         {
+            if (Ui.Landscape) { DrawArenaWide(area); return; }
             var M = G.EnsureModes(); var A = M.arena; var tier = Trials.TierFor(A.points);
             int ti = Array.IndexOf(Trials.Tiers, tier);
             var next = ti + 1 < Trials.Tiers.Length ? Trials.Tiers[ti + 1] : null;
             var rivals = G.CurrentRivals();
             bool pending = !string.IsNullOrEmpty(A.pendingTier);
             float tap = Mathf.Max(44, Ui.Tap);
-            // Landscape: your rank on the left, the rivals on the right.
-            bool wide = Ui.Landscape; const float m = MenuLayout.PaneInset;
-            var P = MenuLayout.TwoPanes(Ui.ToBox(area), tap, 0.42f); var left = Ui.ToRect(P.Left); var right = Ui.ToRect(P.Right);
-            if (!wide) _scroll = Scroller.Begin(area, _scroll, 380 + (pending ? 80 : 0) + rivals.Count * (110 + tap));
+            _scroll = Scroller.Begin(area, _scroll, 380 + (pending ? 80 : 0) + rivals.Count * (110 + tap));
             float y = 8;
-            if (Ui.ScreenHeader(wide ? Ui.ToRect(P.Header) : new Rect(Pad, y, Ui.W - Pad * 2, tap), "Arena")) { GoBack(); if (wide) return; }
+            if (Ui.ScreenHeader(new Rect(Pad, y, Ui.W - Pad * 2, tap), "Arena")) GoBack();
             y += tap + 6;
-            if (wide) { Column(left.x + m, left.width - 2 * m); y = left.y + 4; }
-            Ui.TextOnArt(wide ? new Rect(left.x + m, y, left.width - 2 * m, 20) : new Rect(Pad + 8, y, Ui.W - 48, 20), $"Power {Ui.Fmt(G.TeamPower)}", 12, Palette.Text, FontStyle.Normal, TextAnchor.MiddleLeft);
+            Ui.TextOnArt(new Rect(Pad + 8, y, Ui.W - 48, 20), $"Power {Ui.Fmt(G.TeamPower)}", 12, Palette.Text, FontStyle.Normal, TextAnchor.MiddleLeft);
             y += 26;
             if (pending)
             {
@@ -242,14 +208,6 @@ namespace Sigilbound.Client
             Ui.Text(new Rect(r.x, r.y + 46, r.width, 22), $"{Ui.ColorTag(A.points.ToString(), Palette.Gold)} points" + (next != null ? $" · {next.Min - A.points} to {next.Name}" : ""), 14, Palette.Text, FontStyle.Normal, TextAnchor.MiddleCenter);
             Ui.Text(new Rect(r.x + 10, r.y + 70, r.width - 20, 20 + two), $"This week {A.wins}W–{A.losses}L · Best {A.best} · Fights today {G.S.daily.arenaTries}/{Trials.ArenaTries}", 12, Palette.Dim, FontStyle.Normal, TextAnchor.MiddleCenter, true);
             Ui.Text(new Rect(r.x + 10, r.y + 94 + two, r.width - 20, 40 + two), $"Weekly reward at your rank: {tier.Week}", 12, Palette.Dim, FontStyle.Normal, TextAnchor.UpperCenter, true);
-            if (wide)
-            {
-                var nr = Row(ref y, 44);
-                Ui.Round(nr, new Color(0.04f, 0.03f, 0.06f, 0.72f), null, 12);
-                Ui.Text(new Rect(nr.x + 10, nr.y + 2, nr.width - 20, nr.height - 4), Loc.T("arena.note", "Rivals match your team. Points soften on Mondays."), 12, Palette.Text, FontStyle.Normal, TextAnchor.MiddleCenter, true);
-                _scroll = Scroller.Begin(right, _scroll, 4 + tap + 10 + rivals.Count * (106 + tap) + 8);
-                Column(m, right.width - 2 * m); y = 4;
-            }
             var hr = Row(ref y, tap);
             Ui.TextOnArt(new Rect(hr.x + 8, hr.y, 200, tap), "Choose a rival", 17, Palette.TrimHi, FontStyle.Bold, TextAnchor.MiddleLeft);
             if (Ui.Button(new Rect(hr.xMax - 130, hr.y, 130, tap), "New rivals", Ui.Kind.Secondary, 13)) { G.RefreshRivals(); Save(); }
@@ -264,7 +222,7 @@ namespace Sigilbound.Client
                 // Team setup first, like every other fight (UI/UX review #10: Fight started at once).
                 if (Ui.Button(new Rect(cr.x + 16, cr.y + 86, cr.width - 32, tap), G.S.daily.arenaTries > 0 ? "Team \u25B6" : "No fights left today", Ui.Kind.Primary, 15, G.S.daily.arenaTries > 0)) OpenArenaPrep(rv);
             }
-            if (!wide) Ui.Text(Row(ref y, 36), "Rivals are matched to your current team. Points soften toward 1000 each Monday.", 12, Palette.Dim, FontStyle.Normal, TextAnchor.MiddleCenter, true);
+            Ui.Text(Row(ref y, 36), "Rivals are matched to your current team. Points soften toward 1000 each Monday.", 12, Palette.Dim, FontStyle.Normal, TextAnchor.MiddleCenter, true);
             Scroller.End();
             Column(0, 0);
         }

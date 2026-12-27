@@ -1,7 +1,7 @@
 // Campaign world map (docs/sigilbound/PLAN.md steps 8 and 38), shown in landscape, with an Act I / Act II switch. Sigilbound's own land:
 // a parchment map generated in code (noise coastlines raised along the road, hills and a
 // vignette), a dashed road through ten chapter medallions (element icon, number, six pips for the
-// stages cleared, lock when locked), the chapter's stage list (PrepScreens.cs DrawStageList), and a track
+// stages cleared, lock when locked), the open chapter's road (ChapterRoad.cs), and a track
 // of the real boss first-clear rewards (a Mystic Shard per chapter boss, plus a Radiant Shard
 // every third chapter: Game.StageRewards). Normal/Hard switch top-left. Portrait keeps the list.
 using System.Collections.Generic;
@@ -101,8 +101,6 @@ namespace Sigilbound.Client
                 if (G.OrchardOpen && !hard) OrchardEntryCard(Ui.ToRect(rowCard));
             }
             var map = Ui.ToRect(lay.Map);
-            // An open stage list also covers the reward track (58 more units for its rows: UX review #1).
-            var listArea = new Rect(map.x, map.y, map.width, area.yMax - 8 - map.y);
             // The paintings keep their shape (UI/UX review #8: drawn StretchToFill, landmarks widened up to 55% on
             // 20:9 phones): cropped to fill, or letterboxed on a dark parchment band when cropping would cut off a
             // chapter. The medallions are placed on the drawn image, so they stay on their landmarks at any aspect.
@@ -122,6 +120,18 @@ namespace Sigilbound.Client
             }
             else { GUI.DrawTexture(map, MapTexture(act), ScaleMode.StretchToFill); Ui.Round(map, Color.clear, Palette.Trim, 12); } // gilded frame (the drawn map is generated for any shape)
 
+            if (listOpen && Event.current.type == EventType.Repaint && _roadChapter != _chapterOpen) { _roadChapter = _chapterOpen; _roadT0 = Motion.Now; _roadPick = -1; }
+            if (!listOpen) _roadChapter = -1;
+            else
+            {
+                // The open chapter takes the painting's place (ChapterRoad.cs); the counter and rewards beside it stay.
+                var over = new Rect(img.x, img.y, img.width, lay.TrackInColumn || lay.Track.H <= 0 ? img.height : lay.Track.YMax - img.y);
+                if (paint == null) over = map;
+                DrawChapterRoad(over, paint, _chapterOpen, pts[_chapterOpen - c0], hard);
+                if (lay.TrackInColumn) { MapCounter(lay, hard); DrawRewardColumn(Ui.ToRect(lay.Track), c0, cn, hard); if (G.OrchardOpen && !hard) OrchardEntryCard(Ui.ToRect(lay.Card)); }
+                return;
+            }
+
             // Road: dashes between consecutive medallions.
             for (int k = 0; k + 1 < cn; k++)
             {
@@ -138,10 +148,8 @@ namespace Sigilbound.Client
 
             // The Ember Orchard's way in (once 14-6 is won): a card in the map's lower left corner, on both acts.
             MaybeOrchardReveal();
-            bool orchardCard = G.OrchardOpen && !hard && !listOpen && !switchRow;   // else it is in the switch row
+            bool orchardCard = G.OrchardOpen && !hard && !switchRow;   // else it is in the switch row
             if (orchardCard) OrchardEntryCard(Ui.ToRect(lay.Card));
-            // An open stage list covers part of the map: the medallions and switches under it must not take its taps.
-            Ui.Cover = listOpen ? StageListRect(listArea, _chapterOpen) : (Rect?)null;
             // Medallions.
             int progress = progressAll;
             int current = Mathf.Min(Chapters.Length - 1, progress / StagesPerChapter);
@@ -212,27 +220,25 @@ namespace Sigilbound.Client
             // Title; the Normal/Hard and Act switches are in the top bar (DrawCampaignSwitches), outside the painting.
             Ui.Banner(banner, (hard ? "Hard · " : "") + (act == 1 ? Act1Title : Act2Title), Mathf.RoundToInt(lay.BannerFont * (hard ? 0.84f : 1)));   // the longer Hard title ran over the ribbon's ends
             // The counter: in the column beside the painting, or at the right end of the reward row (the tablet; drawn below).
-            string count = hard ? $"Hard {G.S.hardCleared}/{G.S.cleared}" : $"{G.S.cleared}/{TotalStages} stages";
-            if (!lay.CounterInTrack)
-            {
-                Ui.Text(counter, count, 14, Palette.Text, FontStyle.Bold, TextAnchor.MiddleCenter);
-                Ui.Bar(new Rect(counter.x + 8, counter.yMax + 1, counter.width - 16, 4), hard ? G.S.hardCleared / (float)Mathf.Max(1, G.S.cleared) : G.S.cleared / (float)TotalStages, Palette.Gold);
-            }
+            string count = MapCount(hard);
+            if (!lay.CounterInTrack) MapCounter(lay, hard);
 
-            if (listOpen)
-            {
-                Ui.Cover = null; Ui.OnTop = true;
-                try { DrawStageList(listArea, _chapterOpen, hard); } finally { Ui.OnTop = false; }
-            }
-            Ui.Cover = null;
-            if (lay.TrackInColumn) { if (!listOpen || !StageListRect(listArea, _chapterOpen).Overlaps(Ui.ToRect(lay.Track))) DrawRewardColumn(Ui.ToRect(lay.Track), c0, cn, hard); }
-            else if (!listOpen && lay.Track.H > 0)
+            if (lay.TrackInColumn) DrawRewardColumn(Ui.ToRect(lay.Track), c0, cn, hard);
+            else if (lay.Track.H > 0)
             {
                 float reserve = lay.CounterInTrack ? MapLayout.TrackCounterW : 0;
                 if (!hard) DrawRewardTrack(Ui.ToRect(lay.Track), c0, cn, reserve);
                 else Ui.Round(Ui.ToRect(lay.Track), new Color(0.07f, 0.05f, 0.1f, 0.85f), Palette.Bronze, 10);
                 if (lay.CounterInTrack) Ui.Text(counter, count, 13, Palette.Text, FontStyle.Bold, TextAnchor.MiddleRight);
             }
+        }
+
+        string MapCount(bool hard) => hard ? $"Hard {G.S.hardCleared}/{G.S.cleared}" : $"{G.S.cleared}/{TotalStages} stages";
+        void MapCounter(MapLayout.CampaignRects lay, bool hard)
+        {
+            var counter = Ui.ToRect(lay.Counter);
+            Ui.Text(counter, MapCount(hard), 14, Palette.Text, FontStyle.Bold, TextAnchor.MiddleCenter);
+            Ui.Bar(new Rect(counter.x + 8, counter.yMax + 1, counter.width - 16, 4), hard ? G.S.hardCleared / (float)Mathf.Max(1, G.S.cleared) : G.S.cleared / (float)TotalStages, Palette.Gold);
         }
 
         // Which act the map shows: the player's pick, else where their progress is.

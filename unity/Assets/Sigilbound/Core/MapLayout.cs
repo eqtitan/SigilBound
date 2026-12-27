@@ -504,6 +504,47 @@ namespace Sigilbound.Core
         // maps screen are not fitting to the frame": it stood as a small picture inside a larger gold frame). Everything else is in
         // one panel beside it, as tall as the painting: the stage counter, the boss rewards, the Orchard's card.
         public struct CampaignRects { public Box Row, Map, Img, Banner, Counter, Card, Track, Column, LabelBounds; public float BannerFont; public bool CounterLeft, CardBeside, CounterInTrack, TrackInColumn; }
+        // An open chapter: the map has moved in on it, and its stages stand along a road over a plate about the one picked.
+        public struct RoadRects { public Box Title, Prev, Next, Close, Story, Road, Plate, Label, Enemies, Drops, Go; public float Stop, BossStop; }
+        public const float RoadLabelH = 32;
+        public static RoadRects Road(Box a, float tap)
+        {
+            var r = new RoadRects(); const float m = 12;
+            float tw = Math.Min(330, a.W - 2 * m - 4 * tap - 16);
+            r.Title = new Box(a.CenterX - tw / 2, a.Y + 7, tw, 30);
+            r.Prev = new Box(r.Title.X - tap - 6, a.Y + 2, tap, tap); r.Next = new Box(r.Title.XMax + 6, a.Y + 2, tap, tap);
+            r.Close = new Box(a.XMax - tap - 2, a.Y + 2, tap, tap);
+            r.Story = new Box(a.X + a.W * 0.16f, a.Y + tap, a.W * 0.68f, 32);
+            float ph = Math.Min(104, Math.Max(tap + 30, a.H * 0.31f));
+            r.Plate = new Box(a.X + m, a.YMax - 10 - ph, a.W - 2 * m, ph);
+            float top = r.Story.YMax - 4;   // the boss's crown stands beside the story, not under it
+            r.Road = new Box(a.X + m, top, a.W - 2 * m, r.Plate.Y - 6 - top);
+            var p = new Box(r.Plate.X + 12, r.Plate.Y + 6, r.Plate.W - 24, ph - 12);
+            float lw = Math.Min(170, p.W * 0.22f), gw = Math.Min(150, p.W * 0.22f), dw = Math.Min(124, p.W * 0.19f);
+            r.Label = new Box(p.X, p.Y, lw, p.H);
+            r.Go = new Box(p.XMax - gw, p.Y + (p.H - tap) / 2, gw, tap);
+            r.Drops = new Box(r.Go.X - 10 - dw, p.Y, dw, p.H);
+            r.Enemies = new Box(r.Label.XMax + 8, p.Y, r.Drops.X - 8 - r.Label.XMax - 8, p.H);
+            float room = r.Road.H - RoadLabelH;
+            r.Stop = Math.Max(40, Math.Min(66, Math.Min(room * 0.62f, r.Road.W / 6 * 0.56f))); r.BossStop = Math.Min(room - 4, r.Stop * 1.28f);
+            return r;
+        }
+        // Where the stops stand, from left to right, rising and falling; the last one is the boss's.
+        static readonly float[] RoadWave = { 0.92f, 0.3f, 0.78f, 0.1f, 0.85f, 0.35f };
+        public static Box RoadStop(RoadRects r, int i, int n)
+        {
+            float s = i == n - 1 ? r.BossStop : r.Stop, step = r.Road.W / n, room = r.Road.H - RoadLabelH - s;
+            float y = r.Road.Y + room * RoadWave[i % RoadWave.Length];
+            return new Box(r.Road.X + step * (i + 0.5f) - s / 2, i == n - 1 ? y : Math.Max(y, r.Story.YMax + 1), s, s);
+        }
+        // The piece of the painting shown behind it: round the chapter's own spot, in the shape of the frame, never past the gilt border.
+        public static Box RoadView(float px, float py, float aspect, float boxAspect, float zoom)
+        {
+            const float edge = 0.045f; float w = 1 / zoom, h = w * aspect / boxAspect, most = 1 - 2 * edge;
+            if (h > most) { w *= most / h; h = most; }
+            return new Box(Math.Max(edge, Math.Min(1 - edge - w, px - w / 2)), Math.Max(edge, Math.Min(1 - edge - h, py - h / 2)), w, h);
+        }
+
         // The boss rewards in the side panel: slot centres in rows as wide as the panel allows, under a heading line.
         public const float RewardHead = 20, RewardPitch = 31;
         public static List<(float x, float y)> RewardCells(Box track, int n)

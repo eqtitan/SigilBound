@@ -722,27 +722,18 @@ namespace Sigilbound.Client
             Ui.Text(new Rect(r.x + 14, r.y + 86, r.width - 28, 18), st.Sets.Count > 0 ? "Sets: " + string.Join(", ", st.Sets.Select(s => $"{s} ({SetBonus(s).desc})")) : "Equip 2 pieces of a set for a bonus.", 11, Palette.Dim);
         }
 
-        // Four slots in a row, or two rows of two in a narrow pane ("Weapon +12" was cut at a quarter of 300 units).
-        static int GearCols(float w) => w < 420 ? 2 : 4;   // under 420 the plate of "Weapon +0" lost its number (SBLABEL, proof run 51166307048)
-        static float HeroGearH(float w, float tap) => GearCols(w) == 4 ? 86 + tap : 86 + tap + 62;
+        // The four pieces as pictures (GearPage.GearMedal); a tap opens the gear page on that slot.
+        static float HeroGearH(float w, float tap) => 14 + tap + GearMedalSize(w) + MenuLayout.GearLabelH + 14;
+        static float GearMedalSize(float w) => Mathf.Min(76, (w - 28 - 18) / 4);
         void HeroGearCard(HeroSave h, ref float y, float tap)
         {
-            var r = Row(ref y, HeroGearH(RowW, tap)); int cols = GearCols(r.width);
+            var r = Row(ref y, HeroGearH(RowW, tap));
             Ui.Card(r);
             Ui.Text(new Rect(r.x + 14, r.y + 8, 100, tap), "Gear", 15, Palette.Text, FontStyle.Bold);
             if (Ui.Button(new Rect(r.xMax - 134, r.y + 6, 120, tap), "Auto-equip", Ui.Kind.Secondary, 12)) { G.AutoEquip(h); Save(); Toast("Best available gear equipped"); }
-            float gw = (r.width - 28 - 6 * (cols - 1)) / cols, gh = cols == 4 ? 64 : 56;
-            int si = 0;
+            float s = GearMedalSize(r.width), step = (r.width - 28 - s) / 3; int si = 0;
             foreach (Slot slot in System.Enum.GetValues(typeof(Slot)))
-            {
-                var g = G.GearByUid(h.GetGear(slot));
-                var b = new Rect(r.x + 14 + si % cols * (gw + 6), r.y + 14 + tap + si / cols * (gh + 6), gw, gh);
-                string label = g == null ? $"{slot}\n{Ui.ColorTag("empty", Palette.Dim)}" : $"{slot} +{g.level}\n{Ui.ColorTag(g.Set.ToString(), Palette.GearRarity(g.rarity))}";
-                // Two lines don't fit the painted plate at this shape: the narrow pane's slots are plain wells.
-                if (cols == 2) { Ui.Panel(b, Palette.Well, g == null ? Palette.Line : Palette.GearRarity(g.rarity), 8); Ui.Text(b, label, 13, Palette.Text, FontStyle.Bold, TextAnchor.MiddleCenter, true); }
-                if (Ui.Button(b, cols == 2 ? "" : label, cols == 2 ? Ui.Kind.Ghost : Ui.Kind.Secondary, 12)) { _slot = slot; Go(ScreenId.Equip); }
-                si++;
-            }
+                if (GearMedal(new Rect(r.x + 14 + si++ * step, r.y + 14 + tap, s, s), h, slot, false)) { _slot = slot; Go(ScreenId.Equip); }
         }
 
         // Hell's Puzzle's relic slot (Core/Relics.cs): one per account, any hero may hold it; giving it to this hero takes it
@@ -800,6 +791,7 @@ namespace Sigilbound.Client
                 foreach (var g in G.S.gear.Where(g => g.Slot == _slot).OrderByDescending(Game.GearScore)) _gearOrder.TryAdd(g.uid, _gearOrder.Count);
             }
             var list = G.S.gear.Where(g => g.Slot == _slot && _gearOrder.ContainsKey(g.uid)).OrderBy(g => _gearOrder[g.uid]).ToList();
+            if (GearStage) { DrawGearWide(area, h, list); return; }
             float tap = Mathf.Max(44, Ui.Tap), rowH;
             // Wide: the gear stands in as many columns as fit, and the two buttons share the title's row (it was one phone column
             // in the middle of the screen, two items to a page).
@@ -815,12 +807,7 @@ namespace Sigilbound.Client
             if (Ui.ScreenHeader(new Rect(Pad, y, wide ? hx - 12 - Pad : pw, tap), $"{_slot} · {Hero(h.id).ShortName}")) GoBack();
             if (!wide) y += tap + 6;
             if (h.GetGear(_slot) != 0 && Ui.Button(new Rect(hx, y, hw, tap), "Unequip", Ui.Kind.Secondary, 13)) { h.SetGear(_slot, 0); Save(); Go(ScreenId.Hero); }
-            if (Ui.Button(new Rect(hx + hw + 8, y, hw, tap), Loc.T("sell.junk", "Sell Worn and Fine"), Ui.Kind.Secondary, 12))
-            {
-                var junk = G.JunkGear();
-                if (junk.Count == 0) Toast(Loc.T("sell.none", "No spare Worn or Fine gear to sell"));
-                else AskSell(Loc.P("sell.count", junk.Count, "Sell {n} piece?", "Sell {n} pieces?"), Loc.T("sell.junk.what", "All Worn and Fine gear that no hero wears, for every slot. Locked gear is kept."), junk.Sum(Game.GearSellValue), () => G.SellJunk());
-            }
+            if (Ui.Button(new Rect(hx + hw + 8, y, hw, tap), Loc.T("sell.junk", "Sell Worn and Fine"), Ui.Kind.Secondary, 12)) AskSellJunk();
             y += tap + 10;
             if (list.Count == 0) Ui.TextOnArt(Row(ref y, 32), "Nothing for this slot yet. Clear campaign stages to find gear.", 13, Palette.Text);
             for (int gi = 0; gi < list.Count; gi++)
@@ -837,14 +824,10 @@ namespace Sigilbound.Client
                 Ui.Text(Ui.ToRect(L.Main), $"{SlotMainStat(g.Slot).ToString().ToUpper()} +{Game.GearMainValue(g)}", 13, Palette.Text);
                 Ui.Text(Ui.ToRect(L.Subs), string.Join(" · ", g.subs.Select(s => SkillText.StatName((Stat)s.stat, s.val))) + (owner != null ? $"\nOn {Hero(owner.id).ShortName}" : ""), 11, Palette.Hex("#c9bda6"), FontStyle.Normal, TextAnchor.UpperLeft, true);
                 int cost = Game.GearUpgradeCost(g);
+                using var face = Ui.SameFace(L.Lock.H, ($"Up · {Ui.Fmt(cost)}", L.Up.W, 12, Ui.Kind.Secondary), (g.locked ? "Locked" : "Lock", L.Lock.W, 11, Ui.Kind.Chip), ("Equip", L.Equip.W, 13, Ui.Kind.Primary));
                 if (g.level < GearMaxLevel && Ui.Button(Ui.ToRect(L.Up), $"Up · {Ui.Fmt(cost)}", Ui.Kind.Secondary, 12, G.S.gold >= cost)) { if (G.UpgradeGear(g)) { Save(); Sound.I?.Play(UiAudio.LevelUp, 0.8f); Toast($"Upgraded to +{g.level}"); } }
                 if (Ui.Button(Ui.ToRect(L.Lock), g.locked ? "Locked" : "Lock", g.locked ? Ui.Kind.ChipOn : Ui.Kind.Chip, 11)) { g.locked = !g.locked; Save(); }
-                if (owner == null && !g.locked && Ui.Button(Ui.ToRect(L.Sell), "Sell", Ui.Kind.Danger, 11))
-                {
-                    int v = Game.GearSellValue(g);
-                    if (Game.AskBeforeSelling(g)) AskSell(Loc.T("sell.one", "Sell this piece?"), $"{GearRarityNames[g.rarity]} {g.Set} {g.Slot} +{g.level}", v, () => G.SellGear(g));
-                    else { G.SellGear(g); Save(); Toast(SoldText(v)); }
-                }
+                if (owner == null && !g.locked && Ui.Button(Ui.ToRect(L.Sell), "Sell", Ui.Kind.Danger, 11)) AskSellPiece(g);
                 if (owner != h && Ui.Button(Ui.ToRect(L.Equip), "Equip", Ui.Kind.Primary, 13)) { G.Equip(h, g); Save(); Go(ScreenId.Hero); }
                 else if (owner == h) Ui.Text(Ui.ToRect(L.Equip), "Equipped", 12, Palette.Good, FontStyle.Bold, TextAnchor.MiddleCenter);
             }

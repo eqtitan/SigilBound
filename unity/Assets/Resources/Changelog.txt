@@ -5,6 +5,36 @@
 # A merged branch's entry goes ON TOP with the merge date, never at the date it was written: the game only shows
 # entries above the last one a player saw (ChangelogTests checks this against Tests~/fixtures/changelog-released.txt).
 
+## 2026-12-28 | Face the Titan
+new: The Titan stands on its own page, alive. Tap one of its moves and it shows you the move, with what it does to your team.
+change: The Titan's damage rewards are a track with your best of the day on it.
+## 2026-12-28 | Down the stairs
+new: The dungeons: ten floors go down like stairs, each with the face of who leads it, a crown on the bosses, and your runs left as lights.
+change: Tap a floor to see who waits there and what it gives. In the Sigil Forge you pick the gear set by its picture.
+## 2026-12-28 | A star is earned
+new: Ranking up one hero: they stand there live under their stars, and the heroes used up fly into them as light when the new star lands.
+change: The page lights one button, whatever comes next: train, prepare or rank up. Rank all has its own page behind a mark.
+## 2026-12-28 | Three rivals at the gate
+new: The Arena: all three rivals stand side by side as paintings with their whole team, and your rank is a crest that lights up on the way to the next tier.
+change: Tap a rival to set up your team. New rivals walk in one after another.
+## 2026-12-28 | Your hero, all on one page
+new: The hero page: your hero stands between the four pieces they wear, with level, numbers and every skill beside them on one panel.
+change: Tap a piece of gear and the hero stays where they stand while the bag opens.
+## 2026-12-28 | Your team stands ready
+new: Team setup: your four heroes stand there in their gear, the enemies' faces over them, and everyone else you have beside them.
+new: A green or red arrow on every hero shows who comes out ahead against these enemies.
+change: Your three saved teams show their heroes' faces, under Saved teams.
+## 2026-12-28 | Walk the road
+new: Open a chapter and the map moves in on it: its six stages stand along a road, each with the face of who leads it, the boss at the end.
+new: Tap a stage to see who waits there and what it gives; arrows take you to the chapter before or after.
+## 2026-12-28 | The gear page shows real gear
+new: The gear page: your hero stands in the middle wearing their four pieces, and your bag is a wall of weapons, helms, armour and boots, each its own picture for every set.
+new: Before you equip a piece you see the power it gives, and a green mark shows every slot you have something better for.
+change: Equipping keeps you on the gear page: the piece flies to its place on the hero.
+## 2026-12-28 | A victory worth winning
+new: Win a fight and your team steps up together in the light, the best hero in front, while the rewards drop in one by one. Tap once to skip ahead.
+new: A lost fight has its own quiet ending, with the one thing that helps most and a way to try again.
+change: The damage, taken and healing table is one tap away, under Stats.
 ## 2026-12-27 | Gloam, remade
 new: Gloam Barrowgate has a new body: a great hunched watchman with long claws, heavy boots and a grin you can see from across the field, crowned with antlers, burning grave candles and crow feathers. His tunic still carries the dedication to Sam Kieth.
 new: Every move is his own: he rakes and rips with his claws, slams his arms shut to Lock the Doors, and leaps into his ultimate, Barrow Breaker, with both claws overhead.

@@ -163,7 +163,7 @@ static class PolishTests
         check(bc.Contains("\"Status effects\", Ui.Kind.Secondary, 14)) StatusIcons.ShowLegend(App)") && Src("BattleController.Bars.cs").Contains("StatusIcons.ShowLegend(App)"),
             "status legend: on any turn from the pause panel, and a tap on a bar's status icons opens it");
         check(!bc.Contains("\"Loop\"") && !bc.Contains("\"Cam\"") && !set.Contains("with Cam"), "wording: \"Replay\" (auto-replay) and \"View\" everywhere, no Loop or Cam");
-        check(!prep.Contains("next ? \"Battle\" : clear ? \"Replay\"") && prep.Contains("\"Team \\u25B6\""), "wording: the stage row's button says it opens team setup");
+        check(!prep.Contains("next ? \"Battle\" : clear ? \"Replay\"") && Src("ChapterRoad.cs").Contains("Loc.T(\"road.team\", \"Team\") + \" \\u25B6\""), "wording: the stage row's button says it opens team setup");
         check(!home.Contains("\"Reset save\"") && set.Contains("\"Reset save…\"") && set.Contains("void AskResetSave()") && set.Contains("Store?.AcceptFresh()"), "reset save: moved from Home to Settings > Danger zone, behind a confirm");
         check(prep.Contains("void AskSavePreset(int k)") && !prep.Contains("\"Save\", Ui.Kind.Chip, 12)) { G.TeamSave(k)") && Src("ExtrasScreens.cs").Contains("AskSavePreset(k)"), "presets: Save asks before replacing a different saved team");
         check(!trials.Contains("Battle.Begin(BattleSpec.ForDungeon") && trials.Contains("OpenDungeonPrep(key, f)") && prep.Contains("BattleSpec.ForDungeon(_prepDKey, _prepFloor)"), "dungeon: a floor opens team setup first");
