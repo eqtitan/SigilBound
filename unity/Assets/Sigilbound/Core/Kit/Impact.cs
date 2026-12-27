@@ -51,6 +51,7 @@ namespace Sigilbound.Core
             ["Sig_Ilsabet_CometLash"] = 0.344, ["Sig_Ilsabet_Backswing"] = 0.281,
             ["Sig_Zephyrine_WindEdge"] = 0.375, ["Sig_Zephyrine_TwinCut"] = 0.354, ["Sig_Stormbearer_GaleBash"] = 0.370, ["Sig_Stormbearer_StormThrust"] = 0.333, ["Sig_Kaelith_DuskReach"] = 0.450,
             ["Sig_Ulfgar_WallBash"] = 0.268, ["Sig_Ulfgar_AxeHew"] = 0.306, ["Sig_Azura_StarThrust"] = 0.321, ["Sig_Vaelith_PyreBrand"] = 0.296, ["Sig_Vaelith_Ashwake"] = 0.385, ["Sig_Solenne_SunHammer"] = 0.328, ["Sig_Nocturne_NightEdge"] = 0.286, ["Sig_Nocturne_Reap"] = 0.300,
+            ["Sig_Pyrrhus_SunderBash"] = 0.283, ["Sig_Pyrrhus_AnvilFall"] = 0.274, ["Sig_Leofric_TideThrust"] = 0.300, ["Sig_Leofric_FlukeSlam"] = 0.290, ["Sig_Aldric_TwinStrike"] = 0.259, ["Sig_Aldric_SecondCut"] = 0.339,
             ["Sig_Bastian_Strike"] = 0.250, ["Sig_Bastian_Strike2"] = 0.281, ["Sig_Ansel_Strike"] = 0.324, ["Sig_Ansel_Strike2"] = 0.344, ["Sig_Dorian_Strike"] = 0.292, ["Sig_Dorian_Strike2"] = 0.250,
             ["Sig_Ysolde_Strike"] = 0.309, ["Sig_Ysolde_Strike2"] = 0.264, ["Sig_Ambrose_Strike"] = 0.300, ["Sig_Ambrose_Strike2"] = 0.250,
             ["Sig_Clemence_Strike"] = 0.289, ["Sig_Hobb_Strike"] = 0.289, ["Sig_Gorrum_Strike"] = 0.289, ["Sig_Silas_Strike"] = 0.289, ["Sig_Edda_Strike"] = 0.289,   // Sword_Attack with her shield arm turned clear: the same timing
