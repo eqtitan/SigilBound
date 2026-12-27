@@ -5,6 +5,9 @@
 # A merged branch's entry goes ON TOP with the merge date, never at the date it was written: the game only shows
 # entries above the last one a player saw (ChangelogTests checks this against Tests~/fixtures/changelog-released.txt).
 
+## 2026-12-27 | Ten heroes carry their own shields
+new: Dace, Gideon, Hilde, Edric, Malachar, Rowan, Lucan, Thessaly, Perrin and Saoirse now carry the shield from their portrait instead of a plain plank board.
+fix: Those shields are strapped to the arm the right way up, and the hand no longer pokes through the front.
 ## 2026-12-27 | A clear view in the fish market
 fix: The market stalls in Saltreach Harbor no longer stand behind the Pause, Auto and speed buttons.
 ## 2026-12-27 | The Hollow, up close
