@@ -24,7 +24,7 @@ static class AnimStandardTests
         // heroes' own strikes and melee ultimates (HeroActions, blenderforge/make_hero_clips.py)
         "Sig_Ashmira_SeedBlade", "Sig_Ashmira_RisingCut", "Sig_Ashmira_Pyre",
         "Sig_Ilsabet_CometLash", "Sig_Ilsabet_Starfall", "Sig_Ilsabet_Backswing",
-        "Sig_Zephyrine_WindEdge", "Sig_Zephyrine_TwinCut", "Sig_Zephyrine_ThousandWinds", "Sig_Stormbearer_GaleBash", "Sig_Stormbearer_StormThrust", "Sig_Kaelith_DuskReach", "Sig_Kettle_HookSlash",
+        "Sig_Zephyrine_WindEdge", "Sig_Zephyrine_TwinCut", "Sig_Zephyrine_ThousandWinds", "Sig_Stormbearer_GaleBash", "Sig_Stormbearer_StormThrust", "Sig_Kaelith_DuskReach", "Sig_Kettle_HookSlash", "Sig_Gloam_BarrowRake", "Sig_Gloam_RisingClaw", "Sig_Gloam_LanternFlare",
         "Sig_Ulfgar_WallBash", "Sig_Ulfgar_AxeHew", "Sig_Ulfgar_Avalanche", "Sig_Azura_StarThrust", "Sig_Azura_AbyssalSpear", "Sig_Vaelith_PyreBrand", "Sig_Vaelith_Ashwake", "Sig_Vaelith_LastPyre", "Sig_Solenne_SunHammer",
         "Sig_Nocturne_NightEdge", "Sig_Nocturne_Reap", "Sig_Nocturne_HuntersEnd",
         "Sig_Pyrrhus_SunderBash", "Sig_Pyrrhus_AnvilFall", "Sig_Pyrrhus_SunderQuake", "Sig_Leofric_TideThrust", "Sig_Leofric_FlukeSlam", "Sig_Leofric_Breach", "Sig_Aldric_TwinStrike", "Sig_Aldric_SecondCut", "Sig_Aldric_EclipseWall",
@@ -118,7 +118,7 @@ static class AnimStandardTests
         foreach (var kv in Travel.GroundSpeed.Concat(Travel.HeroGround.Values.Select(h => new KeyValuePair<string, double>(h.clip, h.speed))))
         {
             if (!glb.Has(kv.Key)) { bad.Add(kv.Key + " missing"); continue; }
-            double g = glb.GroundSpeed(kv.Key);
+            double g = (RigProfiles.ClipSources.Any(c => c.Set == "gloam" && kv.Key.StartsWith(c.Prefix)) ? Glb.LoadGloam() : glb).GroundSpeed(kv.Key);   // the file the hero really plays
             if (Math.Abs(g - kv.Value) > 0.15 * kv.Value) bad.Add($"{kv.Key} table {kv.Value:0.0} measured {g:0.00}");
         }
         check(bad.Count == 0, "travel: every locomotion clip's ground speed matches the clip file within 15% (planted ball joints)" + (bad.Count > 0 ? " - " + string.Join("; ", bad) : ""));
@@ -241,13 +241,16 @@ static class AnimStandardTests
         int[] _parent; Dictionary<string, int> _node = new Dictionary<string, int>();
         static Glb _cache;
 
-        public static Glb Load()
+        static Glb _gloam;
+        // Gloam's moves are keyed and baked on his own skeleton (clip set "gloam"); the copies in ubc_anims.glb are the fallback on longer legs.
+        public static Glb LoadGloam() => _gloam ??= LoadFile("gloam_anims.glb");
+        public static Glb Load() => _cache ??= LoadFile("ubc_anims.glb");
+        static Glb LoadFile(string file)
         {
-            if (_cache != null) return _cache;
             string dir = AppContext.BaseDirectory, path = null;
             for (int i = 0; i < 8 && dir != null && path == null; i++, dir = Path.GetDirectoryName(dir))
             {
-                var p = Path.Combine(dir, "Tools~", "models", "ubc_anims.glb");
+                var p = Path.Combine(dir, "Tools~", "models", file);
                 if (File.Exists(p)) path = p;
             }
             if (path == null) return null;
@@ -264,7 +267,7 @@ static class AnimStandardTests
                 if (nd.TryGetProperty("name", out var nm)) g._node[nm.GetString()] = n;
                 if (nd.TryGetProperty("children", out var ch)) foreach (var c in ch.EnumerateArray()) g._parent[c.GetInt32()] = n;
             }
-            return _cache = g;
+            return g;
         }
 
         public bool Has(string clip) => _anim.ContainsKey(clip);

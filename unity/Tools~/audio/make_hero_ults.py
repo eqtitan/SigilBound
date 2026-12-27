@@ -224,9 +224,9 @@ def _ondessa(b):   # Drown the Light: a mire gurgling, a lantern going out
     bubbles(b, 0.1, 1.8, 45, 0.4, 127, 140, 380); hum(b, 69, 0.0, 1.0, 0.18, False)
 def _nyssa(b):     # Deathmoth Strike: a swarm of moth wings, a strike, the moths scattering
     wings(b, 0.0, HIT + 0.05, 18, 0.8, 128); cuts(b, [HIT], [0.3], 2800, 0.45, 129); wings(b, HIT + 0.1, 1.4, 22, 0.45, 144)
-def _gloam(b):     # Lantern Flare: the barrow lantern's bell and a flare of light
-    tolls(b, 57, [HIT, HIT + 0.7, HIT + 1.4], 0.55, 1.2); place(b, sweep_air(0.4, 400, 2200, seed=130) * 0.5, HIT - 0.1)
-    hum(b, 69, HIT, 1.2, 0.2, False); place(b, sparkle(1.0, 20, 131) * 0.06, HIT)
+def _gloam(b):     # Barrow Breaker (owner 2026-12-27: all physical): a beast's bellow, both fists into the ground, stones raining down
+    roar(b, 88, 0.0, 0.55, 0.7, 1.1, 130); slam(b, HIT, 0.5); slam(b, HIT + 0.2, 0.25); rocks(b, HIT + 0.02, 1.7, 46, 0.9, 131)
+    place(b, air(0.8, 500, 1800, rise=False, seed=133) * 0.9, HIT); roar(b, 74, HIT + 0.35, 1.3, 0.55, 0.55, 132)
 def _vessa(b):     # Silkfall Pounce: a long silk drop, a spider's hiss and a pounce
     place(b, sweep_air(HIT, 1500, 600, seed=132) * 0.5, 0.0, -0.4); place(b, air(0.5, 3000, 4800, rise=True, seed=133) * 0.05, HIT - 0.4)
     roar(b, 180, HIT - 0.02, 0.5, 0.35, 0.7, 134); slam(b, HIT, 0.45)
@@ -267,6 +267,7 @@ def _transform_ashmira():
 
 TRANSFORMS = {"ashmira": _transform_ashmira}
 
+PLAIN = {"gloam": 0.12}   # physical heroes (Core Blows): their element's magic stays far under the blow
 MOTIF_DB = -1.5   # the motif's loudest 400 ms relative to the element signature's, before the final level
 
 
@@ -277,7 +278,7 @@ def build(hero):
     m = reverb(m, 1.4 if el != "shadow" else 2.0, 0.35, seed=zlib.crc32(hero.encode()) % 1000)   # a stable seed: Python's hash() changes every run (L278)
     m = filt(m, "high", 90)
     g = 10 ** ((loudest(base, SR) + MOTIF_DB - loudest(m, SR)) / 20)
-    x = base * 0.85 + m * g
+    x = base * PLAIN.get(hero, 0.85) + m * g
     return U.finish(x)
 
 

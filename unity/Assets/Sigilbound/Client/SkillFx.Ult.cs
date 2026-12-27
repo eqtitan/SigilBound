@@ -18,6 +18,7 @@ namespace Sigilbound.Client
         // which put a whole-team ultimate 22 over what it cost before (278 to 300) and a layout shot over the 310 budget.
         public void UltHit(Vector3 chest, Vector3 feet, Element el, Motif m, bool onFoe, bool crowd = false)
         {
+            if (el == Blow && onFoe) { BlowHit(chest, feet, crowd); return; }
             var P = Of(el); var g = Ground(feet);
             float ring = (float)BattleFx.UltRing, flash = (float)BattleFx.UltFlash, life = (float)BattleFx.UltLife;
             float fl = Mathf.Max(0.25f, Access.FlashScale);

@@ -18,6 +18,7 @@ edric
 elowen
 faelan
 fennick
+gloam
 gorrum
 grimsby
 hartwin

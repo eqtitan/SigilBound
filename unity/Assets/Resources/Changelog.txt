@@ -7,6 +7,14 @@
 
 ## 2026-12-28 | Closer to town
 change: The town on Home is closer and fuller. Its buildings and heroes are bigger, and every name is still on screen.
+## 2026-12-27 | Gloam, remade
+new: Gloam Barrowgate has a new body: a great hunched watchman with long claws, heavy boots and a grin you can see from across the field, crowned with antlers, burning grave candles and crow feathers. His tunic still carries the dedication to Sam Kieth.
+new: Every move is his own: he rakes and rips with his claws, slams his arms shut to Lock the Doors, and leaps into his ultimate, Barrow Breaker, with both claws overhead.
+change: Gloam fights with brute force alone. His claws rake, his fists split the ground and throw up dust and stone, and the purple magic is gone from his blows. His power and his Shadow element stay the same.
+## 2026-12-27 | Saskia Emberbark, rebuilt
+new: Saskia has a whole new model, made to match her portrait: living bark with embers in the cracks, a crown of burning leaves, a halberd and a smouldering shield.
+## 2026-12-27 | Hartwin Sunhorn, rebuilt
+new: Hartwin has a whole new model, made to match his portrait: white and gold plate, golden antlers with bells, a sun halo and a great hammer he really holds.
 ## 2026-12-27 | A town of your own
 new: Home is now a dark little town seen from above. Every building is a menu: tap the gate for Battle, the portal to Summon, the Titan in his lava pit.
 new: Light shows the way. A golden trail runs to the next thing to do, and the bell, the statue and the notice board shine when a reward waits.

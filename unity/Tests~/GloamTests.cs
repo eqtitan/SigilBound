@@ -2,7 +2,7 @@
 //   - the dedication: hero page line, Settings > Credits, both CREDITS.md copies;
 //   - the library profile: brute, heavy, hunched rest, claws rigid on the hands, Wisp's wings, the ground clamp;
 //   - the ground clamp and companion motion rules (plain C#, the previews mirror them);
-//   - the shipped GLB: wisp bone under the root, tabard and key-ring chains in budget, the 2048 x 1024 atlas.
+//   - the shipped GLB: wisp bone under the root, tabard and key-ring chains in budget, the 2048 x 2048 atlas.
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -46,15 +46,13 @@ static class GloamTests
               "gloam: brute skeleton, heavy gait, ground clamp on both paths");
         check(p0 != null && p0.Rigid.Count(r => r.Bone == "hand_l" || r.Bone == "hand_r") == 2 && p0.Chains.Count(c => c.Kind == ChainKind.SoftWings) == 2
               && p0.Addons.Any(a => a.Kind == AddonKind.Wings && a.Bones.Contains("wisp_wing_l")), "gloam: claws rigid on both hands, Wisp's wings flutter and swing");
-        check(AnimStyle.Hd("gloam").Strike.SequenceEqual(new[] { "Punch_Jab", "Punch_Cross" }) && AnimStyle.Hd("gloam").Ready == "Punch_Enter" && HeroUlts.ClipFor("gloam") == "Ult_GroundPound",
-              "gloam: claw strikes (jab, cross), guard stance, ground-pound ultimate");
-        // his head sits low and forward, so the shared cross swept the guard forearm through the visor (SBMOVE 8.5 cm,
-        // run 46224656475): the guard (left) forearm is extended through the cross, eased in and out, nothing else changes
-        var cross = p0.MoveOffsets.Where(mo => mo.Clip == "Punch_Cross").ToList();
-        check(cross.Count == 1 && cross[0].Muscle == "Left Forearm Stretch" && cross[0].Value >= 0.35f && cross[0].Value <= 0.5f
-              && p0.MoveOffsets.All(mo => mo.Clip == "Punch_Cross") && cross[0].Envelope(8f / 30f) > 0.95f && cross[0].Envelope(16f / 30f) > 0.99f,
-              "gloam: the cross extends the guard forearm (Left Forearm Stretch 0.35-0.5, full by frame 8 of 30) so it passes in front of the visor; no other clip adjusted");
-
+        var st = AnimStyle.Hd("gloam");
+        check(st.Strike.SequenceEqual(new[] { "Sig_Gloam_BarrowRake", "Sig_Gloam_RisingClaw" }) && st.Ready == "Sig_Gloam_Idle" && st.Support == "Sig_Gloam_LockTheDoors" && HeroUlts.ClipFor("gloam") == "Sig_Gloam_LanternFlare",
+              "gloam: his own claw strikes, prowl, Lock the Doors and Barrow Breaker");
+        // Owner, 2026-12-27: all physical damage. Blows drawn as claws, dust and stone; element, numbers and role unchanged.
+        check(Blows.Is("gloam") && !Blows.Is("nyssa") && g.Element == Element.Shadow && g.Role == Role.Defense && g.Skills.Select(k => k.Name).SequenceEqual(new[] { "Barrow Claw", "Lock the Doors", "Barrow Breaker" })
+              && g.Skills[0].Mult == 1.35 && g.Skills[1].Mult == 0 && g.Skills[2].Mult == 1.2 && g.Skills[2].Cooldown == 5, "gloam: fights with physical blows, his power, element and role unchanged");
+        check(p0 != null && p0.ClipSets.SequenceEqual(new[] { "gloam", "biped" }) && p0.MoveOffsets.Count == 0, "gloam: his moves come from his own clip set first (keyed on his own proportions), with no corrections to shared clips left");
         // ground clamp and companion rules
         // the lying clamp (Ashmira, 2026-12-11): the clamp waits for the trunk
         check(RigPhysics.LyingLift(-0.5f, 0.1f) == 0f, "lying clamp: a low arm in a kneel lifts nothing (Wenna and Fennick would have risen 0.3-0.5 m off their feet)");
@@ -117,7 +115,7 @@ static class GloamTests
         {
             var b = File.ReadAllBytes(alb); int w = 0, h = 0;
             for (int i = 2; i + 9 < b.Length; i++) if (b[i] == 0xFF && (b[i + 1] == 0xC0 || b[i + 1] == 0xC2)) { h = b[i + 5] << 8 | b[i + 6]; w = b[i + 7] << 8 | b[i + 8]; break; }
-            check(w == 2048 && h == 1024, $"gloam: one atlas, 2048 x 1024 (body left, tabard panel, Wisp, heel and key ring right): {w} x {h}");
+            check(w == 2048 && h == 2048, $"gloam: one atlas, 2048 x 2048 (body above, tabard panels, Wisp, heel and key ring below): {w} x {h}");
         }
     }
 }

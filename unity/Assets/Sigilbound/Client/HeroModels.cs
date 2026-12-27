@@ -975,7 +975,7 @@ namespace Sigilbound.Client
         // Heroes whose glow mask glows a colour of its own instead of their element's (x 2.2 like every glow): Ulfgar's shield bolt is ice
         // blue on his card, but as Gale it glowed mint, and at full strength the sun and the tonemap took it to near-white (build
         // 51170947054: median 240,249,233). His glow map is weak (a quarter strength, the narrow core a half) over saturated blue paint.
-        internal static readonly Dictionary<string, string> GlowColorOf = new Dictionary<string, string> { ["ulfgar"] = "#2b5cff" };
+        internal static readonly Dictionary<string, string> GlowColorOf = new Dictionary<string, string> { ["ulfgar"] = "#2b5cff", ["gloam"] = "#0a94a8" /* barrow light: his cyan candles, eyes and claw veins under the purple of Shadow burned white */ };
 
         // Heroes whose cloth keeps only a share of the edge light where it turns edge-on (shader _CalmRect/_CalmEdge, L454): one UV
         // rect of the hero's texture, in glTF UV (the shader also tests 1 - v). Leofric's dark cape caught the boosted dark-paint

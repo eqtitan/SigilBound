@@ -56,7 +56,7 @@ namespace Sigilbound.Core
             ["Sig_Bastian_Strike"] = 0.250, ["Sig_Bastian_Strike2"] = 0.281, ["Sig_Ansel_Strike"] = 0.324, ["Sig_Ansel_Strike2"] = 0.344, ["Sig_Dorian_Strike"] = 0.292, ["Sig_Dorian_Strike2"] = 0.250,
             ["Sig_Ysolde_Strike"] = 0.309, ["Sig_Ysolde_Strike2"] = 0.264, ["Sig_Ambrose_Strike"] = 0.300, ["Sig_Ambrose_Strike2"] = 0.250,
             ["Sig_Clemence_Strike"] = 0.289, ["Sig_Hobb_Strike"] = 0.289, ["Sig_Gorrum_Strike"] = 0.289, ["Sig_Silas_Strike"] = 0.289, ["Sig_Edda_Strike"] = 0.289,   // Sword_Attack with her shield arm turned clear: the same timing
-            ["Sig_Kettle_HookSlash"] = 0.286,
+            ["Sig_Kettle_HookSlash"] = 0.286, ["Sig_Gloam_BarrowRake"] = 0.300, ["Sig_Gloam_RisingClaw"] = 0.290,
             ["Sig_Faelan_Strike"] = 0.426,   // Spear_Thrust with his arms turned: the same timing
             ["Ult_Uppercut"] = 0.383,   // Solenne's strike (2026-12-03); the same contact as its ultimate entry (HeroUlts.Impact)
         };
