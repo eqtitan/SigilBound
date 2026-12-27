@@ -431,6 +431,7 @@ namespace Sigilbound.Client
         public static System.Func<string> ShakeSetting;
         public void Shake(float intensity = 0.12f)
         {
+            ArenaLifeView.Startle(intensity);   // the birds feel it whatever the shake setting says
             string s = ShakeSetting?.Invoke() ?? "full";
             if (s == "off") return;
             StartCoroutine(ShakeRoutine(s == "reduced" ? intensity * 0.4f : intensity));
@@ -443,6 +444,7 @@ namespace Sigilbound.Client
         static readonly List<Vector3> _shakes = new List<Vector3>();
         public void ShakeLong(float intensity, float dur)
         {
+            ArenaLifeView.Startle(intensity);
             string s = ShakeSetting?.Invoke() ?? "full";
             if (s == "off") return;
             StartCoroutine(ShakeRoutine(s == "reduced" ? intensity * 0.4f : intensity, dur));

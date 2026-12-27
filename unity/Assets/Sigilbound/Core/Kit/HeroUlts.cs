@@ -16,7 +16,7 @@ namespace Sigilbound.Core
             ["oriel"] = "Ult_Blessing",
             ["vaelith"] = "Ult_DashStrike",
             ["morwenna"] = "Ult_Channel_Gown",   // the channel with her legs held under the gown (its lunge stepped out through the front)
-            ["seraphine"] = "Ult_Blessing",
+            ["seraphine"] = "Sig_Seraphine_Requiem",
             ["ulfgar"] = "Ult_LeapSlam",
             ["astrid"] = "Ult_Whirlwind",
             ["caspian"] = "Ult_Blessing",
@@ -37,7 +37,7 @@ namespace Sigilbound.Core
             ["kharra"] = "Ult_GroundPound",
             ["nocturne"] = "Ult_DashStrike",
             ["aelira"] = "Ult_Blessing",
-            ["zephyrine"] = "Ult_Whirlwind",
+            ["zephyrine"] = "Sig_Zephyrine_ThousandWinds",
             ["solenne"] = "Ult_Blessing",
             ["calder"] = "Ult_Blessing",
             ["gideon"] = "Ult_Overhead",
@@ -48,9 +48,9 @@ namespace Sigilbound.Core
             ["wick"] = "Ult_Blessing",
             ["azura"] = "Ult_DashStrike",
             ["pyrrhus"] = "Ult_Overhead",
-            ["kaelith"] = "Ult_Channel",
+            ["kaelith"] = "Sig_Kaelith_EclipseTide",
             ["aurex"] = "Ult_Overhead",
-            ["stormbearer"] = "Ult_Overhead",
+            ["stormbearer"] = "Sig_Stormbearer_Tempest",
             ["vex"] = "Ult_Channel",
             ["saskia"] = "Ult_Blessing",
             ["kasimir"] = "Ult_Whirlwind",
@@ -104,6 +104,8 @@ namespace Sigilbound.Core
             // (support ones at their release key: Ripen 20/42)
             ["Sig_Ashmira_Ripen"] = 0.476, ["Sig_Ashmira_Pyre"] = 0.5,
             ["Sig_Ilsabet_Starfall"] = 0.478,
+            ["Sig_Zephyrine_ThousandWinds"] = 0.266, ["Sig_Stormbearer_Tempest"] = 0.524,
+            ["Sig_Seraphine_Requiem"] = 0.417, ["Sig_Kaelith_EclipseTide"] = 0.417,   // at their release keys (20/48)
             ["Sig_Clemence_Ult"] = 0.304,   // Ult_DashStrike with her shield arm turned clear: the same timing
             ["Sig_Edda_Ult"] = 0.406,   // Ult_GroundPound with the mace turned clear of her: the same timing
             ["Sig_Bastian_Ult"] = 0.417,   // the ball lands (left fist, clip_contacts 2026-12-18)
@@ -111,9 +113,9 @@ namespace Sigilbound.Core
         };
         // Clips that run in to the target first on a single-target melee ultimate (the rest play in place).
         public static readonly HashSet<string> Travels = new HashSet<string> { "Ult_DashStrike", "Ult_LeapSlam", "Ult_Overhead", "Ult_TwinFlurry", "Ult_Uppercut", "Ult_Whirlwind",
-            "Sig_Ashmira_Pyre", "Sig_Ilsabet_Starfall", "Sig_Clemence_Ult" };
+            "Sig_Ashmira_Pyre", "Sig_Ilsabet_Starfall", "Sig_Clemence_Ult", "Sig_Zephyrine_ThousandWinds" };
         // Ultimates a support (ally-targeted) ultimate may play: the shared blessing and the heroes' own support ultimates.
-        public static readonly HashSet<string> SupportUlts = new HashSet<string> { "Ult_Blessing", "Sig_Ashmira_Ripen", "Sig_Ambrose_Ult", "Sig_Faelan_Ult" };
+        public static readonly HashSet<string> SupportUlts = new HashSet<string> { "Ult_Blessing", "Sig_Ashmira_Ripen", "Sig_Seraphine_Requiem", "Sig_Ambrose_Ult", "Sig_Faelan_Ult" };
         public static string ClipFor(string heroId) => heroId != null && Table.TryGetValue(heroId, out var c) ? c : null;
     }
 }

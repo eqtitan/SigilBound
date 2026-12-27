@@ -16,7 +16,8 @@ namespace Sigilbound.Client
         readonly HashSet<int> _relKeep = new HashSet<int>();  // heroes kept by a tap on the review screen
         int _relVersion; string _relKey; ReleasePlan _relPlan;
         string _presetName = "";
-        float _relH = 1500;
+        float _relH = 1500, _relL, _relR;   // the page's height, and its columns', measured on the previous frame
+        const float StarChipMin = 62;       // a chip narrower than this has no room for a number and its star
         static readonly int[] LevelSteps = { 1, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60 };
 
         void OpenRelease()
@@ -37,20 +38,21 @@ namespace Sigilbound.Client
         void DrawReleasePanel(Rect area)
         {
             if (_relF == null) _relF = G.S.roster.Active.Clone();
-            float T = RosterLayout.Tap, G6 = RosterLayout.Gap, footH = RosterLayout.ReleaseFooterH;
+            float T = RosterLayout.Tap, G6 = RosterLayout.Gap, footH = TwoCols ? RosterLayout.ReleaseFooterWideH : RosterLayout.ReleaseFooterH;
             var view = new Rect(area.x, area.y, area.width, area.height - footH);
             float content = _relH; // measured on the previous frame
             _rpScroll = Scroller.Begin(view, _rpScroll, content);
             float y = 8;
-            if (Ui.ScreenHeader(new Rect(Pad, y, RW, T), "Release Heroes")) OpenPanel(RosterPanel.None);
-            y += T + 6;
-            Ui.Text(new Rect(Pad, y, RW, 34), "Pick a preset or set your own. Locked heroes and your team are never picked.", 12, Palette.Dim, FontStyle.Normal, TextAnchor.UpperLeft, true);
-            y += 38;
+            if (Ui.ScreenHeader(new Rect(PX, y, RW, T), "Release Heroes")) OpenPanel(RosterPanel.None);
+            y += T + 14;
+            // Wide: who to release on the left, what to keep safe on the right.
+            float y0 = y; PanelCol(0); PanelBack(y0, _relL);
+            y = PanelNote(y, "Pick a preset or set your own. Locked heroes and your team are never picked.");
 
             // Presets: the built-in Safe clean-up, up to 4 of the player's own, "+ Save as…".
             var prefs = G.S.roster;
             bool edited = !_relF.SameRules(prefs.Active);
-            Section(new Rect(Pad, y, RW, RosterLayout.LabelH), "Preset" + (edited ? "  (edited)" : "")); y += RosterLayout.LabelH;
+            Section(new Rect(PX, y, RW, RosterLayout.LabelH), "Preset" + (edited ? "  (edited)" : "")); y += RosterLayout.LabelH;
             var chips = new List<(string label, int idx)> { (ReleaseFilter.SafeName, -1) };
             for (int i = 0; i < prefs.presets.Count; i++) chips.Add((prefs.presets[i].name, i));
             if (prefs.presets.Count < RosterPrefs.MaxPresets) chips.Add(("+ Save as…", -2));
@@ -58,7 +60,7 @@ namespace Sigilbound.Client
             for (int i = 0; i < chips.Count; i++)
             {
                 var (label, idx) = chips[i];
-                var r = new Rect(Pad + (i % 2) * (w2 + G6), y + (i / 2) * (T + G6), w2, T);
+                var r = new Rect(PX + (i % 2) * (w2 + G6), y + (i / 2) * (T + G6), w2, T);
                 bool on = idx == prefs.activePreset && idx != -2;
                 if (on && idx >= 0)
                 {
@@ -77,41 +79,45 @@ namespace Sigilbound.Client
 
             // Rarity, stars, element, role.
             y = MaskRow(y, "Rarity", new[] { "Common", "Rare", "Epic", "Legendary" }, ref _relF.rarityMask, false, 4);
-            y = MaskRow(y, "Stars", Enumerable.Range(1, MaxStars).Select(n => n + "★").ToArray(), ref _relF.starMask, false, 6);
+            y = MaskRow(y, "Stars", Enumerable.Range(1, MaxStars).Select(n => (RW - 5 * G6) / 6 < StarChipMin ? n.ToString() : n + "★").ToArray(), ref _relF.starMask, false, 6);
             y = MaskRow(y, "Element", Elements.Select(e => e.ToString()).ToArray(), ref _relF.elementMask, true, 3);
             y = MaskRow(y, "Role", new[] { "Attack", "Defense", "HP", "Support" }, ref _relF.roleMask, true, 5);
 
+            float yl = y; _relL = y - y0;
+            if (TwoCols) { PanelCol(1); PanelBack(y0, _relR); y = y0; }
+
             // Level range: steppers (a slider thumb is too small to drag on a phone).
-            Section(new Rect(Pad, y, RW, RosterLayout.LabelH), $"Level  ·  Lv {_relF.minLevel} – {_relF.maxLevel}"); y += RosterLayout.LabelH;
+            Section(new Rect(PX, y, RW, RosterLayout.LabelH), $"Level  ·  Lv {_relF.minLevel} – {_relF.maxLevel}"); y += RosterLayout.LabelH;
             // Both steppers on one row when they fit (40 + 3 taps each); with big phone taps "To" goes below.
-            float x = Pad;
+            float x = PX;
             _relF.minLevel = Stepper(ref x, y, "From", _relF.minLevel, 1, _relF.maxLevel);
-            if (2 * (40 + 3 * T) + 12 <= RW) x += 12; else { x = Pad; y += T + G6; }
+            if (2 * (40 + 3 * T) + 12 <= RW) x += 12; else { x = PX; y += T + G6; }
             _relF.maxLevel = Stepper(ref x, y, "To", _relF.maxLevel, _relF.minLevel, ReleaseFilter.MaxLevelAll);
             y += T + RosterLayout.RowGap;
 
             // Keep the best N copies of each hero.
-            Section(new Rect(Pad, y, RW, RosterLayout.LabelH), "Keep best copies"); y += RosterLayout.LabelH;
+            Section(new Rect(PX, y, RW, RosterLayout.LabelH), "Keep best copies"); y += RosterLayout.LabelH;
             float kw = (RW - 3 * G6 - 130) / 4;
             for (int k = 0; k <= ReleaseFilter.MaxKeep; k++)
-                if (Chip(new Rect(Pad + k * (kw + G6), y, kw, T), k.ToString(), _relF.keepBest == k, 14)) _relF.keepBest = k;
-            Ui.Text(new Rect(Pad + 4 * (kw + G6) + 4, y, RW - 4 * (kw + G6) - 4, T), "per hero (highest ★, then level)", 11, Palette.Dim, FontStyle.Normal, TextAnchor.MiddleLeft, true);
+                if (Chip(new Rect(PX + k * (kw + G6), y, kw, T), k.ToString(), _relF.keepBest == k, 14)) _relF.keepBest = k;
+            Ui.Text(new Rect(PX + 4 * (kw + G6) + 4, y, RW - 4 * (kw + G6) - 4, T), "per hero (highest ★, then level)", 11, Palette.Dim, FontStyle.Normal, TextAnchor.MiddleLeft, true);
             y += T + 4;
-            _relF.dupesOnly = CheckRow(new Rect(Pad, y, RW, T), _relF.dupesOnly, "Only heroes I own more than once"); y += T + RosterLayout.RowGap;
+            _relF.dupesOnly = CheckRow(new Rect(PX, y, RW, T), _relF.dupesOnly, "Only heroes I own more than once"); y += T + RosterLayout.RowGap;
 
             // Protections. Locked and team can't be switched off.
-            Section(new Rect(Pad, y, RW, RosterLayout.LabelH), "Always protect"); y += RosterLayout.LabelH;
-            CheckRow(new Rect(Pad, y, RW, T), true, "Locked heroes", null, false); y += T;
-            CheckRow(new Rect(Pad, y, RW, T), true, "Current team", null, false); y += T;
+            Section(new Rect(PX, y, RW, RosterLayout.LabelH), "Always protect"); y += RosterLayout.LabelH;
+            CheckRow(new Rect(PX, y, RW, T), true, "Locked heroes", null, false); y += T;
+            CheckRow(new Rect(PX, y, RW, T), true, "Current team", null, false); y += T;
             y = ProtectRow(y, Protect.SavedTeams, "Heroes in saved teams", null);
             y = ProtectRow(y, Protect.Geared, "Heroes with gear on", null);
             y = ProtectRow(y, Protect.RankedUp, "Ranked-up (above natural ★)", null);
             y = ProtectRow(y, Protect.MaxLevel, "Max level at their ★", null);
             y += RosterLayout.RowGap;
-            Section(new Rect(Pad, y, RW, RosterLayout.LabelH), "Danger (off by default)", Palette.Bad); y += RosterLayout.LabelH;
+            Section(new Rect(PX, y, RW, RosterLayout.LabelH), "Danger (off by default)", Palette.Bad); y += RosterLayout.LabelH;
             // Danger toggles read the other way round: ticked = allowed = the protection is off.
             y = DangerRow(y, Protect.HighRarity, "Allow Epic / Legendary");
             y = DangerRow(y, Protect.LastCopy, "Allow last copy of a hero");
+            if (TwoCols) { _relR = y - y0; PanelCol(-1); y = Mathf.Max(y, yl); } else _relL = y - y0;
             _relH = y + 16;
             Scroller.End();
             if (content > view.height + 1) ScrollFade(view, _rpScroll.y, content);
@@ -122,12 +128,12 @@ namespace Sigilbound.Client
         float MaskRow(float y, string label, string[] names, ref int mask, bool allChip, int perRow)
         {
             float T = RosterLayout.Tap, G6 = RosterLayout.Gap;
-            Section(new Rect(Pad, y, RW, RosterLayout.LabelH), label); y += RosterLayout.LabelH;
+            Section(new Rect(PX, y, RW, RosterLayout.LabelH), label); y += RosterLayout.LabelH;
             int n = names.Length + (allChip ? 1 : 0);
             float w = (RW - (perRow - 1) * G6) / perRow;
             for (int i = 0; i < n; i++)
             {
-                var r = new Rect(Pad + (i % perRow) * (w + G6), y + (i / perRow) * (T + G6), w, T);
+                var r = new Rect(PX + (i % perRow) * (w + G6), y + (i / perRow) * (T + G6), w, T);
                 if (allChip && i == 0) { if (Chip(r, "All", mask == 0, 12)) mask = 0; continue; }
                 int bit = 1 << (i - (allChip ? 1 : 0));
                 string text = names[i - (allChip ? 1 : 0)];
@@ -159,7 +165,7 @@ namespace Sigilbound.Client
         float ProtectRow(float y, Protect bit, string label, Color? c)
         {
             bool on = (_relF.protect & (int)bit) != 0;
-            bool now = CheckRow(new Rect(Pad, y, RW, RosterLayout.Tap), on, label, c);
+            bool now = CheckRow(new Rect(PX, y, RW, RosterLayout.Tap), on, label, c);
             if (now != on) _relF.protect ^= (int)bit;
             return y + RosterLayout.Tap;
         }
@@ -167,7 +173,7 @@ namespace Sigilbound.Client
         float DangerRow(float y, Protect bit, string label)
         {
             bool allowed = (_relF.protect & (int)bit) == 0;
-            bool now = CheckRow(new Rect(Pad, y, RW, RosterLayout.Tap), allowed, label, Palette.Bad);
+            bool now = CheckRow(new Rect(PX, y, RW, RosterLayout.Tap), allowed, label, Palette.Bad);
             if (now != allowed) _relF.protect ^= (int)bit;
             return y + RosterLayout.Tap;
         }
@@ -178,17 +184,19 @@ namespace Sigilbound.Client
             var plan = RelPlan();
             Ui.Panel(new Rect(r.x + 8, r.y + 4, r.width - 16, r.height - 8), new Color(0.07f, 0.05f, 0.1f, 0.96f), Palette.Trim, 12);
             int best = plan.Protected.Count(p => p.why == "Best copy");
-            Ui.Text(new Rect(Pad + 6, r.y + 8, RW - 12, 24), $"Matches: {Ui.ColorTag(plan.Release.Count + (plan.Release.Count == 1 ? " hero" : " heroes"), Palette.Gold)}   ·   You get {Ui.ColorTag(plan.Essence + " essence", Palette.Hex("#8fd8ff"))}", 14, Palette.Text, FontStyle.Bold);
-            Ui.Text(new Rect(Pad + 6, r.y + 30, RW - 12, 20), $"Protected: {plan.Protected.Count - best}" + (best > 0 ? $" · {best} kept as best copy" : "") + (plan.Risky ? Ui.ColorTag("  · includes Epic+ or last copies", Palette.Bad) : ""), 12, Palette.Dim);
-            float by = r.yMax - T - 10, sw = Mathf.Floor(RW * 0.4f);
+            // Wide: the count on the left and the buttons beside it, one row, so the settings keep the height.
+            bool wide = TwoCols; float half = wide ? Mathf.Floor(RW * 0.46f) : RW, bx = wide ? PX + half + 8 : PX, bw = wide ? RW - half - 14 : RW;
+            Ui.Text(new Rect(PX + 6, r.y + 8, half - 12, 24), $"Matches: {Ui.ColorTag(plan.Release.Count + (plan.Release.Count == 1 ? " hero" : " heroes"), Palette.Gold)}   ·   You get {Ui.ColorTag(plan.Essence + " essence", Palette.Hex("#8fd8ff"))}", 14, Palette.Text, FontStyle.Bold);
+            Ui.Text(new Rect(PX + 6, r.y + 30, half - 12, 20), $"Protected: {plan.Protected.Count - best}" + (best > 0 ? $" · {best} kept as best copy" : "") + (plan.Risky ? Ui.ColorTag("  · includes Epic+ or last copies", Palette.Bad) : ""), 12, Palette.Dim);
+            float by = wide ? r.center.y - T / 2 : r.yMax - T - 10, sw = Mathf.Floor(bw * 0.4f);
             bool userActive = G.S.roster.activePreset >= 0;
-            if (Ui.Button(new Rect(Pad, by, sw, T), userActive ? "Save preset" : "Save as preset", Ui.Kind.Secondary, 13))
+            if (Ui.Button(new Rect(bx, by, sw, T), userActive ? "Save preset" : "Save as preset", Ui.Kind.Secondary, 13))
             {
                 if (userActive) { SavePresetInto(G.S.roster.activePreset, G.S.roster.presets[G.S.roster.activePreset].name); Toast($"Saved \"{G.S.roster.presets[G.S.roster.activePreset].name}\""); }
                 else AskPresetName();
             }
             bool any = plan.Release.Count > 0;
-            if (Ui.Button(new Rect(Pad + sw + 8, by, RW - sw - 8, T), any ? $"Review {plan.Release.Count} \u25B6" : "Nothing matches", Ui.Kind.Primary, 15, any)) { OpenPanel(RosterPanel.Review); }
+            if (Ui.Button(new Rect(bx + sw + 8, by, bw - sw - 8, T), any ? $"Review {plan.Release.Count} \u25B6" : "Nothing matches", Ui.Kind.Primary, 15, any)) { OpenPanel(RosterPanel.Review); }
         }
 
         void SavePresetInto(int idx, string name)
@@ -241,7 +249,7 @@ namespace Sigilbound.Client
             if (plan.Release.Count == 0 && plan.Kept.Count == 0) { OpenPanel(RosterPanel.Release); return; }
             float T = RosterLayout.Tap, footH = RosterLayout.ReviewFooterH;
             var cards = plan.Release.Concat(plan.Kept).OrderByDescending(h => (int)Hero(h.id).Rarity).ThenByDescending(h => h.stars).ThenByDescending(h => h.level).ThenBy(h => h.uid).ToList();
-            int cols = RosterLayout.ReviewCols; float cg = RosterLayout.ReviewCardGap, ch = RosterLayout.ReviewCardH;
+            int cols = Mathf.Max(RosterLayout.ReviewCols, Mathf.FloorToInt((RW + RosterLayout.ReviewCardGap) / (96 + RosterLayout.ReviewCardGap))); float cg = RosterLayout.ReviewCardGap, ch = RosterLayout.ReviewCardH;
             float cw = (RW - (cols - 1) * cg) / cols;
             int rows = (cards.Count + cols - 1) / cols;
             const float summaryH = 128;
@@ -250,11 +258,11 @@ namespace Sigilbound.Client
             var view = new Rect(area.x, area.y, area.width, area.height - footH);
             _rpScroll = Scroller.Begin(view, _rpScroll, content);
             float y = 8;
-            if (Ui.ScreenHeader(new Rect(Pad, y, RW, T), "Review")) OpenPanel(RosterPanel.Release);
+            if (Ui.ScreenHeader(new Rect(PX, y, RW, T), "Review")) OpenPanel(RosterPanel.Release);
             y += T + 8;
 
             // What you get, before anything happens.
-            var s = new Rect(Pad, y, RW, summaryH);
+            var s = new Rect(PX, y, RW, summaryH);
             Ui.Card(s);
             Ui.Text(new Rect(s.x + 14, s.y + 8, s.width - 28, 24), $"Releasing {plan.Release.Count} {(plan.Release.Count == 1 ? "hero" : "heroes")}", 16, Palette.Text, FontStyle.Bold);
             var parts = new List<string>();
@@ -264,7 +272,7 @@ namespace Sigilbound.Client
             Ui.Text(new Rect(s.x + 14, s.y + 76, s.width - 28, 20), $"Gear back to your bag: {plan.GearReturned}", 13, Palette.Dim);
             Ui.Text(new Rect(s.x + 14, s.y + 98, s.width - 28, 24), $"You get {Ui.ColorTag(plan.Essence + " essence", Palette.Hex("#8fd8ff"))}", 15, Palette.Text, FontStyle.Bold);
             y += summaryH + 10;
-            Ui.Text(new Rect(Pad, y, RW, 22), "Tap a hero to keep them. Tap again to release.", 12, Palette.Dim);
+            Ui.TextOnArt(new Rect(PX + 8, y, RW - 8, 22), "Tap a hero to keep them. Tap again to release.", 12, Palette.Hex("#d6c7a6"), FontStyle.Normal, TextAnchor.MiddleLeft);
             y += 26;
 
             // The grid; only the rows on screen are drawn (big rosters stay cheap).
@@ -275,7 +283,7 @@ namespace Sigilbound.Client
                 {
                     int i = row * cols + c; if (i >= cards.Count) break;
                     var h = cards[i];
-                    var r = new Rect(Pad + c * (cw + cg), gridTop + row * (ch + cg), cw, ch);
+                    var r = new Rect(PX + c * (cw + cg), gridTop + row * (ch + cg), cw, ch);
                     if (ReviewCard(r, h, _relKeep.Contains(h.uid), plan))
                     {
                         if (!_relKeep.Remove(h.uid)) _relKeep.Add(h.uid);
@@ -288,8 +296,8 @@ namespace Sigilbound.Client
             var f = new Rect(area.x, view.yMax, area.width, footH);
             Ui.Panel(new Rect(f.x + 8, f.y + 4, f.width - 16, f.height - 8), new Color(0.07f, 0.05f, 0.1f, 0.96f), Palette.Trim, 12);
             float by = f.y + (footH - T) / 2, bw = Mathf.Floor(RW * 0.32f);
-            if (Ui.Button(new Rect(Pad, by, bw, T), "Back", Ui.Kind.Secondary, 14)) OpenPanel(RosterPanel.Release);
-            var rr = new Rect(Pad + bw + 8, by, RW - bw - 8, T);
+            if (Ui.Button(new Rect(PX, by, bw, T), "Back", Ui.Kind.Secondary, 14)) OpenPanel(RosterPanel.Release);
+            var rr = new Rect(PX + bw + 8, by, RW - bw - 8, T);
             bool any = plan.Release.Count > 0;
             bool go = plan.Risky ? HoldButton(rr, $"Hold to release {plan.Release.Count}", "release", any) : Ui.Button(rr, $"Release {plan.Release.Count}", Ui.Kind.Danger, 15, any);
             if (go) DoRelease(plan);

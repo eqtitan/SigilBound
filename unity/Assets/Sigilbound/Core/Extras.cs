@@ -129,10 +129,12 @@ namespace Sigilbound.Core
         public void AutoEquipTeam() { foreach (var h in Team.OrderByDescending(Power).ToList()) AutoEquip(h); }
 
         // ---------- gear lock / sell junk ----------
+        // What SellJunk sells: spare (on no hero), unlocked, Worn or Fine.
+        public List<GearSave> JunkGear() => S.gear.Where(x => GearOwner(x) == null && x.rarity <= 2 && !x.locked).ToList();
         public int SellJunk()
         {
             int total = 0;
-            foreach (var g in S.gear.Where(x => GearOwner(x) == null && x.rarity <= 2 && !x.locked).ToList()) { total += GearSellValue(g); SellGear(g); }
+            foreach (var g in JunkGear()) { total += GearSellValue(g); SellGear(g); }
             return total;
         }
     }

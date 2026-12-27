@@ -40,6 +40,7 @@ namespace Sigilbound.Client
         public Transform Model, ArmR, ArmL, HeadTop, Aura, Ring;
         Animator _animator;
         HeroModel _model;
+        Transform _hollow;   // a Hollow enemy's model (HollowLook): it crumbles away after the fall
         Vector3 _home; Quaternion _homeRot;
         float _phase; bool _busy; bool _dead;
 
@@ -217,7 +218,13 @@ namespace Sigilbound.Client
             _face = FaceRig.Attach(built.Root);
             if (_face != null && _dead) _face.Set(FaceExpression.Dead);
             // Hollow enemies: a red outline and glowing eyes on the dark body (art review M2).
-            if (Unit != null && !Unit.Ally && !Unit.Rival && !Unit.Titan) HollowLook.Apply(holder, transform, HeroModels.IsHd(holder));
+            // It takes shape out of embers first; an older model, whose shader can't crumble, is dressed at once.
+            if (Unit != null && !Unit.Ally && !Unit.Rival && !Unit.Titan)
+            {
+                _hollow = holder; bool hd = HeroModels.IsHd(holder);
+                if (hd && !_dead) StartCoroutine(HollowLook.Arrive(holder, transform, _shadow, true, Random.value * (float)BattleFx.ArriveStagger, () => this != null && !_dead));
+                else HollowLook.Apply(holder, transform, hd);
+            }
             ArmL = ArmR = null;
             // Additive buff/debuff posture over the clips (MECHANICS.md 3.1).
             _posture = built.Root.AddComponent<PostureLayer>();
@@ -1154,6 +1161,7 @@ namespace Sigilbound.Client
             if (_animator != null) _animator.SetTrigger("Die");
             if (_model != null && _model.Die()) StartCoroutine(SinkAfterDeath());
             else StartCoroutine(DieRoutine());
+            if (_hollow != null) StartCoroutine(HollowLook.FadeOut(_hollow, _shadow, () => this != null && _dead));   // fallen heroes stay where they fell
         }
         IEnumerator DieRoutine()
         {

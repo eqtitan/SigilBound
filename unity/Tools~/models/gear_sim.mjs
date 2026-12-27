@@ -47,7 +47,7 @@ const MASK = {
 };
 const MENU_EASE = 0.15, LIE_CAP = 2, LIE_SLOPE = 0.7;
 const LIE_FROM = 0.3, LIE_TO = 0.9;   // Core/SpringSolver.LieFrom / LieTo
-const BASE = { Stiffness: 1.5, Drag: 0.45, Gravity: 0, JointRadius: 0.03, MaxAngle: 0, ThighR: 0, CalfR: 0, FootR: 0, HipR: 0, Inflate: 0, StrikeFold: 0, StrikeFoldDeg: 5, Sweep: 0, Lift: 0, StrikeZig: 0, StrikeGather: 0, Cupped: 0, ArmYield: 0, YieldMargin: 0.03, MenuPose: 0, MenuSquare: 0, MenuSweep: 0, MenuRoll: 0, MenuLift: 0, MenuLowRib: 0, LieSpread: 0, BladeX: 0, BladeY: 0, BladeZ: 0, Mask: 0, FloorBand: 0, Inertia: 0, LieHeight: 0, LayFlat: 0, GravityFrom: 0, GravityFull: 0, SpinCarry: 0, GravityLie: 0, FloorGrip: 0, LieGravity: 0, Hang: 0, Sheet: 0, Segments: 0, Under: 0, StiffnessTip: 0, DragTip: 0, TailR: 0, MaxPull: 0, Flutter: 0, HoldThighR: 0, HoldCalfR: 0, UnderAlong: 0, Wrap: 0, Bow: 0 };
+const BASE = { HangItem: 0, Stiffness: 1.5, Drag: 0.45, Gravity: 0, JointRadius: 0.03, MaxAngle: 0, ThighR: 0, CalfR: 0, FootR: 0, HipR: 0, Inflate: 0, StrikeFold: 0, StrikeFoldDeg: 5, Sweep: 0, Lift: 0, StrikeZig: 0, StrikeGather: 0, Cupped: 0, ArmYield: 0, YieldMargin: 0.03, MenuPose: 0, MenuSquare: 0, MenuSweep: 0, MenuRoll: 0, MenuLift: 0, MenuLowRib: 0, LieSpread: 0, BladeX: 0, BladeY: 0, BladeZ: 0, Mask: 0, FloorBand: 0, Inertia: 0, LieHeight: 0, LayFlat: 0, GravityFrom: 0, GravityFull: 0, SpinCarry: 0, GravityLie: 0, FloorGrip: 0, LieGravity: 0, Hang: 0, Sheet: 0, Segments: 0, Under: 0, StiffnessTip: 0, DragTip: 0, TailR: 0, MaxPull: 0, Flutter: 0, HoldThighR: 0, HoldCalfR: 0, UnderAlong: 0, Wrap: 0, Bow: 0 };
 function parseRig(body) { const r = { ...BASE }; for (const m of body.matchAll(/(\w+)\s*=\s*(-?[\d.]+)f?/g)) r[m[1]] = +m[2]; return r; }
 function readDefaults() {
   const src = fs.readFileSync(path.join(ASSETS, "Core", "Rig", "RigChains.cs"), "utf8"), out = {};
@@ -460,7 +460,7 @@ export class Solver {
       if (this.parent[i] < 0) { pr = aRot[this.anchor[i]]; pp = aPos[this.anchor[i]]; } else { pr = this.rot[this.parent[i]]; pp = this.head[this.parent[i]]; }
       const head = add(pp, qrot(pr, this.lpos[i])), restR = this.restOf(pr, i), L = this.L[i];
       if (band > 0) this.arot[i] = qn(qmul(this.parent[i] < 0 ? aRot[this.anchor[i]] : this.arot[this.parent[i]], this.lrot[i]));
-      const boneDir = qrot(restR, this.axis[i]); let restDir = boneDir;
+      const boneDir = qrot(restR, this.axis[i]); let restDir = R.HangItem > 0 ? [0, -L, 0] : boneDir;
       const lie = R.LieHeight > 0 && (this.parent[i] < 0 ? head[1] < R.LieHeight : this.lie[this.parent[i]]); this.lie[i] = lie;
       this.lay[i] = !!this.layN && (this.parent[i] < 0 ? !!this.layN[i] && (this.rig.LieSpread > 0 && this.lying ? this.spreadT > 0 : layNow || this.foldAmount() > 0) : this.lay[this.parent[i]]);   // SpringRig.LayFlat
       if (this.lay[i]) {
@@ -527,7 +527,15 @@ export class Solver {
       if (this.rig.HoldThighR > 0 && this.rig.HoldCalfR > 0 && this.legs) next = this.contain(i, head, next, L, aRot, aPos);
       if (this.layN && next[1] < jr) { next = [next[0], jr, next[2]]; next = add(head, mul(nrm(sub(next, head)), L)); }   // LayFlat: tips above the floor before the lay (L364)
       if (!kinematic) { this.prev[i] = this.started ? add(this.cur[i], mul(sub(next, this.cur[i]), grip)) : next; this.cur[i] = next; }
-      const q = this.floorRoll(i, qn(qmul(fromTo(boneDir, sub(next, head)), restR)), head, next, jr);
+      let q = qn(qmul(fromTo(boneDir, sub(next, head)), restR));
+      if (R.HangItem > 0) {   // Core/SpringSolver.Orient: the handle (local X) lies across the forearm
+        const d = nrm(sub(next, head)), flat = (v) => sub(v, mul(d, dot(v, d))), have = nrm(flat(qrot(q, [1, 0, 0]))); let grip = flat(qrot(restR, [1, 0, 0])); grip = len(grip) > 0.2 ? nrm(grip) : have;
+        this.bar ??= []; const last = this.started && this.bar[i] ? this.bar[i] : grip; if (dot(grip, last) < 0) grip = mul(grip, -1);
+        let want = grip, arm = this.arm && this.anchor[i] >= 0 ? cross(nrm(this.arm[this.anchor[i]]), d) : [0, 0, 0]; const w = len(arm);
+        if (w > 0.25) { arm = mul(arm, 1 / w); if (dot(arm, last) < 0) arm = mul(arm, -1); const f = Math.min(1, (w - 0.25) / 0.25); want = nrm(add(mul(grip, 1 - f), mul(arm, f))); }
+        want = nrm(flat(want)); if (len(want) >= 0.5) { this.bar[i] = want; const hf = 0.5 * Math.atan2(dot(cross(have, want), d), dot(have, want)), sn = Math.sin(hf); q = qn(qmul([d[0] * sn, d[1] * sn, d[2] * sn, Math.cos(hf)], q)); }
+      }
+      q = this.floorRoll(i, q, head, next, jr);
       this.rot[i] = q; this.head[i] = head; this.local[i] = qn(qmul(qinv(pr), q));
       this.restTip = this.restTip || []; this.restTip[i] = add(head, boneDir); this.tip = this.tip || []; this.tip[i] = next;
     }
@@ -698,6 +706,7 @@ function colliderClamp(id, rig, world) {
 function applySprings(h, world, rig, carry, kinematic, stats, dt = STEP) {
   for (const g of rig.groups) {
     const aRot = g.anchors.map((a) => m2q(world[a])), aPos = g.anchors.map((a) => mpos(world[a]));
+    g.solver.arm = g.rig.HangItem > 0 ? g.anchors.map((a) => sub(mpos(world[a]), mpos(world[h.parent[a]]))) : null;   // the forearm (SpringSolver.Arm)
     const caps = g.caps.map((c) => ({ A: mpos(world[c.a]), B: c.b >= 0 ? mpos(world[c.b]) : mpos(world[c.a]), R: c.R }));
     if (g.ground) caps.push({ A: [0, -GROUND_R, 0], B: [0, -GROUND_R, 0], R: GROUND_R });
     if (carry) g.solver.carry(carry.r, carry.t, dt);

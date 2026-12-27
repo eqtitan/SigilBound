@@ -52,8 +52,27 @@ namespace Sigilbound.Core
             int free = Array.IndexOf(taken, 0); return free >= 0 ? free : next % taken.Length;
         }
         // Glowing eyes: two soft dots on the face, sized by the head (the head bone to the head top).
-        public const double EyeUp = 0.38, EyeForward = 0.5, EyeApart = 0.2, EyeSize = 0.22; // x the head's span
-        public static double EyeGain(int tier) => tier >= 2 ? 2.2 : 1.2;
+        // Glowing eyes (owner choice 2026-12-04, "bigger glowing eyes first"; first built in #91): per eye a hot core quad and a
+        // soft halo quad (Shaders/SigilHollowEye), pulled EyePull metres toward the camera so the brow and hair never hide
+        // them, and faded out only for a head turned away (EyeFade). Sizes are x the head's span.
+        public const double EyeUp = 0.38, EyeForward = 0.55, EyeApart = 0.24, EyeSize = 0.46, EyeHalo = 2.1;
+        public const double EyePull = 0.14;   // metres on a 1.85 m figure, scaled with it
+        public static readonly double[] EyeCore = { 1.0, 0.2, 0.12 }, EyeHaloRed = { 0.95, 0.05, 0.08 };
+        // Over the bloom threshold on High and Ultra; on Low nothing blooms and a channel over 1 clips, so the core stops at 1.
+        public static double EyeGain(int tier) => new[] { 1.0, 1.6, 2.2, 2.2 }[Clamp(tier)];
+        public const double EyeHaloGain = 0.5;
+        // facing: the face's forward against the way to the camera, on the ground plane (1 facing, 0 profile, -1 away).
+        public static double EyeFade(double facing) { double x = Math.Min(1, Math.Max(0, (facing + 0.35) / 0.45)); return x * x * (3 - 2 * x); }
+        // The core quad in pixels on a figure this many pixels tall (a head span of 0.24 m on 1.85 m).
+        public static double EyePx(double figurePx) => EyeSize * 0.24 * figurePx / 1.85;
+
+        // A Hollow crumbles away (owner review 2026-12-02 stage C, first built in #91): the fall lands, the outline and eyes go
+        // out, then the body breaks up in embers and is gone. At the start of a wave it takes shape the same way, backwards.
+        // Seconds of game time. ArriveStagger: the most one enemy waits after another.
+        public const double FadeAfter = 1.0, FadeTime = 0.9, ArriveTime = 0.6, ArriveStagger = 0.18, HollowEmberCount = 40;
+        public const double DissolveSpan = 1.05;   // _Dissolve x this passes the noise's whole range, so 1 = nothing left
+        // Corruption veins on the living body (SigilCharacterPainted HollowVeins), by tier: none on Low.
+        public static double HollowVein(int tier) => new[] { 0.0, 0.8, 1.0, 1.0 }[Clamp(tier)];
         // The body (SigilCharacterPainted HollowTint, the same numbers): half desaturated and pulled halfway to a dark violet,
         // after pale albedo is bent down (battle scenes review E1: white and pale dresses, 10-1, 06-6, 13-3, came out at about
         // 0.6 in gamma, a light pink wash under the red rim). Gamma values below HollowKnee are unchanged (the robed foes, the
@@ -65,6 +84,9 @@ namespace Sigilbound.Core
         // linear luminance above HollowLitKnee (about a lit dark robe) bends down by HollowLitBend, hue kept (HollowLit in the shader).
         // Round 7: 0.035 / 45.5 crushed the lit range (pale dresses near-black, folds lost); now 0.045 / 12.5 keeps a slope of
         // about a quarter at a snow-lit dress, plus HollowFloor x the paint's hue x the wrapped light so folds read in dim scenes.
+        // At night a Hollow keeps this share of the night edge glow, and of its ordinary rim and key edge (kHollowNight and
+        // kHollowNightEdge in the shader): all of it washed the body pink in night arenas.
+        public const double HollowNight = 0.15, HollowNightEdge = 0.4;
         public const double HollowLitKnee = 0.045, HollowLitBend = 12.5, HollowFloor = 0.008;
         public static double HollowLit(double lum) => Math.Min(lum, HollowLitKnee) + Math.Max(lum - HollowLitKnee, 0) / (1 + Math.Max(lum - HollowLitKnee, 0) * HollowLitBend);
         public static double[] HollowTint(double r, double g, double b)   // gamma in, gamma out
@@ -271,7 +293,21 @@ namespace Sigilbound.Core
         // Round 9: a crit's starburst sits CritOffset m beside the body (toward the field's middle), at CritScale of its old size.
         public const double CritOffset = 0.7, CritScale = 0.7;
         // Falling arena rocks (round 4: black blobs in the Titan sky): base colour x RockLift and an ember glow of RockGlow.
-        public const double RockLift = 1.5, RockGlow = 0.35;
+        public const double RockLift = 1.5, RockGlow = 0.35, RockPale = 0.07;
+        // How much of the ember glow a rock gets, from the arena's mote colour: all of it over fire (the Titan's caldera, the
+        // burning lands), none where the motes are spray, snow or spores (a white mote made pale pink balls on Low, 15-6).
+        public static double RockFire(double r, double g, double b)
+        {
+            double top = Math.Max(r, Math.Max(g, b)); if (top <= 0) return 0;
+            return Math.Max(0, Math.Min(1, ((r - b) / top - 0.6) / 0.17));
+        }
+        // The glow itself: ember and mote in half over fire, else a faint lift in the mote's own colour.
+        public static double[] RockGlowOf(double r, double g, double b)
+        {
+            double f = RockFire(r, g, b);
+            double Mix(double mote, double ember) => mote * RockPale * (1 - f) + (mote + ember) * 0.5 * RockGlow * f;
+            return new[] { Mix(r, 0.9), Mix(g, 0.25), Mix(b, 0.08) };
+        }
 
         // The ultimate burst on each unit it reaches (SkillFx.UltHit; owner review 2026-12-02, stage F), in metres so it reads
         // at phone size: ground ring, upright flash, column; all gone within MaxLifeOnTarget.

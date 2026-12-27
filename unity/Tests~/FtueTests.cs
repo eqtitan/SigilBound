@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 // FTUE changes A and C (docs/sigilbound/design/FTUE_AND_PACING.md): summons fill an empty team slot (Game.FillTeam), the
 // tutorial rings Train on the hero page, and a campaign defeat names the biggest fix (Core/StrengthAdvice) with a button.
 using System;
@@ -10,6 +11,31 @@ static class FtueTests
 {
     public static void Run(Action<bool, string> check)
     {
+        // The tutorial's card (UiLayout.Coach, 2026-12-26: it lay over the buttons it named). At every lane and target size it stays
+        // in its lane and off its target, wherever there is room for the card and its arrow on either side.
+        {
+            var bad = new List<string>(); int n = 0;
+            foreach (var (W, H) in new[] { (1066f, 480f), (1040f, 480f), (853f, 480f), (800f, 600f), (480f, 1040f), (480f, 853f) })
+                foreach (var next in new[] { false, true })
+                    foreach (var words in new[] { 160f, 420f, 900f })
+                        foreach (var fx in new[] { 0.06f, 0.5f, 0.94f }) foreach (var fy in new[] { 0.1f, 0.3f, 0.55f, 0.8f, 0.97f })
+                        {
+                            var lane = new Box(8, 58, W - 16, H - 58 - 70);
+                            var t = new Box(fx * W - 60, fy * H - 24, 120, 48);
+                            float w = UiLayout.CoachW(lane.W, true, words, next), tw = UiLayout.CoachTextW(w, next);
+                            float h = UiLayout.CoachH(w, (float)Math.Ceiling(words / tw) * 19, 48, next);
+                            var c = UiLayout.Coach(lane, t, w, h); n++;
+                            if (c.X < lane.X - 0.1f || c.XMax > lane.XMax + 0.1f || c.Y < lane.Y - 0.1f || c.YMax > lane.YMax + 0.1f) bad.Add($"{W}x{H} at {fx},{fy}: outside its lane");
+                            bool room = t.Y - lane.Y >= h + UiLayout.CoachArrow || lane.YMax - t.YMax >= h + UiLayout.CoachArrow;
+                            if (room && c.Overlaps(t)) bad.Add($"{W}x{H} at {fx},{fy}: over its target");
+                        }
+            check(bad.Count == 0, $"tutorial: the card stays in its lane and off the button it points at ({n} cases){(bad.Count > 0 ? " - " + string.Join("; ", bad.Take(4)) : "")}");
+            var strip = UiLayout.Coach(new Box(8, 58, 1050, 340), default, 600, 90);
+            check(Math.Abs(strip.YMax - 398) < 0.1f && Math.Abs(strip.CenterX - 533) < 0.1f, "tutorial: with nothing to point at, the card is a strip at the foot of its lane");
+            var a = UiLayout.HalfCol(1066, 16, 0); var b = UiLayout.HalfCol(1066, 16, 1);
+            check(a.XMax + 20 < b.X && b.XMax <= 1066 - 16 && Math.Abs(a.W - b.W) < 0.1f && UiLayout.GearCols(448) == 1 && UiLayout.GearCols(1034) == 3,
+                "wide pages: two equal columns whose backings don't touch; gear rows go three across on a wide phone and stay one in portrait");
+        }
         Game New(int seed = 1) { var g = new Game(new SaveData(), seed); g.StartWith(Starters[0]); return g; }
 
         // ---- A: first team ----

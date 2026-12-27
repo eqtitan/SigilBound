@@ -1,4 +1,6 @@
 {
+  "wenna": { "eyes": [[-0.085, 1.759], [0.085, 1.759]], "eye": [0.03, 0.025], "mouth": [0.0, 1.675], "mouthW": 0.25, "chin": 1.60 },
+  "kettle": { "eyes": [[-0.029, 1.575], [0.030, 1.575]], "eye": [0.016, 0.008], "mouth": [0.0, 1.527], "mouthW": 0.05, "chin": 1.492 },
   "ansel": {"eyes": [[-0.0383, 1.7397], [0.0383, 1.7397]], "eye": [0.02, 0.011], "mouth": [0.0, 1.6719], "mouthW": 0.052, "chin": 1.626},
   "dorian": {"eyes": [[-0.02, 1.72], [0.049, 1.724]], "eye": [0.016, 0.007], "mouth": [0.01, 1.647], "mouthW": 0.075, "chin": 1.607, "yaw": -20},
   "_doc": "face-rig.mjs landmarks (PLAN step 154 tool 2), model space metres, face toward +Z (yaw turns an image-to-3D hero that faces elsewhere). eyes: each eye's centre; eye: one eye's radii; mouth: centre of the lips' line; mouthW: corner to corner; chin: lowest point of the chin. Read them off `node face-rig.mjs <id> --sheet OUT.png`, check with --check. Kit heroes built on the standard kit head share the kit values (abel, ivo); check each one. { \"none\": why } = no face to rig.",
@@ -16,6 +18,7 @@
   "astrid": { "eyes": [[0.043, 1.724], [0.103, 1.724]], "eye": [0.016, 0.008], "mouth": [0.063, 1.66], "mouthW": 0.035, "chin": 1.622 },
   "caspian": { "none": "remodel wave R1 (2026-12-04): a closed brass diving helmet; the face behind the glass is not modelled" },
   "maelis": { "none": "shark head: the face is a fin and a jaw, not a human face; needs its own jaw rig" },
+  "nettle": { "eyes": [[-0.059, 1.487], [0.047, 1.487]], "eye": [0.021, 0.017], "mouth": [-0.007, 1.404], "mouthW": 0.042, "chin": 1.362, "jawSide": [0.02, 0.045] },
   "brega": { "none": "closed bucket helm (remodel 2026-12-03): only a visor slit" },
   "barley": { "eyes": [[-0.044, 1.716], [0.039, 1.715]], "eye": [0.019, 0.01], "mouth": [-0.004, 1.647], "mouthW": 0.055, "chin": 1.576 },
   "ashmira": { "eyes": [[-0.035, 1.695], [0.0325, 1.695]], "eye": [0.02, 0.01], "mouth": [0.0, 1.636], "mouthW": 0.042, "chin": 1.594 },

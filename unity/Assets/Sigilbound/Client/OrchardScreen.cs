@@ -111,7 +111,10 @@ namespace Sigilbound.Client
             float tap = Mathf.Max(48, Ui.Tap);
             int cur = OrchardLayout.CurrentGrove(o.cleared);   // the grove with the next stage
             int open = _groveOpen >= 0 ? _groveOpen : cur;
-            float content = OrchardLayout.Content(tap, groves);
+            // Wide: her card and the story on the left, the groves beside them.
+            bool two = Ui.Landscape && Ui.W >= UiLayout.TwoColMin;
+            float lw = two ? Mathf.Min(400, (Ui.W - Pad * 2) * 0.38f) : Ui.W - Pad * 2;
+            float content = OrchardLayout.Content(tap, groves) - (two ? OrchardLayout.CardBottom(tap) - OrchardLayout.Top - tap : 0);
             // On opening (a screen not drawn in the last frames), scroll only as far as needed to show the current grove below the
             // Seeds card, never past the card: the title, its Back button and the card stay in view (QA B5 build 628; B7 build 631,
             // where scrolling to the grove's top hid all three). With 100 Seeds ready it doesn't scroll at all: Awaken stays in view.
@@ -123,11 +126,13 @@ namespace Sigilbound.Client
             if (Ui.ScreenHeader(new Rect(Pad, y, Ui.W - Pad * 2, tap), "The Ember Orchard")) GoBack();
             y += tap + 10;
             // QA B4: on a dark plate, not straight over the 3D scene.
-            Ui.Round(new Rect(Pad, y - 4, Ui.W - Pad * 2, 64), new Color(0.07f, 0.05f, 0.09f, 0.9f), null, 10);
-            Ui.Text(new Rect(Pad + 10, y, Ui.W - Pad * 2 - 20, 56), Game.OrchardIntroText, 12, Palette.Text, FontStyle.Normal, TextAnchor.UpperLeft, true);
+            float y0 = y - 4;
+            Ui.Round(new Rect(Pad, y - 4, lw, 64), new Color(0.07f, 0.05f, 0.09f, 0.9f), null, 10);
+            Ui.Text(new Rect(Pad + 10, y, lw - 20, 56), Game.OrchardIntroText, 12, Palette.Text, FontStyle.Normal, TextAnchor.UpperLeft, true);
             y += 70;
 
             // Seeds and the awakening.
+            if (two) Column(Pad, lw);
             var card = Row(ref y, 92 + tap);   // OrchardLayout.CardBottom
             Ui.Row(card, new Color(0.14f, 0.05f, 0.07f, 0.96f), OrchardEmber);   // the shared painted card, ember rim (UI_STYLE_GUIDE 1, 3)
             var me = Hero(Game.MythicalId);
@@ -140,6 +145,7 @@ namespace Sigilbound.Client
             if (o.built || G.OwnsMythical) Ui.Text(btn, $"{me.ShortName} has joined you. The Orchard stays open for gold and XP.", 12, Palette.Good, FontStyle.Bold, TextAnchor.MiddleCenter, true);
             else if (Ui.Button(btn, G.CanBuildMythical ? "Awaken Ashmira" : $"{Game.SeedsToBuild - o.seeds} more Seeds to awaken her", Ui.Kind.Primary, 14, G.CanBuildMythical)) AwakenMythical();
 
+            if (two) { Column(Pad + lw + 14, Ui.W - Pad * 2 - lw - 14); y = y0; }
             // Ten groves of ten stages; every tenth is a boss. The current grove is drawn first, straight under the Seeds card
             // (QA B5/B7: no scrolling past the card to reach it), then the others in order.
             foreach (int gi in OrchardLayout.GroveOrder(cur, groves))
@@ -154,7 +160,9 @@ namespace Sigilbound.Client
                 Ui.Text(new Rect(r.x + 14, r.y + 8, r.width - 70, 24), $"Grove {gi + 1} · {Game.GroveNames[gi]}", 16, locked ? Palette.Dim : Palette.Text, FontStyle.Bold);
                 string next = gi == cur && o.cleared < Game.OrchardStages ? "Next stage · " : "";
                 Ui.Text(new Rect(r.x + 14, r.y + 32, r.width - 70, 20), $"{next}Flame · Lv {Game.OrchardLevel(first)}–{Game.OrchardLevel(first + 9) + 2} · {done}/{Game.OrchardBossEvery}", 12, Palette.Dim);
-                Ui.Text(new Rect(r.xMax - 64, r.y + 8, 54, 40), locked ? "Locked" : isOpen ? "–" : "+", 13, Palette.Dim);
+                // Drawn plus and minus (the dash was drawn as a stray mark in the corner).
+                if (locked) Ui.Text(new Rect(r.xMax - 74, r.y + 10, 58, 40), "Locked", 13, Palette.Dim, FontStyle.Normal, TextAnchor.MiddleRight);
+                else Icons.Draw(new Rect(r.xMax - 34, r.y + 22, 16, 16), isOpen ? Icon.Minus : Icon.Plus, Palette.Hex("#d6c7a6"));
                 if (!locked && Ui.Button(new Rect(r.x, r.y, r.width, 60), "", Ui.Kind.Ghost)) _groveOpen = isOpen ? 99 : gi;
                 if (!isOpen) continue;
                 Ui.Text(new Rect(r.x + 14, r.y + 58, r.width - 28, OrchardLayout.LoreH - 6), Game.GroveLore[gi], 11, Palette.Hex("#e8d8c0"), FontStyle.Italic, TextAnchor.UpperLeft, true);
@@ -171,7 +179,9 @@ namespace Sigilbound.Client
                     if (best != null) Ui.Text(new Rect(b.x, b.yMax + 1, b.width, OrchardLayout.TileGap - 2), BestTimes.Clock(best.Seconds), 11, Palette.Hex("#d8ccb6"), FontStyle.Bold, TextAnchor.MiddleCenter);
                 }
             }
+            if (two) Column(0, 0);
             Scroller.End();
+            if (two && content > area.height + 1) ScrollFade(area, _scroll.y, content);
         }
 
         // 100 Seeds: she joins at 5 stars, with the Mythical fanfare (MYTHICAL.md: "MYTHICAL!" in crimson).

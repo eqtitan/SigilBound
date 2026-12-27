@@ -249,6 +249,8 @@ namespace Sigilbound.Core
         }
         public static int GearMainValue(GearSave g) => Js.RoundInt(SlotBase(g.Slot) * (1 + g.rarity * 0.25) * (1 + g.level * 0.15));
         public static int GearUpgradeCost(GearSave g) => 120 * (g.level + 1) * g.rarity;
+        // Superior or better, or upgraded: the game asks first (a plain Worn or Fine piece sells at one tap).
+        public static bool AskBeforeSelling(GearSave g) => g.rarity >= 3 || g.level > 0;
         public static int GearSellValue(GearSave g) => 150 * g.rarity * (1 + g.level);
         public static double GearScore(GearSave g) => GearMainValue(g) / (double)SlotBase(g.Slot) * 10 + g.subs.Sum(x => x.val);
         public HeroSave GearOwner(GearSave g) => S.heroes.FirstOrDefault(h => h.GetGear(g.Slot) == g.uid);

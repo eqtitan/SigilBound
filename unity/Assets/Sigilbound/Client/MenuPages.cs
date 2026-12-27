@@ -9,9 +9,8 @@ namespace Sigilbound.Client
 {
     public sealed partial class App
     {
-        // Pages that lay out across the whole screen in landscape. The roster panels keep the column.
-        bool WidePage(ScreenId s) => s == ScreenId.Heroes ? _rp == RosterPanel.None
-            : s == ScreenId.Hero || s == ScreenId.Summon || s == ScreenId.Titan || s == ScreenId.Trials || s == ScreenId.Quests || s == ScreenId.Achievements
+        // Pages that lay out across the whole screen in landscape.
+        bool WidePage(ScreenId s) => s == ScreenId.Intro || s == ScreenId.Heroes || s == ScreenId.Equip || s == ScreenId.Orchard || s == ScreenId.Hero || s == ScreenId.Summon || s == ScreenId.Titan || s == ScreenId.Trials || s == ScreenId.Quests || s == ScreenId.Achievements
             || s == ScreenId.Market || s == ScreenId.Events || s == ScreenId.Hunt || s == ScreenId.Renown || s == ScreenId.Dungeon || s == ScreenId.ArenaPvp || (s == ScreenId.Friends && FriendsWide);
 
         // ---------- column override ----------

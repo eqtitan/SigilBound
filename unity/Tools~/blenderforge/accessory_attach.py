@@ -137,11 +137,13 @@ def args():
     ap.add_argument("--fitted-bone", action="append", default=[], help="ITEM=BONE: a fitted item is bound 100%% to BONE instead of the nearest skin's weights (Aveline's hoop on the pelvis, her wings on spine_03)")
     ap.add_argument("--fitted-strands", action="append", default=[], help="ITEM=JSON: with --fitted-bone, the vertices on each listed thread [{a, b, boneA, boneB}] (Blender metres) blend boneA -> boneB along it (Aveline's threads from her fingers to her hoop)")
     ap.add_argument("--along", action="append", default=[], help="ITEM hand_r/hand_l: hang the item along the hand bone (its top in the palm, the rest below the fist when the arm hangs: a lantern) instead of pointing it forward out of the fist")
+    ap.add_argument("--dim", action="append", default=[], help="ITEM=K the item's colours times K (a ladle generated paler than the card's iron)")
     ap.add_argument("--tint", action="append", default=[], help="ITEM=R,G,B rigid item: keep its texture's shading, take this colour (median) - the body armour's own colour, measured from the body texels")
     ap.add_argument("--rev", action="append", default=[], help="ITEM shoulder_l/_r: the pauldron's cap is the other end of its long axis (the geometric guess was wrong)")
     a = ap.parse_args(argv)
     kv = lambda lst: {k: float(v) for k, v in (x.split("=") for x in lst)}
     a.size, a.grip, a.yaw, a.tris, a.lift, a.fwd, a.pitch = kv(a.size), kv(a.grip), kv(a.yaw), kv(a.tris), kv(a.lift), kv(a.fwd), kv(a.pitch)
+    a.dim = kv(a.dim)
     a.tint = {k_: tuple(float(x) for x in v_.split(",")) for k_, v_ in (t.split("=", 1) for t in a.tint)}
     a.swing = {k_: [float(x) for x in v_.split(",")] for k_, v_ in (t.split("=", 1) for t in a.swing)}
     a.palm = {k_: tuple(float(x) for x in v_.split(",")) for k_, v_ in (t.split("=", 1) for t in a.palm)}
@@ -987,6 +989,7 @@ def main():
             tmp = os.path.join(a.out, f"_tex_{slot}.png"); os.makedirs(a.out, exist_ok=True)
             img.filepath_raw = tmp; img.file_format = "PNG"; img.save()
             timg_ = Image.open(tmp).convert("RGB")
+            if a.dim.get(key): timg_ = timg_.point(lambda c: int(min(255, c * a.dim[key])))
             if key in a.tint:
                 # --tint (Maelis's pauldrons came back glossy teal against his blue-black armour): luma relative to the
                 # texture's median luma times the target colour, so plates, rims and shading stay and the hue is the body's
