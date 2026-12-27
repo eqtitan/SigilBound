@@ -146,6 +146,22 @@ namespace Sigilbound.Core
             return new[] { new Box(x, 0, cw, 0), new Box(x + cw + gap, 0, cw, 0) };
         }
 
+        // ---------- News ----------
+        // One gold frame around two columns: release notes (the wider one) and what is coming next, a thin rule between them.
+        // Portrait stacks them, notes below. Frame is the page's card; Split fills its content rect (UiLayout.FrameContent).
+        public const float NewsEdge = 12, NewsGap = 36, NewsNotesMinW = 290, NewsNextMinW = 210;
+        public static Box NewsFrame(Box area)
+        {
+            float w = Math.Min(area.W - 2 * (Pad + 4), 1120);
+            return new Box(area.X + (area.W - w) / 2, area.Y + NewsEdge, w, area.H - 2 * NewsEdge);
+        }
+        public static (Box Notes, Box Next) NewsSplit(Box c)
+        {
+            if (c.W < c.H) { float nh = (float)Math.Round((c.H - NewsGap) * 0.42f); return (new Box(c.X, c.Y + nh + NewsGap, c.W, c.H - nh - NewsGap), new Box(c.X, c.Y, c.W, nh)); }
+            float left = (float)Math.Round((c.W - NewsGap) * 0.58f);
+            return (new Box(c.X, c.Y, left, c.H), new Box(c.X + left + NewsGap, c.Y, c.W - NewsGap - left, c.H));
+        }
+
         // ---------- Trials ----------
         // Three picture cards under the ribbon and the footer line.
         public struct TrialsRects { public Box Title, Foot; public Box[] Cards; }

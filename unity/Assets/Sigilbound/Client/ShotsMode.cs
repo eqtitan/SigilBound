@@ -843,6 +843,10 @@ namespace Sigilbound.Client
                 Go(s); yield return new WaitForSecondsRealtime(0.4f);
                 yield return Snap(s.ToString().ToLowerInvariant());
             }
+#if !SB_STORE
+            Go(ScreenId.Friends); yield return new WaitForSecondsRealtime(0.4f); yield return Snap("news");
+            _newsScroll.y = 900; yield return new WaitForSecondsRealtime(0.4f); yield return Snap("news-older"); _newsScroll = Vector2.zero;
+#endif
             ShotLog($"SBTOPBAR {shape} level={TopBar?.Level} fits={TopBar?.Fits} total={TopBar?.Total:0} chips={TopBar?.Widths.Length}");
             // The Quests tabs past Daily and the calendar once today is claimed, at every shape (L175).
             G.BumpPeriod(PeriodCounter.Win, 200); G.BumpPeriod(PeriodCounter.Summon, 15);
@@ -3008,7 +3012,7 @@ namespace Sigilbound.Client
         }
 
         // ---------- the battle layout tour (-sbShotsLayout, CI: the owner's S26+ 2000x923 at the phone UI scale) ----------
-        // The owner-approved battle layout built for real (2026-12-03): Home (night and day), Friends coming soon, the
+        // The owner-approved battle layout built for real (2026-12-03): Home (night and day), the news page, the
         // dungeon floor list, a Hall of Echoes battle (the whole line-up, real hits, and an area hit staged through the
         // same number path), the Sigil Forge boss wave (Warlord Hask's crown plate, a team heal) and a Titan practice fight.
         // Each battle shot logs SBLAYOUT: the layout rules measured on the real models (Core LayoutRules: no bar on a body
@@ -3219,10 +3223,9 @@ namespace Sigilbound.Client
                     yield return Shot(tag);
                 }
 #if !SB_STORE
-                // Friends (tester build, offline in CI): the coming-soon page, the team at the works board.
-                Go(ScreenId.Friends); yield return new WaitForSecondsRealtime(8f);
-                LogTeam("friends");
-                yield return Shot("friends");
+                // The news page (tester build, offline in CI): release notes and what is coming next (NewsPage.cs).
+                Go(ScreenId.Friends); yield return new WaitForSecondsRealtime(1f);
+                yield return Shot("news");
 #endif
                 // The Hall of Echoes floor list: 6 floors cleared, so it opens at floor 7 with the header pinned.
                 _dungeonKey = DungeonKey.Trial; Go(ScreenId.Trials); Go(ScreenId.Dungeon);

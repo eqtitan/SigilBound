@@ -60,6 +60,10 @@ static class MenuLayoutTests
             var L = MenuLayout.Columns(w);
             if (L.Any(c => c.W < MenuLayout.RewardRowMinW || c.X < 0 || c.XMax > w) || (L.Length == 2 && L[0].XMax > L[1].X)) lists.Add($"{s.Name}: {L.Length} columns of {L[0].W:0}");
 
+            var nf = MenuLayout.NewsFrame(area); var nc = new Box(nf.X + 26, nf.Y + 14, nf.W - 52, nf.H - 28); var (notes, next) = MenuLayout.NewsSplit(nc);   // about what the gold frame leaves
+            Clear(more, s.Name + " news frame", area, ("frame", nf)); Clear(more, s.Name + " news", nc, ("what's new", notes), ("coming next", next));
+            if (notes.W < MenuLayout.NewsNotesMinW || next.W < MenuLayout.NewsNextMinW || notes.H < 280) more.Add($"{s.Name}: news {notes.W:0} and {next.W:0} wide, {notes.H:0} high");
+
             var R = MenuLayout.Trials(area);
             Clear(trials, s.Name, area, new[] { ("ribbon", R.Title), ("footer", R.Foot) }.Concat(R.Cards.Select((b, i) => ("card " + i, b))).ToArray());
 
@@ -94,7 +98,7 @@ static class MenuLayoutTests
         check(lists.Count == 0, $"menu layout: Quests and Achievements rows stay readable at all {n} shapes{First(lists)}");
         check(trials.Count == 0, $"menu layout: Trials' three cards fit all {n} shapes{First(trials)}");
 
-        check(more.Count == 0, $"menu layout: Market, Events, Hunt and Dungeons fit all {n} shapes{First(more)}");
+        check(more.Count == 0, $"menu layout: News, Market, Events, Hunt and Dungeons fit all {n} shapes{First(more)}");
 
         var crops = new List<string>();
         foreach (var (rw, rh) in new[] { (100f, 300f), (300f, 300f), (900f, 120f), (1200f, 370f) })

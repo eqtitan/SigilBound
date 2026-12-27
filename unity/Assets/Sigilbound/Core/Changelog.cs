@@ -8,6 +8,7 @@
 // build (SB_STORE) parses with store = true and leaves the whole entry out (owner decision 2026-11-29).
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 
 namespace Sigilbound.Core
 {
@@ -58,6 +59,10 @@ namespace Sigilbound.Core
             if (store) list.RemoveAll(e => e.TesterOnly);
             return list;
         }
+
+        // "2026-12-27" as "December 27, 2026"; anything else is shown as written.
+        public static string NiceDate(string date) =>
+            DateTime.TryParseExact(date, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var d) ? d.ToString("MMMM d, yyyy", CultureInfo.InvariantCulture) : date;
 
         // Entries the player hasn't seen: those above the last seen one. A first launch (nothing
         // seen yet) shows only the newest entry; an unknown key (an old entry removed) shows the newest.
