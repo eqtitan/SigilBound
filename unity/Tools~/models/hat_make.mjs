@@ -63,7 +63,9 @@ if (mode === "make" && S.crown) {
   // brim: width and lift round the head. kind says how
   const B = S.brim, up = (a) => (1 + Math.cos(3 * a)) / 2, back = (a) => (1 - Math.cos(a)) / 2, face = (a) => Math.min(1, Math.max(0, (Math.abs(a) - 0.72) / 0.22));
   const brim = (a, t) => {   // t 0 at the crown, 1 at the edge -> [metres out, metres up]
-    if (B.kind === "tricorne") { const u = up(a) ** 0.8; return [B.w * (t * (1 - u) + u * (0.3 * Math.sin(Math.min(1, t * 1.4) * 1.57))), u * B.lift * t ** 1.15 - 0.012 * t * (1 - u)]; }
+    if (B.kind === "tricorne") {   // the two front points sit out at the sides (80 degrees), short and turned up: the battle camera looks at the hero from there, and a flat point hides the whole face
+      const q = Math.abs(a), P = 1.4, u = up(q < P ? q * 1.0472 / P : 1.0472 + (q - P) * 2.0944 / (Math.PI - P)) ** 0.8, fr = 1 - back(a) ** 2, w = B.w * (1 - 0.4 * fr);
+      return [w * t * (1 - u) + B.w * u * 0.3 * Math.sin(Math.min(1, t * 1.4) * 1.57), u * B.lift * t ** 1.15 + (0.045 * fr - 0.012) * t * (1 - u)]; }
     if (B.kind === "drop") return [(B.w + (B.back ?? 0) * back(a) ** 1.5) * t, -(B.drop + (B.dropback ?? 0) * back(a)) * t ** 1.4];
     if (B.kind === "helmet") return [0.004 + 0.006 * t, -(0.018 + B.drop * face(a)) * t];
     return [B.w * t, (B.lift ?? 0) * t * t + (B.wave ?? 0) * Math.cos(2 * a + (B.turn ?? 0)) * t * t];
