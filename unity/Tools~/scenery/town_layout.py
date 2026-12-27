@@ -36,10 +36,18 @@ ROADS = [([(road_x(z), z) for z in np.arange(13, -18, -0.75)], 1.9), ([(0, 1), (
          ([(2, 4.4), (6, 5.2), (10.6, 5.2), (15, 4.4)], 1.1), ([(3, -1), (6, 1.0), (12, 2.6), (16, -0.4), (24, -2)], 1.1), ([(0, -4), (-5, -7.6), (-13, -8.4), (-20, -8)], 1.05), ([(3, -6), (8, -7.4), (15, -7.6), (22, -7)], 1.05)]
 
 
+def near(x, z=0):
+    """Streets were laid out wider than the camera wants them: everything out to the sides stands closer in (vectorised)."""
+    a = np.abs(x); return np.where((a < 6) | (np.asarray(z) > 11) | (np.asarray(z) < -11), x, np.sign(x) * (6 + (a - 6) * 0.76))
+
+
+ROADS = [([(float(near(x)), z) for x, z in pts], w) for pts, w in ROADS]
+
+
 def layout():
     """Everything in the town as (piece, matrix, clutter?)."""
-    items = []; at = lambda x, z, yaw=0, s=1.0, y=0: T(x, y, z) @ Ry(yaw) @ S(s, s, s)
-    for (id_, x, z, yaw, s, *_r) in places(): items.append((PLACES[id_](), at(x, z, yaw, s), False))
+    items = []; spot = lambda x, z, yaw=0, s=1.0, y=0: T(x, y, z) @ Ry(yaw) @ S(s, s, s); at = lambda x, z, yaw=0, s=1.0, y=0: spot(float(near(x, z)), z, yaw, s, y)
+    for (id_, x, z, yaw, s, *_r) in places(): items.append((PLACES[id_](), spot(x, z, yaw, s), False))
     # the town wall behind the gate, with corner towers
     rng = random.Random(9)
     for (x, z, yaw, L) in ((-8.2, 14.2, -7, 9.4), (-17.6, 14.0, 4, 9.6), (9.6, 14.4, 6, 9.4), (19.0, 13.8, -8, 9.6)): items.append((wall_run(L), at(x, z, yaw), False))
@@ -56,7 +64,7 @@ def layout():
     for (x, z) in ((-4.2, -2.0), (5.4, -5.2), (-1.5, -7.4), (3.6, 1.0)): items.append((brazier(0.75, 0.42, 1.7, int(x * 9 + z)), at(x, z), False))
     for i, (x, z, yaw, w, d, fl, roof) in enumerate(H): items.append((house(100 + i, w, d, fl, roof, lit=0.62), at(x, z, yaw), False))
     # street furniture
-    for (x, z, yaw, arms) in ((-3.0, 7.0, 0, 1), (4.4, 7.4, 180, 1), (-3.6, 1.0, 0, 1), (4.6, -0.2, 180, 1), (-1.6, -8.4, 0, 1), (6.6, -7.4, 180, 1), (-6.2, 2.4, 180, 1), (-15.4, 2.4, 0, 2), (-14.8, -3.0, 180, 1), (13.6, 3.4, 0, 1), (15.2, -1.6, 0, 2), (-20.2, -5.0, 0, 1), (18.6, -5.4, 180, 1), (-8.4, -7.4, 0, 1), (12.6, -7.6, 0, 1), (7.0, 6.0, 0, 1), (-6.0, 9.8, 0, 1), (21.6, -0.6, 180, 1), (-13.2, -8.2, 0, 1)):
+    for (x, z, yaw, arms) in ((-3.0, 7.0, 0, 1), (4.4, 7.4, 180, 1), (-3.6, 1.0, 0, 1), (4.6, -0.2, 180, 1), (-1.6, -8.4, 0, 1), (6.6, -7.4, 180, 1), (-6.2, 2.4, 180, 1), (-15.4, 2.4, 0, 2), (-14.8, -3.0, 180, 1), (12.6, 3.2, 0, 1), (15.2, -1.6, 0, 2), (-20.2, -5.0, 0, 1), (18.6, -5.4, 180, 1), (-8.4, -7.4, 0, 1), (12.6, -7.6, 0, 1), (7.0, 6.0, 0, 1), (-6.0, 9.8, 0, 1), (21.6, -0.6, 180, 1), (-13.2, -8.2, 0, 1)):
         items.append((lamp_post(2.6, arms, 1.25), at(x, z, yaw), False))
     for (x, z, s) in ((-5.4, 8.0, 3.4), (-15.6, 4.8, 3.2), (6.0, 9.8, 3.2), (15.6, 4.4, 3.0), (-21.4, -3.4, 3.0), (15.6, -5.0, 3.4), (-12.6, 11.0, 3.2), (21.8, 3.6, 3.2)): items.append((fir(s, int(x * 7 + z)), at(x, z), False))
     for (x, z, h) in ((-5.8, -0.8, 3.2), (-20.0, 4.0, 3.2), (5.6, -9.0, 3.0), (-11.8, -10.0, 3.4), (18.8, -7.6, 3.2)): items.append((bare_tree(h, int(x * 3 + z * 5)), at(x, z), False))
@@ -65,7 +73,7 @@ def layout():
     for (x, z, n) in ((-15.6, -0.6, 3), (8.9, 5.6, 2), (-3.9, 9.4, 3), (5.0, 9.4, 2), (20.4, -2.6, 3), (-21.6, -0.8, 2), (14.6, -4.0, 2), (-6.2, -9.0, 2), (17.2, 5.6, 2)):
         r = random.Random(int(x * 13 + z)); c(crate(0.62, 1), x, z, r.uniform(0, 90)); c(barrel(), x + 0.75, z + 0.1)
         if n > 2: c(crate(0.42, 2), x + 0.05, z, r.uniform(0, 90), 1, 0.62)
-    if SEASON == "krampus": items += town_krampus.layout(lambda x, z, room: road_mask(np.array([x]), np.array([z]))[0] < 0.02 and all(math.hypot(x - p[1], z - p[2]) > room for p in places()))
+    if SEASON == "krampus": items += town_krampus.layout(lambda x, z, room: road_mask(np.array([x]), np.array([z]))[0] < 0.02 and all(math.hypot(x - p[1], z - p[2]) > room for p in places()), near)
     # chains between posts along the high road
     for side in (-1, 1):
         prev = None
