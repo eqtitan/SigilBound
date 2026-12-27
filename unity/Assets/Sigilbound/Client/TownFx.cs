@@ -136,7 +136,7 @@ namespace Sigilbound.Client
                 for (int i = 0; i < 26; i++)   // a ribbon of light on the stones, with a brighter wave running along it
                 {
                     float s = i / 25f, run = Mathf.Pow(Mathf.Repeat(s * 1.2f - t * 0.42f, 1f), 3f); Vector3 a = At(Mathf.Max(0, s - 0.04f)), b = At(Mathf.Min(1, s + 0.04f)), along = b - a; along.y = 0;
-                    var mid = (a + b) / 2; mid.y = 0.08f; _light.Add(mid, along * 0.9f, Vector3.Cross(Vector3.up, along.normalized) * 0.55f, Glow, A(Gold, (0.42f + 0.55f * run) * Mathf.Clamp01(s * 6f) * Mathf.Clamp01((1.04f - s) * 6f)));
+                    var mid = (a + b) / 2; mid.y = 0.08f; _light.Add(mid, along * 0.9f, Vector3.Cross(Vector3.up, along.normalized) * 0.70f, Glow, A(Gold, (0.60f + 0.75f * run) * Mathf.Clamp01(s * 6f) * Mathf.Clamp01((1.04f - s) * 6f)));
                 }
                 for (int i = 0; i < n; i++) { float s = i / (n - 1f), run = Mathf.Repeat(s * 1.6f - t * 0.42f, 1f), k = 0.20f + 0.80f * Mathf.Pow(run, 5f); Lit(At(s), 0.15f + 0.20f * k, Spark, Gold, k * Mathf.Clamp01(s * 9f) * Mathf.Clamp01((1.02f - s) * 9f)); }
                 for (int i = 0; i < 9; i++) { float h = Hash(i + 300), s = Mathf.Repeat(t * 0.16f + i / 9f, 1f); var q = At(s) + new Vector3(Mathf.Sin(t * 1.1f + i) * 0.3f, 0.35f + 0.4f * h, Mathf.Cos(t * 0.9f + i * 2f) * 0.25f); Lit(q, 0.26f + 0.12f * h, Spark, Gold, Mathf.Sin(s * Mathf.PI)); }
