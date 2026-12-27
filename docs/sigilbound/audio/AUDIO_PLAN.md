@@ -15,9 +15,9 @@ The owner approves every sound by ear. Nothing below ships until the owner has h
 - Item 1 (summon reveal) built: `sfx_reveal_<rarity>` x5 (`make_summon.py`), `Core/RevealAudio.cs`, `Sound.Reveal`,
   wired into DoSummon and the Mythical awakening; `SummonAudioTests`; clips in `laptop_review/audio/summon/`.
   **Owner GO 2026-12-05, as is (no level change)**; ships in the art stage after #122.
-  Not done: the 0.6-1.0 s **charge** before the reveal (section 5, step 1). The summon screen shows its result on the
-  tap's frame, so a sound-only charge would arrive after the picture; it needs a visual charge first (a UI follow-up).
-  Per-card reveals in a 10-pull wait for the same reason (the result list appears all at once).
+  The build-up before it (2026-12-27, owner: "a new opening animation full on sfx effects"): `sfx_open_<rarity>` x5 and
+  two bursts (`make_opening.py`), to the seconds of `Core/StoneOpening.cs`. It replaces the charge of section 5, step 1:
+  the build-up now grows with rarity on purpose, so a Legendary is known before the hero shows.
 - `docs/sigilbound/standards/AUDIO_STANDARD.md` written (section 0's gap).
 - Item 2 (UI family) built: `sfx_ui_*` x14 (`make_ui.py`), `Core/UiAudio.cs`; Ui.Button taps (3 variants), chips tick,
   Back falls, a disabled button answers with a soft deny; login (day 7 bigger), quests, achievements, arena week,
@@ -126,7 +126,7 @@ Same timing contract as #119 so animation sync (one frame, animation standard) h
 ## 5. Summon and gacha reveal fanfare by rarity
 
 The headline moment of a hero collector. Structure (a timeline cue on `PlayCue`, like Hell's Puzzle, L055):
-1. **Charge** (0.6-1.0 s): the same for every pull, so the result is not given away early; a 10-pull charges once.
+1. **Charge** (replaced 2026-12-27 by the stone breaking open, 1.75 s to 3.6 s by rarity, `Core/StoneOpening.cs`): the same for every pull, so the result is not given away early; a 10-pull charges once.
 2. **Tell** (0.3 s): rarity is hinted (Rare: a bright lift; Epic: a deeper swell; Legendary: the swell breaks into a
    choir-like chord; Mythical: everything stops for a beat, then the Orchard motif).
 3. **Reveal** per card: Common a soft pop, Rare a chime, Epic a chord, Legendary a fanfare hit with a tail, Mythical a

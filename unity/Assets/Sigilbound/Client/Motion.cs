@@ -9,7 +9,7 @@ using Sigilbound.Core;
 
 namespace Sigilbound.Client
 {
-    public static class Motion
+    public static partial class Motion
     {
         public static float Now { get; private set; }
         public static bool On => !App.InShots || Time.captureFramerate > 0;
@@ -108,9 +108,9 @@ namespace Sigilbound.Client
             var keep = GUI.color; GUI.color = A(keep, keep.a * alpha); Ui.Round(r, new Color(c.r, c.g, c.b, 0), c, radius); GUI.color = keep;
         }
 
-        static Texture2D _glow, _rays, _seal, _sheen;
+        static Texture2D _glow, _rays, _seal, _sheen, _wave, _beam, _star;
         static System.Threading.Tasks.Task<Color32[][]> _shapes;
-        const int GlowN = 64, RaysN = 128, SealN = 256, SheenN = 64;
+        const int GlowN = 64, RaysN = 128, SealN = 256, SheenN = 64, WaveN = 256, BeamN = 64, StarN = 64;
         static Color32[] Shape(int n, Func<float, float, float> alpha)
         {
             var px = new Color32[n * n];
@@ -125,7 +125,7 @@ namespace Sigilbound.Client
             return t;
         }
         static float Line(float d, float half) => Mathf.Clamp01(1.5f - Mathf.Abs(d) / half);
-        // The reveal's four soft shapes, worked out on another thread at start-up (27 ms on the main thread of a CI machine) and
+        // The reveal's soft shapes, worked out on another thread at start-up (27 ms on the main thread of a CI machine) and
         // uploaded when the Summon page first opens, so the first tap never waits for them.
         public static void Prepare() => _shapes ??= System.Threading.Tasks.Task.Run(() => new[]
         {
@@ -145,47 +145,28 @@ namespace Sigilbound.Client
                 return Mathf.Max(v, 0.75f * Mathf.Max(Line(s1 - q, 0.008f), Line(s2 - q, 0.008f)));
             }),
             Shape(SheenN, (x, y) => { float d = (x + y * 0.35f) / 0.32f; return Mathf.Exp(-d * d) * Mathf.Clamp01((1 - Mathf.Abs(x)) * 4); }),
+            // The shock wave: a thin bright front with a soft trail inside it.
+            Shape(WaveN, (x, y) => { float d = Mathf.Sqrt(x * x + y * y), f = (d - 0.9f) / 0.045f; return Mathf.Max(Mathf.Exp(-f * f), d < 0.9f ? 0.45f * Mathf.Pow(d / 0.9f, 7) : 0) * Mathf.Clamp01((1 - d) * 25); }),
+            // A shaft of light: it starts at the left edge, widens and dies away to the right.
+            Shape(BeamN, (x, y) => { float k = (x + 1) / 2, w = 0.16f + 0.75f * k, f = y / w; return Mathf.Exp(-3.2f * f * f) * (1 - k) * (1 - k) * Mathf.Clamp01(k * 9) * Mathf.Clamp01((1 - Mathf.Abs(y)) * 6); }),
+            // The glint of a facet: four thin points and a bright heart.
+            Shape(StarN, (x, y) =>
+            {
+                float d = Mathf.Sqrt(x * x + y * y), f = Mathf.Clamp01(1 - d);
+                return f * f * (0.022f / (Mathf.Abs(x) + 0.018f) + 0.022f / (Mathf.Abs(y) + 0.018f)) * 0.8f + Mathf.Exp(-d * d * 60);
+            }),
         });
         static void Warm()
         {
             if (_glow != null) return;
             float t0 = Time.realtimeSinceStartup;
             Prepare(); var px = _shapes.Result;
-            _glow = Tex(GlowN, px[0]); _rays = Tex(RaysN, px[1]); _seal = Tex(SealN, px[2]); _sheen = Tex(SheenN, px[3]);
+            _glow = Tex(GlowN, px[0]); _rays = Tex(RaysN, px[1]); _seal = Tex(SealN, px[2]); _sheen = Tex(SheenN, px[3]); _wave = Tex(WaveN, px[4]); _beam = Tex(BeamN, px[5]); _star = Tex(StarN, px[6]);
             _shapes = null;
             Debug.Log($"SBPERF summon shapes {(Time.realtimeSinceStartup - t0) * 1000:0.0} ms");
         }
-        public static void Ready() { if (Moves) Warm(); }
+        public static void Ready() { if (!Moves) return; Warm(); Sheets(); }
 
-        // The shard gathers light at c. t: seconds since the tap. The light takes the best rarity's colour in the last moments.
-        public static void Charge(Vector2 c, float t, Icons.Cur shard, Color own, Color best)
-        {
-            if (Event.current.type != EventType.Repaint) return;
-            Warm();
-            float u = UiMotion.Clamp01(t / UiMotion.ChargeSecs), tell = UiMotion.Smooth((t - UiMotion.ChargeSecs + UiMotion.TellSecs) / UiMotion.TellSecs);
-            var col = Color.Lerp(own, best, tell); float come = UiMotion.EaseOut(t / 0.2f), near = u * u;
-            Tinted(Around(c, 300 + 160 * near), _glow, A(col, come * (0.3f + 0.35f * u + 0.2f * tell)));
-            Turned(_rays, c, 420 + 90 * near, t * 40, A(col, come * near * 0.8f));
-            Turned(_seal, c, 300 - 40 * UiMotion.Smooth(u), -t * 70, A(col, come * (0.35f + 0.5f * u)));
-            for (int i = 0; i < 18; i++)   // sparks drawn in from all sides
-            {
-                float k = Mathf.Repeat(t * 1.5f + i * 0.381966f, 1), a = i * 2.39996f + t * 1.2f, d = 175 * (1 - k * k) + 14, s = 7 + 5 * k;
-                Tinted(Around(c + new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * d, s * 2), _glow, A(Color.Lerp(col, Color.white, 0.55f), come * Mathf.Sin(k * Mathf.PI)));
-            }
-            float size = 78 * (0.6f + 0.4f * come + 0.22f * near), shake = 2.4f * near;
-            var p = c + new Vector2(Mathf.Sin(t * 71) * shake, Mathf.Sin(t * 57 + 1) * shake);
-            Icons.Currency(Around(p, size), shard, come * UiMotion.Smooth(u * 1.4f));   // the stone itself flares
-            Tinted(Around(p, size * 1.7f), _glow, A(Color.Lerp(col, Color.white, 0.7f), tell * 0.85f));
-        }
-        // The light let go behind the dialog as it opens (t from the end of the charge).
-        public static void Burst(Vector2 c, float t, Color best)
-        {
-            float k = t / 0.5f; if (k >= 1 || k < 0 || Event.current.type != EventType.Repaint) return;
-            Warm(); float e = UiMotion.EaseOut(k);
-            Tinted(Around(c, 460 + 700 * e), _glow, A(Color.Lerp(best, Color.white, 0.35f), 0.7f * (1 - k)));
-            Turned(_rays, c, 520 + 900 * e, 32 + 30 * k, A(best, 0.8f * (1 - k)));
-            Turned(_seal, c, 260 + 700 * e, -56 - 40 * k, A(best, 0.7f * (1 - k)));
-        }
         // Light behind the best card once it has turned: it dies away, and stays, slowly turning, behind a Legendary or better.
         public static void Halo(Rect card, float t, Rarity rarity)
         {
@@ -231,7 +212,7 @@ namespace Sigilbound.Client
                 bool back = _pageBack || (_shown == ScreenId.Equip && Screen == ScreenId.Hero);
                 _pageDir = cut ? 0 : UiMotion.PageDir(NavTab(_shown), NavTab(Screen), TabRoot(_shown), TabRoot(Screen), back);
                 _pageFrom = cut ? null : BackdropOf(_shown); _pageT0 = Motion.Now;
-                if (Screen == ScreenId.Summon) Motion.Ready();
+                if (Screen == ScreenId.Summon) Motion.Ready(); else if (_shown == ScreenId.Summon) Motion.DropSheets();
             }
             _shown = Screen; _shownSet = true; _pageBack = false;
         }
@@ -265,7 +246,7 @@ namespace Sigilbound.Client
         // Grows and fades the dialog in; what is drawn until ModalSettled moves with it.
         void ModalIn(Rect box)
         {
-            float t = Motion.Now - (_reveal != null && Motion.Moves ? _reveal.T0 + UiMotion.ChargeSecs : _modalT0);
+            float t = Motion.Now - (_reveal != null && Motion.Moves ? _reveal.T0 + _reveal.Open : _modalT0);
             if (!Motion.On || t >= UiMotion.ModalSecs || Event.current.type != EventType.Repaint) return;
             _modalPushed = true; _modalMatrix = GUI.matrix;
             float s = UiMotion.ModalScale(t, Access.ReduceMotion);
@@ -278,50 +259,54 @@ namespace Sigilbound.Client
         // ---------- the summon reveal ----------
         sealed class SummonShow
         {
-            public float T0; public int N, Best; public bool Landed; public Action Land; public string Title; public Icons.Cur Shard; public Color Own, Colour;
+            public float T0, Open; public int N, Best, Steps; public bool Burst, Skipped; public bool Landed; public Action Land; public string Title; public Icons.Cur Shard; public Color Own, Colour;
             public float T => Motion.Now - T0;
-            public bool Charging => T < UiMotion.ChargeSecs;
+            public bool Charging => T < Open;
         }
         SummonShow _reveal;
         // Starts when DoSummon has opened its dialog. land: the fanfare and the burst, as the best card turns. title: once its face shows.
-        void StartReveal(int n, int best, Icons.Cur shard, Color own, Color colour, string title, Action land)
+        void StartReveal(int n, int best, Icons.Cur shard, Color own, Rarity rarity, string title, Action land)
         {
-            _reveal = new SummonShow { N = n, Best = best, Shard = shard, Own = own, Colour = colour, Title = title, Land = land, T0 = Motion.Now - (Motion.Moves ? 0 : 1000) };
+            int steps = StoneOpening.Steps(rarity);
+            _reveal = new SummonShow { N = n, Best = best, Shard = shard, Own = own, Colour = Palette.Rarity(rarity), Title = title, Land = land, Steps = steps, Open = StoneOpening.OpenAt(steps),
+                T0 = Motion.Now - (Motion.Moves ? 0 : 1000), Skipped = !Motion.Moves };
+            if (Motion.Moves) Sound.I?.Opening(rarity);
             RevealTick();
         }
         void RevealTick()
         {
             if (_reveal == null) return;
-            if (!ModalOpen) { _reveal = null; return; }
-            if (!_reveal.Landed && _reveal.T >= UiMotion.LandAt(_reveal.N)) { _reveal.Landed = true; _reveal.Land(); }
-            if (_reveal.T >= UiMotion.NameAt(_reveal.N)) _modalTitle = _reveal.Title;
+            if (!ModalOpen) { Sound.I?.StopOpening(); _reveal = null; return; }
+            if (!_reveal.Burst && _reveal.T >= StoneOpening.BurstAt(_reveal.Steps)) { _reveal.Burst = true; if (!_reveal.Skipped) Sound.I?.StoneBurst(_reveal.Steps); }
+            if (!_reveal.Landed && _reveal.T >= UiMotion.LandAt(_reveal.N, _reveal.Open)) { _reveal.Landed = true; _reveal.Land(); }
+            if (_reveal.T >= UiMotion.NameAt(_reveal.N, _reveal.Open)) _modalTitle = _reveal.Title;
         }
         // A tap (or Back) before every card is up goes straight there. True when it was the reveal's, so nothing else may take it.
         bool SkipReveal()
         {
-            if (_reveal == null || !UiMotion.TapIsForReveal(_reveal.T, _reveal.N)) return false;
-            if (UiMotion.TapSkips(_reveal.T, _reveal.N)) { _reveal.T0 = Motion.Now - UiMotion.RevealSecs(_reveal.N); RevealTick(); }
+            if (_reveal == null || !UiMotion.TapIsForReveal(_reveal.T, _reveal.N, _reveal.Open)) return false;
+            if (UiMotion.TapSkips(_reveal.T, _reveal.N, _reveal.Open))
+            {
+                if (_reveal.Charging) { _reveal.Skipped = true; Sound.I?.StopOpening(); }   // nothing of a burst that wasn't seen
+                _reveal.T0 = Motion.Now - UiMotion.RevealSecs(_reveal.N, _reveal.Open); RevealTick();
+            }
             return true;
         }
-        // The charge, instead of the dialog. False once the dialog should be drawn.
+        // The stone breaking open, instead of the dialog. False once the dialog should be drawn; its last pieces fly on behind it.
         bool DrawReveal(Rect safe)
         {
             if (_reveal == null) return false;
             if (Event.current.type == EventType.MouseDown && SkipReveal()) { Event.current.Use(); return true; }   // the tap that skips never lands on a button
-            if (_reveal.Charging)
-            {
-                Motion.Charge(safe.center, _reveal.T, _reveal.Shard, _reveal.Own, _reveal.Colour);
-                if (!ShotNoHints && _reveal.T > 0.3f) Ui.Text(new Rect(safe.x, safe.yMax - 54, safe.width, 20), Loc.T("summon.skip", "Tap to skip"), 12, Palette.Hex("#c4b89f"), FontStyle.Normal, TextAnchor.MiddleCenter);
-                return true;
-            }
-            if (Motion.Moves) Motion.Burst(safe.center, _reveal.T - UiMotion.ChargeSecs, _reveal.Colour);
-            return false;
+            if (!_reveal.Skipped) Motion.Opening(Ui.Screen01, safe.center, _reveal.T, _reveal.Steps, _reveal.N, _reveal.Shard, _reveal.Own);
+            if (!_reveal.Charging) return false;
+            if (!ShotNoHints && _reveal.T > 0.3f) Ui.Text(new Rect(safe.x, safe.yMax - 34, safe.width, 20), Loc.T("summon.skip", "Tap to skip"), 12, Palette.Hex("#c4b89f"), FontStyle.Normal, TextAnchor.MiddleCenter);
+            return true;
         }
-        void BestHalo(Rect card, Rarity rarity) { if (_reveal != null) Motion.Halo(card, _reveal.T - UiMotion.LandAt(_reveal.N) - UiMotion.FlipSecs / 2, rarity); }
+        void BestHalo(Rect card, Rarity rarity) { if (_reveal != null) Motion.Halo(card, _reveal.T - UiMotion.LandAt(_reveal.N, _reveal.Open) - UiMotion.FlipSecs / 2, rarity); }
         // Card i of the summon: its back until it turns, then face. The face's own light follows.
         void TurnCard(Rect r, int i, Rarity rarity, Action<Rect> face)
         {
-            float t = _reveal == null ? 1000 : _reveal.T - UiMotion.FlipAt(i, _reveal.N, _reveal.Best);
+            float t = _reveal == null ? 1000 : _reveal.T - UiMotion.FlipAt(i, _reveal.N, _reveal.Best, _reveal.Open);
             if (t >= UiMotion.FlipSecs) { face(r); Motion.Sheen(r, t - UiMotion.FlipSecs, rarity); return; }
             var (w, on) = t <= 0 ? (1f, false) : UiMotion.Flip(t);
             bool paint = Event.current.type == EventType.Repaint; var keep = GUI.matrix;
@@ -336,6 +321,6 @@ namespace Sigilbound.Client
             if (paint) GUI.matrix = keep;
         }
         // The words under a card come up once it has turned.
-        float RevealWords => _reveal == null ? 1 : UiMotion.EaseOut((_reveal.T - UiMotion.RevealSecs(_reveal.N)) / 0.2f);
+        float RevealWords => _reveal == null ? 1 : UiMotion.EaseOut((_reveal.T - UiMotion.RevealSecs(_reveal.N, _reveal.Open)) / 0.2f);
     }
 }

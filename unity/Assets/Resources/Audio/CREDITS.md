@@ -101,6 +101,12 @@ no samples, no third-party material; they belong to the project. Measurements of
 synthesized from scratch in numpy/scipy (sines, saws, filtered noise, a generated stereo reverb). No samples or
 third-party material: project work.
 
+## A summon stone breaking open (2026-12-27, `unity/Tools~/audio/make_opening.py`)
+
+`sfx_open_common`, `sfx_open_rare`, `sfx_open_epic`, `sfx_open_legendary`, `sfx_open_mythical`, `sfx_open_burst` and
+`sfx_open_burst_big` are synthesized from scratch in numpy/scipy with the voices of `make_summon.py`. No samples or
+third-party material: project work.
+
 ## UI sound family (2026-12-05, `unity/Tools~/audio/make_ui.py`)
 
 The `sfx_ui_*` files (taps, Back, toggles, deny, rewards by size, level and rank up, the login claim) are synthesized
@@ -173,6 +179,7 @@ under `unity/Assets/`, Section a heading of this file, Credit the line on the in
 | `Resources/Audio/sfx_summon_*.ogg` | Procedural sounds and music (made for Sigilbound) | Sigilbound (project music and sound) |
 | `Resources/Audio/sfx_life_*.ogg` | Arena life sounds (2026-12-26, `unity/Tools~/audio/make_life.py`) | Sigilbound (project music and sound) |
 | `Resources/Audio/sfx_reveal_*.ogg` | Summon reveal fanfares (2026-12-05, `unity/Tools~/audio/make_summon.py`) | Sigilbound (project music and sound) |
+| `Resources/Audio/sfx_open_*.ogg` | A summon stone breaking open (2026-12-27, `unity/Tools~/audio/make_opening.py`) | Sigilbound (project music and sound) |
 | `Resources/Audio/sfx_ui_*.ogg` | UI sound family (2026-12-05, `unity/Tools~/audio/make_ui.py`) | Sigilbound (project music and sound) |
 | `Resources/Audio/sfx_hells_puzzle.ogg` | Procedural sounds and music (made for Sigilbound) | Sigilbound (project music and sound) |
 | `Resources/Audio/sfx_titan_bolt*.ogg` | Procedural sounds and music (made for Sigilbound) | Sigilbound (project music and sound) |

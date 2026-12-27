@@ -1,4 +1,5 @@
 // Menu screens (immediate-mode GUI on the 390-point logical canvas).
+using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
 using Sigilbound.Core;
@@ -904,6 +905,11 @@ namespace Sigilbound.Client
             if (res.Count == 0) { Toast("Not enough shards."); return; }
             Save();
             TelemetryHooks.Summon(s.ToString(), res.Select(h => Hero(h.id).Rarity));
+            ShowSummon(s, n, res, joined);
+        }
+        // What a summon brought. Also called by the review film (ShotsMode.Video), with heroes it picks itself.
+        void ShowSummon(Shard s, int n, List<HeroSave> res, List<HeroSave> joined)
+        {
             var best = res.Max(h => Hero(h.id).Rarity);
             // The best rarity's reveal fanfare (Core/RevealAudio): one cue, so a 10-pull never stacks into noise (L273).
             // It lands as the best card turns over (Motion.cs), and the dialog's title names it once its face shows.
@@ -956,7 +962,7 @@ namespace Sigilbound.Client
                 int hit = Ui.ButtonRow(new Rect(b.x, b.yMax - tp, b.width, tp), row);
                 if (hit == 0) CloseModal(); else if (hit == 1) DoSummon(s, n);
             }, grid ? Mathf.Max(ModalW, gridW + 32) : ModalW);
-            StartReveal(res.Count, bestAt, Icons.ShardCur(s), ShardColor(s), Palette.Rarity(best), best == Rarity.Legendary ? "LEGENDARY!" : "Summoned!", Land);
+            StartReveal(res.Count, bestAt, Icons.ShardCur(s), ShardColor(s), best, best == Rarity.Legendary ? "LEGENDARY!" : "Summoned!", Land);
         }
 
         // ---------- titan ----------

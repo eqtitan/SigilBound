@@ -3,7 +3,7 @@
 // AudioImportRules applies it. To fit the approved audio under the tester size line, everything imports at 0.35 except
 // the short sounds heard most often, which measured roughest at 0.35 (the hits' crack, 1.5-1.9 dB more spectral error in
 // 2-12 kHz) and cost little to keep: hits, armour, crits, swings, casts, statuses, deaths, arrows, UI and the summon
-// reveals stay at 0.5, and the Home theme (sparse mono, roughest below 2 kHz at 0.35) stays at 0.45. Saves about 0.70 MB.
+// reveals (with the stone breaking open before them) stay at 0.5, and the Home theme (sparse mono, roughest below 2 kHz at 0.35) stays at 0.45. Saves about 0.70 MB.
 using System;
 
 namespace Sigilbound.Core
@@ -16,7 +16,7 @@ namespace Sigilbound.Core
         {
             "sfx_hit_", "sfx_armour_", "sfx_crit", "sfx_swing_", "sfx_cast_", "sfx_arrow", "sfx_buff", "sfx_debuff", "sfx_poison",
             "sfx_shield", "sfx_stun", "sfx_heal", "sfx_kill", "sfx_downed", "sfx_ui_", "sfx_tap", "sfx_confirm", "sfx_reward",
-            "sfx_reveal_", "hurt", "coin", "level_up",
+            "sfx_reveal_", "sfx_open_", "hurt", "coin", "level_up",
             // lead 2026-12-14 (#240, owner rule "keep hits and UI as now"): the kill sound and the summon rarity fanfares stay as testers have them
             "big_kill", "sfx_summon_",
         };
