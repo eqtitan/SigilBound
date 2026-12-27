@@ -40,7 +40,7 @@ namespace Sigilbound.Client
         static readonly Pal CURSE = new Pal { Core = L(2.6f, 1.2f, 4.0f), Main = L(1.5f, 0.4f, 3.0f), Deep = L(0.4f, 0.08f, 0.9f) };
         static readonly Pal AQUA = new Pal { Core = L(1.8f, 3.4f, 4.2f), Main = L(0.5f, 1.9f, 3.8f), Deep = L(0.1f, 0.5f, 1.4f) };
         static readonly Color DUST = new Color(0.46f, 0.4f, 0.33f, 1), STONE = new Color(0.62f, 0.56f, 0.5f, 1);
-        public static Pal Of(Element e) => Palettes[e.ToString().ToLowerInvariant()];
+        public static Pal Of(Element e) => Palettes[e == Blow ? "physical" : e.ToString().ToLowerInvariant()];
 
         readonly List<(Vector3 p, float t)> _buffGround = new List<(Vector3 p, float t)>(), _hitGround = new List<(Vector3 p, float t)>();
         // L412 round 3: while an area flood lies on the ground (AreaGround: its centre, reach and end), a unit inside it gets
@@ -593,6 +593,7 @@ namespace Sigilbound.Client
         //   shadow - inky smoke, curling tendrils and void sparks
         void Detail(Vector3 p, Element el, float s)
         {
+            if (el == Blow) { Rubble(p, s); return; }
             var P = Of(el); var g = Ground(p);
             switch (el)
             {
@@ -742,7 +743,7 @@ namespace Sigilbound.Client
         public void Slash(Vector3 pos, Element el, Vector3 dir)
         {
             var P = Of(el);
-            StartCoroutine(SlashRoutine(pos, P, dir));
+            StartCoroutine(el == Blow ? ClawRoutine(pos, dir) : SlashRoutine(pos, P, dir));
             Sparks(pos, N(12), P.Core, 3.4f, 0.1f, 0.35f);
             Detail(pos, el, 0.4f);
         }
@@ -1028,6 +1029,7 @@ namespace Sigilbound.Client
         // hits (scale ~0.6), a big one on its ultimates (~1.4). Coloured from the hero's element palette.
         public void Signature(Vector3 pos, Element el, Motif m, float scale = 1f)
         {
+            if (el == Blow) { Rubble(pos, scale); return; }
             var P = Of(el); float s = scale; int n = N(14 * s);
             Vector3 Out(float spd) { var d = Random.onUnitSphere; d.y = Mathf.Abs(d.y) * 0.6f; return d * spd * Random.Range(0.5f, 1f); }
             Color Pale(Color c, float w) => Color.Lerp(c, new Color(3, 3, 3, 1), w);

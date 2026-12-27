@@ -175,7 +175,7 @@ namespace Sigilbound.Client
             {
                 if (!kv.Key.Titan || !kv.Key.Alive || kv.Value == null) continue;
                 var body = TitanBody.Of(kv.Value); var at = body != null ? body.ChestPoint(kv.Value) : kv.Value.Center;
-                fx.Impact(at, h.Element, false); fx.Signature(at, h.Element, HeroSignatures.Of(heroId, h.Element), idx == 2 ? 1.0f : 0.9f);
+                fx.Impact(at, SkillFx.LookOf(heroId, h.Element), false); fx.Signature(at, SkillFx.LookOf(heroId, h.Element), HeroSignatures.Of(heroId, h.Element), idx == 2 ? 1.0f : 0.9f);
                 if (idx == 2) ArenaEvents.RaiseShock(kv.Value.transform.position, 1f, false);
                 return true;
             }
@@ -194,7 +194,7 @@ namespace Sigilbound.Client
                 var v = kv.Value;
                 if (v.Busy) return "busy";
                 var body = TitanBody.Of(v); var at = body != null ? body.ChestPoint(v) : v.Center;
-                var el = h != null ? h.Element : _lastEl; var fam = Impact.FamilyOf(heroId);
+                var el = h != null ? SkillFx.LookOf(heroId, h.Element) : _lastEl; var fam = Impact.FamilyOf(heroId);
                 Sound.I?.Hit(fam, true, Sound.ArmourOf(kv.Key), Sound.PanOf(at), 0.8f);
                 if (SkillFx.I != null) { SkillFx.I.Impact(at, el, true); if (h != null) SkillFx.I.Signature(at, el, HeroSignatures.Of(heroId, el), 0.9f); }
                 v.Hit(true);

@@ -48,7 +48,10 @@ static class GloamTests
               && p0.Addons.Any(a => a.Kind == AddonKind.Wings && a.Bones.Contains("wisp_wing_l")), "gloam: claws rigid on both hands, Wisp's wings flutter and swing");
         var st = AnimStyle.Hd("gloam");
         check(st.Strike.SequenceEqual(new[] { "Sig_Gloam_BarrowRake", "Sig_Gloam_RisingClaw" }) && st.Ready == "Sig_Gloam_Idle" && st.Support == "Sig_Gloam_LockTheDoors" && HeroUlts.ClipFor("gloam") == "Sig_Gloam_LanternFlare",
-              "gloam: his own claw strikes, prowl, Lock the Doors and Lantern Flare");
+              "gloam: his own claw strikes, prowl, Lock the Doors and Barrow Breaker");
+        // Owner, 2026-12-27: all physical damage. Blows drawn as claws, dust and stone; element, numbers and role unchanged.
+        check(Blows.Is("gloam") && !Blows.Is("nyssa") && g.Element == Element.Shadow && g.Role == Role.Defense && g.Skills.Select(k => k.Name).SequenceEqual(new[] { "Barrow Claw", "Lock the Doors", "Barrow Breaker" })
+              && g.Skills[0].Mult == 1.35 && g.Skills[1].Mult == 0 && g.Skills[2].Mult == 1.2 && g.Skills[2].Cooldown == 5, "gloam: fights with physical blows, his power, element and role unchanged");
         check(p0 != null && p0.ClipSets.SequenceEqual(new[] { "gloam", "biped" }) && p0.MoveOffsets.Count == 0, "gloam: his moves come from his own clip set first (keyed on his own proportions), with no corrections to shared clips left");
         // ground clamp and companion rules
         // the lying clamp (Ashmira, 2026-12-11): the clamp waits for the trunk

@@ -277,7 +277,7 @@ Designs: `docs/sigilbound/concepts/new_heroes.json` and `NEW_HEROES.md`. Brought
 
 | Id | Name | Rarity | Element | Role | Species | Lore |
 |---|---|---|---|---|---|---|
-| `gloam` | Gloam Barrowgate | Legendary | Shadow | Defense | hunched barrow-keeper (brute), with Wisp the lantern-moth | Night-watchman of the Wraithmoor barrows: he locks the old doors each dusk so the dead can rest, and walks the same round every night. Passive Wisp's Flare: while he Taunts, Wisp flares at whoever strikes him (ATK Down); his ultimate flares at every enemy. Dedicated to Sam Kieth (1963 – 2026). |
+| `gloam` | Gloam Barrowgate | Legendary | Shadow | Defense | hunched barrow-keeper (brute), with Wisp the lantern-moth | Night-watchman of the Wraithmoor barrows: he locks the old doors each dusk so the dead can rest, and walks the same round every night. Passive Wisp's Flare: while he Taunts, Wisp flares at whoever strikes him (ATK Down); his blows are all physical (claws, fists, broken ground; owner 2026-12-27) and his ultimate, Barrow Breaker, splits the ground under every enemy. Dedicated to Sam Kieth (1963 – 2026). |
 | `edda` | Edda Ashoath | Legendary | Light | Support | human | Edda buried her whole company in the ash of Ashgrave Pass and swore on each grave to stand where they fell. She has kept every vow so far, and there is still room on her mace for more. |
 
 ## Creature heroes
