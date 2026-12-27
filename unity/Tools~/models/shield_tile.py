@@ -69,6 +69,10 @@ def longboard():                                           # Perrin: a tall boat
     c = planks(3.2, (104, 74, 47)); bar(c, [(.985, 0), (.985, 1)], .13, (98, 103, 111), 7); disc(c, 1, 1, .36, (132, 138, 150), 1.25); return c
 
 
+def boards():                                              # Dunstan: plain oak boards, the steel is all in the rim
+    return planks(2.5, (122, 88, 52))
+
+
 def hull():                                                # Thessaly: a ship's bow, slate-blue planks under a steel prow
     c = planks(1, (50, 68, 82)); C = c.load(); f = noise.load(); g = noise.resize((max(8, fw // 40), max(8, fh // 6))).resize((fw, fh), Image.BICUBIC).load(); tone = [random.uniform(.84, 1.14) for _ in range(40)]
     for y in range(fh):
