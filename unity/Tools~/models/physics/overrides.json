@@ -181,6 +181,14 @@
   "verdict": "SHIP",
   "note": "Death01 cape lag as accepted for batch 1"
  },
+ "hartwin": {
+  "chains": [
+   "cape"
+  ],
+  "batch": 2,
+  "verdict": "SHIP",
+  "note": "Lucan's cape and chains on the rebuilt model (2026-12-27)"
+ },
  "lucan": {
   "chains": [
    "cape"
