@@ -5,6 +5,8 @@
 # A merged branch's entry goes ON TOP with the merge date, never at the date it was written: the game only shows
 # entries above the last one a player saw (ChangelogTests checks this against Tests~/fixtures/changelog-released.txt).
 
+## 2026-12-27 | Hartwin Sunhorn, rebuilt
+new: Hartwin has a whole new model, made to match his portrait: white and gold plate, golden antlers with bells, a sun halo and a great hammer he really holds.
 ## 2026-12-27 | Three-cornered hats show the face
 change: Perrin, Hendrick, Pike and Thessaly wear their three-cornered hats further back, so you can see their faces in battle.
 ## 2026-12-27 | Hilde and Edric take their caps off
