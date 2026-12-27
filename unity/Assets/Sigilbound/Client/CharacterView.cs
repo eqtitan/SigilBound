@@ -446,7 +446,7 @@ namespace Sigilbound.Client
             // heroes add a slow ember-orbit ring (MYTHICAL.md).
             if (Unit.Template.Rarity >= Rarity.Legendary && !Unit.Titan && SkillFx.I != null && (Quality.I == null || Quality.I.Tier > 0) && Time.time >= _auraAt)
             {
-                _auraAt = Time.time + 0.35f; SkillFx.I.Aura(transform.position, Unit.El, HeroSignatures.Of(Unit.Template.Id, Unit.El));
+                _auraAt = Time.time + 0.35f; SkillFx.I.Aura(transform.position, SkillFx.LookOf(Unit), HeroSignatures.Of(Unit.Template.Id, Unit.El));
                 if (Unit.Template.Rarity == Rarity.Mythical) SkillFx.I.EmberOrbit(transform.position, Time.time);
             }
             FollowForm();
@@ -629,7 +629,7 @@ namespace Sigilbound.Client
                     Vector3 to = _home + dir.normalized * 0.3f;
                     for (float k = 0; k < 1; k += Time.deltaTime / 0.15f) { transform.position = Vector3.Lerp(_home, to, Ease(k)); yield return null; }
                 }
-                SkillFx.I?.WeaponTrail(BodyShaper.Find(m.Root.transform, "hand_r"), Unit.El, 1.0f, Unit.Template.Id == SkillFx.AshId);
+                if (!Blows.Is(Unit.Template.Id)) SkillFx.I?.WeaponTrail(BodyShaper.Find(m.Root.transform, "hand_r"), Unit.El, 1.0f, Unit.Template.Id == SkillFx.AshId);
                 m.Play(uc, false, 0.1f, (float)Impact.SpeedOf(uc));
                 yield return m.WaitNormalized((float)HeroUlts.Impact[uc], 2.5f);
                 m.SnapNormalized((float)HeroUlts.Impact[uc]);
@@ -639,7 +639,7 @@ namespace Sigilbound.Client
             {
                 Vector3 to = _home + dir * Mathf.Max(0.35f, 1 - MeleeStop / Mathf.Max(MeleeStop + 0.05f, dir.magnitude));
                 yield return RunTo(_home, to, false);
-                SkillFx.I?.WeaponTrail(BodyShaper.Find(m.Root.transform, "hand_r") ?? BodyShaper.Find(m.Root.transform, "Hand.R"), Unit.El, 0.45f, Unit.Template.Id == SkillFx.AshId);
+                if (!Blows.Is(Unit.Template.Id)) SkillFx.I?.WeaponTrail(BodyShaper.Find(m.Root.transform, "hand_r") ?? BodyShaper.Find(m.Root.transform, "Hand.R"), Unit.El, 0.45f, Unit.Template.Id == SkillFx.AshId);
                 string strike = null;
                 if (!m.HasSkill(skill)) { m.Strike(); strike = m.LastStrike; } else m.Skill(skill);
                 // Contact at the measured contact frame of the clip that plays (ANIMATION_STANDARD.md 1), the family's

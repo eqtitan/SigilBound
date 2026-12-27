@@ -310,7 +310,7 @@
    }
   ],
   "verdict": "pending (feat/gloam frame sweep)",
-  "note": "fused TRELLIS body: the tabard's free lower panels (front and back) and the rebuilt key ring are chosen by box, not by the classifier (L040); cape kind = FloorBand on the floor (L043)"
+  "note": "2026-12-26 resculpt: gloam_build.py places the tabard chains (sb_20..27) and the key ring (sb_64) itself, with their weights. Never run physics_rig.py on him: the boxes above belong to the 2026-11-29 body"
  },
  "leofric": {
   "chains": [
