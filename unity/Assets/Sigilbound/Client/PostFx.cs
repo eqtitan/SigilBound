@@ -118,8 +118,17 @@ namespace Sigilbound.Client
 
         // Battle arena grade (postfx2 lutPresetForChapter: chapter % 10 themes, the Titan caldera).
         // night: Hard mode and the routes' night stops: a cooler, slightly less saturated grade.
+        static (int, bool, bool, bool) _last; static bool _town;
+        // The home town is painted with its own night: a neutral grade while it stands, then the arena's again (TownView).
+        public static void Town(bool on)
+        {
+            if (_town == on) return;
+            var l = _last; _town = on;
+            if (on) { SetArena(0, false, false); _last = l; } else SetArena(l.Item1, l.Item2, l.Item3, l.Item4);
+        }
         public static void SetArena(int chapter, bool titan, bool battle, bool night = false)
         {
+            _last = (chapter, titan, battle, night);
 #if SB_URP
             Ensure();
             var g = !battle ? Neutral : titan ? Titan : Themes[Mathf.Clamp(Sigilbound.Core.GameData.ThemeOf(chapter), 0, Themes.Length - 1)];

@@ -512,12 +512,14 @@ namespace Sigilbound.Client
                 var pos = single ? new Vector3(0, 0, 0.4f) : new Vector3(LineupX(want.Select(x => x.def.Id).ToList(), i), 0, 0.6f + (i % 2) * 0.5f);
                 if (want.Count == 1 && !single) pos = new Vector3(0, 0, 0.6f);
                 var toCam = Arena.Cam.transform.position - pos; toCam.y = 0;
-                if (team)
+                float size = scale;
+                if (team && TownOn) { var (hx, hz) = Town.HeroSpot(i, want.Count); pos = new Vector3(hx, 0, hz); toCam = new Vector3(0, 0, -1); size = Town.HeroScale; }
+                else if (team)
                 {
                     pos = TeamPos(want.Select(x => x.def.Id).ToList(), i);
                     toCam = (Screen == ScreenId.Friends ? WallPos : new Vector3(0, 0, -9f)) - pos; toCam.y = 0;
                 }
-                var v = CharacterView.Create(u, pos, Quaternion.LookRotation(toCam, Vector3.up).eulerAngles.y, scale, GearAt(i));
+                var v = CharacterView.Create(u, pos, Quaternion.LookRotation(toCam, Vector3.up).eulerAngles.y, size, GearAt(i));
                 v.OnMenu = true;   // every menu hero is placed here; battles and review captures create their own views
                 if (PuzzleAt(i)) HellsPuzzle.Attach(v);
                 _lineup.Add(v);

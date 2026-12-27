@@ -100,7 +100,7 @@ namespace Sigilbound.Client
 
         void DrawHome(Rect area)
         {
-            if (Ui.Landscape) { DrawHomeWide(area); return; }
+            if (Ui.Landscape) { if (TownOn && (_town == null || _town.Shown)) DrawTown(area); else DrawHomeWide(area); return; }   // the town (App.Town.cs)
             var lay = HomeLayout.Portrait(new URect(area.x, area.y, area.width, area.height), Ui.H, Ui.Tap, Pad);
             var title = R(lay.title); var strip = R(lay.strip); var sheet = R(lay.sheet); var cta = R(lay.cta);
             LoadingPlaceholder.DrawLineup(Arena != null ? Arena.Cam : null, _lineup); // soft cards where heroes are still loading

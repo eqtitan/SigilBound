@@ -499,8 +499,10 @@ namespace Sigilbound.Client
         static string MenuKey(int chapter, int tier, SceneLight li) =>
             $"{chapter}|{tier}|{Mathf.RoundToInt(li.SkyElevation / 3f)}|{Mathf.RoundToInt(li.SunYaw / 5f)}|{Mathf.RoundToInt(li.SunPitch / 3f)}|{li.Night}|{li.DiscMoon}";
 
+        public System.Action BeforeBuild;   // the home town puts the arena's light back before a new arena reads or sets it (TownView)
         public void Build(int chapter, bool titan, bool interactive = false, int stage = -1, bool hard = false)
         {
+            BeforeBuild?.Invoke();
             long t0 = PerfLog.Now;
             BossTilt = !titan && stage == GameData.StagesPerChapter - 1;
             var set = titan || stage < 0 ? null : StoryScenes.Of(chapter, stage);
