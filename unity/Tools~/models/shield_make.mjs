@@ -77,8 +77,10 @@ if (mode === "make") {
   for (const sx of [-0.09, 0.09]) {
     const M = 10, V = [], at = (n, z) => [0, 1, 2].map((k) => AX[k] + Nn[k] * n + side[k] * z);
     for (let i = 0; i <= M; i++) { const w = Math.PI * i / M, y = -Math.sin(w), z = Math.cos(w), end = i === 0 || i === M; V.push([at(end ? (S.off ?? 0.115) - th : y * 0.066, z * 0.072), at(y, z).map((v, k) => v - AX[k])]); }
-    const b = nv + add.POSITION.length / 3; for (const [p, n] of V) for (const e of [-0.017, 0.017]) { add.POSITION.push(p[0] + (S.strapx ?? -0.1) + sx + e, p[1], p[2]); add.NORMAL.push(...n); add.TEXCOORD_0.push(...T.strap); add.JOINTS_0.push(BONE, 0, 0, 0); add.WEIGHTS_0.push(1, 0, 0, 0); }
-    for (let i = 0; i < M; i++) { const q = b + i * 2; keep.push(q, q + 1, q + 3, q, q + 3, q + 2, q, q + 3, q + 1, q, q + 2, q + 3); }   // both sides: a one-sided strap vanishes from inside
+    for (const f of [1, -1]) {   // both sides, each with its own points: a one-sided strap vanishes from inside, shared points have no normal
+      const b = nv + add.POSITION.length / 3; for (const [p, n] of V) for (const e of [-0.017, 0.017]) { add.POSITION.push(p[0] + (S.strapx ?? -0.1) + sx + e, p[1], p[2]); add.NORMAL.push(...n.map((v) => v * f)); add.TEXCOORD_0.push(...T.strap); add.JOINTS_0.push(BONE, 0, 0, 0); add.WEIGHTS_0.push(1, 0, 0, 0); }
+      for (let i = 0; i < M; i++) { const q = b + i * 2; if (f > 0) keep.push(q, q + 1, q + 3, q, q + 3, q + 2); else keep.push(q, q + 3, q + 1, q, q + 2, q + 3); }
+    }
   }
   console.log(`${id}: new shield ${add.POSITION.length / 3} vertices, ${(keep.length - (idx.length - 0)) / 3 | 0} triangles more than before in all`);
 }
