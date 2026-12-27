@@ -1,7 +1,7 @@
 // Saskia Emberbark: a woman of living bark with embers in the cracks, as on her card. The body and its weights are the free library's
 // female base body; roots, crown, leaves, halberd and bark shield are made here.
 import { sin, cos, PI, abs, min, max, clamp, mix, mixc, step, add, sub, unit, cross, dot, len, noise, fbm, spline, rng } from "../hero_build.mjs";
-export const donor = "wren", glow = 0.6;   // the game brightens glow maps a lot
+export const donor = "wren", glow = 0.34;   // the game brightens glow maps a lot
 const EMBER = [255, 126, 34];
 // bark: long ridges along the limb, dark cracks, embers in some of them (hot 0..1 says how many)
 const bark = (p, along, hot = 0.4, light = 1, k = 1) => {
@@ -12,7 +12,7 @@ const bark = (p, along, hot = 0.4, light = 1, k = 1) => {
 };
 const axis = (p) => (abs(p[0]) > 0.19 && p[1] > 1.25 ? [1, 0.1, 0] : [0.12, 1, 0]);
 const skinP = (q) => {
-  const [x, y, z] = q.p, head = step(1.49, 1.53, y); let r = bark(q.p, axis(q.p), 0.52 + 0.2 * step(0.25, 0.05, abs(y - 1.12)), 0.78);
+  const [x, y, z] = q.p, head = step(1.49, 1.53, y); let r = bark(q.p, axis(q.p), 0.30 + 0.25 * step(0.25, 0.05, abs(y - 1.12)), 0.9);
   if (head > 0) {   // the face: smooth pale wood, fine grain, dark round the eyes, thin embers at the temples
     const g = fbm(x * 95, y * 20, z * 95, 3), s = mixc([104, 64, 42], [160, 108, 72], g); const ey = Math.hypot((abs(x) - 0.031) * 0.85, y - 1.652); let c = mixc(s, [44, 24, 18], step(0.026, 0.012, ey) * step(0.03, 0.05, z) * 0.85);
     c = mixc(c, [92, 44, 34], step(0.024, 0.016, abs(x)) * step(0.0095, 0.005, abs(y - 1.588)) * step(0.05, 0.07, z) * 0.8);
@@ -25,7 +25,7 @@ const leafP = (kind) => (q) => {
   const s = q.s, a = abs(q.a - 0.5) * 2, vein = step(0.10, 0.02, a) + 0.6 * step(0.12, 0.02, abs(((s * 7 - a * 1.6) % 1 + 1) % 1 - 0.5)), n = fbm(q.p[0] * 70, q.p[1] * 70, q.p[2] * 70, 2);
   if (kind === "fire") { const c = mixc([232, 92, 24], [255, 190, 84], n * 0.8 + vein * 0.3 - s * 0.15); return { c, e: mixc([84, 26, 5], [120, 58, 14], n + vein * 0.3), g: 60 }; }
   const c = mixc(mixc(...(kind === "brown" ? [[62, 40, 24], [122, 80, 46]] : [[40, 46, 20], [92, 94, 42]]), n), [140, 128, 70], vein * 0.35), tip = clamp(step(0.55, 1, s) + step(0.8, 1, a) * 0.5 + (n - 0.5) * 0.4);
-  return { c: mixc(c, [128, 58, 24], tip * 0.85), e: [0, 0, 0], g: 44 };
+  return { c: mixc(c, [128, 58, 24], tip * 0.85), e: [0, 0, 0], g: 10 };
 };
 export async function build(B) {
   const U = "universal-base-characters/Regular_Female_FullBody", R = rng(11), rr = (a, b) => a + (b - a) * R();
@@ -64,7 +64,7 @@ export async function build(B) {
   // leaf skirt in three rows, following the thighs a little less than the legs themselves
   // one leaf goes with one place on the hips, or its two edges would be pulled apart by the two legs
   const legw = (cx) => (p) => { const m = 0.72 * step(0.95, 0.66, p[1]), l = step(-0.10, 0.10, cx); return { pelvis: 1 - m, thigh_l: m * l, thigh_r: m * (1 - l) }; }, green = leafP("green"), brown = leafP("brown");
-  [[0.80, 18, 0.24, 0.52, 0.30], [0.875, 18, 0.21, 0.50, 0.26], [0.965, 17, 0.19, 0.46, 0.22]].forEach(([y, n, L, , out], k) => { for (let i = 0; i < n; i++) { const a = 2 * PI * (i + k * 0.5) / n, d = [sin(a), 0, cos(a)], h = B.hit("body", [d[0] * 0.6, max(y, 0.9), -0.045 + d[2] * 0.6], [-d[0], 0, -d[2]]), rad = h ? Math.hypot(h.p[0], h.p[2] + 0.045) : 0.15, o = [d[0] * (rad + 0.010 + (2 - k) * 0.012), y + rr(-0.01, 0.01), -0.045 + d[2] * (rad + 0.010 + (2 - k) * 0.012)], l = L * rr(0.9, 1.12); B.leaf("skirt", o, unit([d[0] * out, -1, d[2] * out]), d, l, 0.092 * rr(0.95, 1.15), legw(d[0] * 0.17), (i + k) % 3 === 1 ? brown : green, { curl: rr(0.0, 0.12), density: 0.95, share: "skirt" + (i % 3) + k + ((i + k) % 3 === 1) }); } });
+  [[0.80, 18, 0.24, 0.52, 0.22], [0.875, 18, 0.21, 0.50, 0.18], [0.965, 17, 0.19, 0.46, 0.15]].forEach(([y, n, L, , out], k) => { for (let i = 0; i < n; i++) { const a = 2 * PI * (i + k * 0.5) / n, d = [sin(a), 0, cos(a)], h = B.hit("body", [d[0] * 0.6, max(y, 0.9), -0.045 + d[2] * 0.6], [-d[0], 0, -d[2]]), rad = h ? Math.hypot(h.p[0], h.p[2] + 0.045) : 0.15, o = [d[0] * (rad + 0.010 + (2 - k) * 0.012), y + rr(-0.01, 0.01), -0.045 + d[2] * (rad + 0.010 + (2 - k) * 0.012)], l = L * rr(0.9, 1.12); B.leaf("skirt", o, unit([d[0] * out, -1, d[2] * out]), d, l, 0.092 * rr(0.95, 1.15), legw(d[0] * 0.17), (i + k) % 3 === 1 ? brown : green, { curl: rr(0.0, 0.12), density: 0.95, share: "skirt" + (i % 3) + k + ((i + k) % 3 === 1) }); } });
   for (let k = 0; k < 2; k++) root((t) => { const a = 2 * PI * t + k; return [[0, 0.972 + 0.014 * sin(a * 3 + k * 2), -0.045], [sin(a), 0, cos(a)]]; }, 20, 0.0125, 5, 0.9);
 
   // halberd in the right fist

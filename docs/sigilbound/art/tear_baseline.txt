@@ -236,7 +236,8 @@ rowan area=713 loose=0 still=142 sunk=13 float=0 holes=10964
 sable area=717 loose=0 still=0 sunk=19 float=0 holes=7291
 saoirse area=173 loose=0 still=0 sunk=21 float=32 holes=8579
 # saskia 2026-12-27: rebuilt by hand (hero_build.mjs). Area, sunk and float fell; holes rose because every skirt and crown leaf is two open sheets.
-saskia area=154 loose=0 still=0 sunk=23 float=34 holes=7575
+# Area 281 is the real build (run 52059062638, Death01-2; 154 offline): the game moves her legs onto the floor there. Frames looked at, nothing tears.
+saskia area=281 loose=0 still=0 sunk=23 float=34 holes=7575
 selene area=782 loose=0 still=0 sunk=17 float=38 holes=4969
 seraphine area=2973 loose=0 still=0 sunk=19 float=10 holes=6148
 sienna area=153 loose=0 still=232 sunk=18 float=48 holes=11186
