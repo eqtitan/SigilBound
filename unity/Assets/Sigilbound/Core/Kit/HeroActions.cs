@@ -104,6 +104,8 @@ namespace Sigilbound.Core
             ["obrecht"] = new ActionSet { Idle = "Sig_Obrecht_Idle", Ready = "Sig_Obrecht_Idle", Strike = new[] { "Sig_Obrecht_PokerSlam", "Sig_Obrecht_RakeOut" }, Support = "Sig_Obrecht_Hearthguard", Win = "Sig_Obrecht_Win", Flourish = "Sig_Obrecht_Flourish" },
             ["nyssa"] = new ActionSet { Idle = "Sig_Nyssa_Idle", Ready = "Sig_Nyssa_Idle", Strike = new[] { "Sig_Nyssa_DuskSlash", "Sig_Nyssa_WingCut" }, Cast = "Sig_Nyssa_EyesInTheDark", Win = "Sig_Nyssa_Win", Flourish = "Sig_Nyssa_Flourish" },
             ["wick"] = new ActionSet { Idle = "Sig_Wick_Idle", Ready = "Sig_Wick_Idle", Cast = "Sig_Wick_LampSpark", Support = "Sig_Wick_HearthRite", Win = "Sig_Wick_Win", Flourish = "Sig_Wick_Flourish" },
+            // Aveline, a weaver: the hoop in her left hand is the loom and the shuttle, the empty right hand is the thread.
+            ["aveline"] = new ActionSet { Idle = "Sig_Aveline_Idle", Ready = "Sig_Aveline_Idle", Strike = new[] { "Sig_Aveline_ShuttleStrike" }, Support = "Sig_Aveline_WovenGale", Win = "Sig_Aveline_Win", Flourish = "Sig_Aveline_Flourish" },
             // Legendary. Clemence Brightlens (built by hand from her card, 2026-12-23): the shared sword and shield moves with her arms turned so the
             // blade and the ring of her lens shield stay clear of her head, chest and legs, hands closed (blenderforge/hand/arm_clear.py)
             ["clemence"] = new ActionSet { Idle = "Sig_Clemence_Ready", Ready = "Sig_Clemence_Ready", Strike = new[] { "Sig_Clemence_Strike" }, Cast = "Sig_Clemence_Cast", Win = "Sig_Clemence_Win", Flourish = "Sig_Clemence_Flourish",

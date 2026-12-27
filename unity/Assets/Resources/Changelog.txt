@@ -5,6 +5,8 @@
 # A merged branch's entry goes ON TOP with the merge date, never at the date it was written: the game only shows
 # entries above the last one a player saw (ChangelogTests checks this against Tests~/fixtures/changelog-released.txt).
 
+## 2026-12-27 | Aveline weaves the wind her own way
+new: Aveline has moves of her own: how she stands, strikes, blesses and celebrates, and her ultimate, where she gathers four threads low and rises with her hoop held high.
 ## 2026-12-27 | Obrecht, Nyssa and Saint Wick fight their own way
 new: Obrecht, Nyssa and Saint Wick have moves of their own: how they stand, attack, cast, celebrate, and their ultimates.
 new: Obrecht bends over his own fire and stands up roaring, Nyssa rises without a sound and drops on one foe with both daggers, and Saint Wick lights every lamp at once.

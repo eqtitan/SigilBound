@@ -2105,6 +2105,43 @@ clip("Sig_Wick_Flourish", (0, wi_ready),          # one more lamp: up on his toe
 idle_loop("Sig_Wick_Idle", wi_ready, (both(breath(2.0), lambda: hips(0.016, 0, 0), lambda: nod(0, yaw=-10)), both(breath(3.0), lambda: nod(-2)), both(breath(2.0), lambda: hips(-0.016, 0, 0), lambda: nod(0, yaw=8))))
 
 
+# ==================================================================== BATCH 6: Aveline (Legendary)
+# ---------------- AVELINE SKYLOOM (support, a weaver's hoop in her left hand, wings and a long gown, Gale): she weaves the wind, so the hoop is the loom and the empty right hand is the thread. Small steps, long arms.
+_lift = 0.0
+def av(on, l, r, tw=0.0, le=0.0, ti=0.0, head=(0, 0, 0), roll=0.0, body=0.0):
+    reset(); on(); twist(tw); lean(le); tilt(ti); nod(head[0], yaw=head[1], roll=head[2])
+    arm_to("l", V(*l[0]), V(*l[1])); arm_to("r", V(*r[0]), V(*r[1]))
+    if roll: roll_hand("l", roll)
+    if body: turn_body(body)
+    finish_pose(weapon_r=False, open_r=True, weapon_l=True)
+def avk(**kw): return lambda: av(**kw)
+def av_ready():
+    av(gown(0.0), ((0.6, -0.25, -0.76), (0.55, -0.75, -0.35)), ((-0.36, -0.02, -0.93), (-0.3, -0.5, -0.72)), tw=5, le=1, head=(-3, -4, 0))
+clip("Sig_Aveline_ShuttleStrike", (0, av_ready),  # the hoop drawn back at her left like a shuttle, then sent through them at full reach, her empty hand trailing the thread
+    (5, avk(on=gown(0.004), l=((0.8, 0.5, -0.35), (0.8, 0.4, 0.05)), r=((-0.5, -0.6, -0.6), (-0.3, -0.9, -0.1)), tw=26, le=-2, head=(-3, -20, 0))),
+    (9, avk(on=gown(0.004), l=((0.35, -0.92, -0.12), (0.18, -0.98, 0.02)), r=((-0.65, 0.1, -0.7), (-0.55, -0.45, -0.6)), tw=-22, le=9, head=(-6, 16, 0))),
+    (14, avk(on=gown(0.004), l=((0.38, -0.88, -0.22), (0.22, -0.96, -0.05)), r=((-0.65, 0.12, -0.7), (-0.55, -0.42, -0.62)), tw=-20, le=8, head=(-6, 14, 0))),
+    (27, av_ready))
+clip("Sig_Aveline_WovenGale", (0, av_ready),      # one pull of thread drawn across the hoop, then both arms opened: the cloth of the wind laid over all of them
+    (7, avk(on=gown(0.004), l=((0.5, -0.7, -0.5), (0.25, -0.95, -0.05)), r=((-0.4, -0.75, -0.5), (0.35, -0.92, -0.05)), tw=6, le=5, head=(10, -5, 0))),
+    (13, avk(on=gown(0.0), l=((0.85, -0.45, 0.1), (0.75, -0.55, 0.38)), r=((-0.85, -0.45, 0.1), (-0.75, -0.6, 0.3)), le=-6, head=(-9, 0, 0))),
+    (24, avk(on=gown(0.0), l=((0.88, -0.42, 0.02), (0.78, -0.55, 0.3)), r=((-0.88, -0.42, 0.02), (-0.78, -0.6, 0.2)), le=-5, head=(-8, 0, 0))),
+    (37, av_ready))
+clip("Sig_Aveline_FourWinds", (0, av_ready),      # she gathers the four threads low, one hand over the hoop, then rises with the hoop high and the other hand let go behind it (release 19)
+    (7, avk(on=gown(0.004), l=((0.6, -0.55, -0.6), (0.3, -0.9, -0.3)), r=((-0.6, -0.55, -0.6), (0.1, -0.95, -0.3)), tw=-6, le=10, head=(12, 0, 0))),
+    (14, avk(on=gown(0.004), l=((0.62, -0.5, -0.62), (0.32, -0.88, -0.36)), r=((-0.6, -0.5, -0.65), (0.12, -0.93, -0.36)), tw=-9, le=13, head=(14, 3, 0))),
+    (19, avk(on=gown(0.0), l=((0.72, -0.15, 0.7), (0.5, -0.15, 0.86)), r=((-0.92, -0.15, 0.2), (-0.8, -0.3, 0.5)), le=-9, head=(-15, 6, 0))),
+    (31, avk(on=gown(0.0), l=((0.76, -0.15, 0.64), (0.54, -0.15, 0.83)), r=((-0.94, -0.15, 0.12), (-0.83, -0.32, 0.42)), le=-8, head=(-13, 6, 0))),
+    (41, avk(on=gown(0.0), l=((0.72, -0.3, -0.3), (0.62, -0.7, 0.1)), r=((-0.7, -0.25, -0.45), (-0.6, -0.72, 0.1)), le=-2, head=(-6, 0, 0))),
+    (52, av_ready))
+_av_win = lambda d: dict(on=gown(0.0), l=((0.8, -0.15, 0.35 + d), (0.5, -0.2, 0.82)), r=((-0.62, -0.25, -0.72), (-0.45, -0.75, -0.25)), ti=-3, le=-4, head=(-8, 10, 3))
+clip("Sig_Aveline_Win", (0, av_ready), (12, avk(**_av_win(0.0))), (20, avk(**_av_win(0.14))), (28, avk(**_av_win(0.02))), (46, avk(**_av_win(0.07))))      # the hoop lifted to the light, to see how the cloth has come out
+clip("Sig_Aveline_Flourish", (0, av_ready),       # she draws one thread out of the air, long and slow, and lays it on the hoop
+    (14, avk(on=gown(0.0), l=((0.55, -0.6, -0.55), (0.3, -0.94, -0.05)), r=((-0.88, -0.2, 0.25), (-0.75, -0.35, 0.5)), tw=-8, le=-2, head=(-6, 16, 0))),
+    (32, avk(on=gown(0.0), l=((0.55, -0.62, -0.53), (0.28, -0.95, -0.02)), r=((-0.45, -0.72, -0.5), (0.3, -0.94, 0.0)), tw=5, le=4, head=(11, -5, 0))),
+    (54, av_ready))
+idle_loop("Sig_Aveline_Idle", av_ready, (both(breath(2.0, 0.0, 0.012), lambda: roll_hand("l", 8), lambda: nod(0, yaw=8)), both(breath(3.0), lambda: nod(-2)), both(breath(2.0, 0.0, -0.012), lambda: roll_hand("l", -6), lambda: nod(0, yaw=-8))))
+
 # ------------------------------------------------------------------ chain-weapon heroes (template, off unless CHAIN_SETS names them)
 import os
 if os.environ.get("CHAIN_SETS"): exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "chain_set.py")).read(), globals())
