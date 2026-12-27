@@ -21,7 +21,7 @@ const plate = (o = {}) => (q) => {
 const metalPaint = (f, amt = 0.25) => (q) => { const n = fbm(q.p[0] * 60, q.p[1] * 60, q.p[2] * 60, 3), up = q.n[1] * 0.18; return f(clamp(0.5 + up + (n - 0.5) * amt * 2)); };
 const fur = (q) => {
   const [x, y, z] = q.p, st = fbm(x * 190, y * 38, z * 60, 3), big = fbm(x * 18, y * 14, z * 18, 2);
-  let c = mixc([72, 42, 24], [152, 98, 58], st * 0.75 + big * 0.35 - 0.05);
+  let c = mixc([84, 60, 40], [160, 118, 80], st * 0.75 + big * 0.35 - 0.05);
   c = mixc(c, [198, 160, 118], step(0.02, 0.09, z) * step(1.72, 1.56, y) * 0.35);                              // pale throat
   c = mixc(c, [58, 36, 24], step(1.66, 1.50, y) * (0.35 + 0.5 * st));                                            // dark ruff
   if (z > 0.09) { c = mixc(c, [72, 44, 28], step(0.030, 0.0, abs(x)) * step(1.765, 1.80, y) * 0.55); c = mixc(c, [206, 176, 140], step(0.19, 0.225, z) * step(1.765, 1.735, y) * 0.8); }
@@ -53,8 +53,8 @@ export async function build(B) {
 
   // hooves with a fringe of fur
   for (const s of [1, -1]) { const S = s > 0 ? "l" : "r", x0 = s * 0.091, fw = (p) => { const b = step(0.02, 0.07, p[2]), c = step(0.09, 0.16, p[1]); return { ["ball_" + S]: b * (1 - c), ["foot_" + S]: (1 - b) * (1 - c), ["calf_" + S]: c }; };
-    B.sheet("fetlock", [[0.21, -0.075, 0.02, 0.02], [0.20, -0.075, 0.066, 0.07], [0.15, -0.065, 0.074, 0.084], [0.10, -0.035, 0.076, 0.110], [0.065, -0.012, 0.076, 0.122], [0.045, -0.005, 0.06, 0.10], [0.045, -0.005, 0, 0]].map(([y, z, rx, rz], q) => Array.from({ length: 19 }, (_, i) => { const a = 2 * PI * i / 18, j = q === 4 || q === 1 ? (i % 2 ? 0.016 : -0.012) : 0; return [x0 + sin(a) * rx, y + (q === 1 ? -j : -j), z + cos(a) * rz]; })), fw, (q) => { const n = fbm(q.p[0] * 170, q.p[1] * 40, q.p[2] * 170, 3); return { c: mixc([62, 38, 24], [158, 112, 76], n), g: 24 }; }, { density: 0.9 });
-    for (const t of [1, -1]) { const cx = x0 + t * 0.036; B.sheet("hooves", [[0.095, 0.03, 0.02, 0.03], [0.085, 0.030, 0.032, 0.066], [0.045, 0.042, 0.037, 0.088], [0.006, 0.050, 0.040, 0.105], [0.000, 0.050, 0.036, 0.098], [0.0, 0.05, 0, 0]].map(([y, z, rx, rz]) => Array.from({ length: 13 }, (_, i) => { const a = 2 * PI * i / 12, k = max(0, cos(a)); return [cx + sin(a) * rx * (1 - 0.35 * k * k) - t * 0.006 * k, y + 0.002, z + cos(a) * rz]; })), fw, (q) => { const n = fbm(q.p[0] * 60, q.p[1] * 200, q.p[2] * 60, 3); return { c: mixc([26, 18, 15], [92, 66, 50], n * 0.8 + q.n[1] * 0.2), g: 120 }; }, { density: 0.9 }); }
+    B.sheet("fetlock", [[0.21, -0.075, 0.02, 0.02], [0.20, -0.075, 0.066, 0.07], [0.15, -0.065, 0.074, 0.084], [0.10, -0.035, 0.076, 0.110], [0.065, -0.012, 0.076, 0.122], [0.045, -0.005, 0.06, 0.10], [0.045, -0.005, 0, 0]].map(([y, z, rx, rz], q) => Array.from({ length: 19 }, (_, i) => { const a = 2 * PI * i / 18, j = q === 4 || q === 1 ? (i % 2 ? 0.016 : -0.012) : 0; return [x0 + sin(a) * rx, y + (q === 1 ? -j : -j), z + cos(a) * rz]; })), fw, (q) => { const n = fbm(q.p[0] * 170, q.p[1] * 40, q.p[2] * 170, 3); return { c: mixc([104, 78, 56], [190, 150, 112], n), g: 24 }; }, { density: 0.9 });
+    for (const t of [1, -1]) { const cx = x0 + t * 0.036; B.sheet("hooves", [[0.095, 0.03, 0.02, 0.03], [0.085, 0.030, 0.032, 0.066], [0.045, 0.042, 0.037, 0.088], [0.006, 0.050, 0.040, 0.105], [0.000, 0.050, 0.036, 0.098], [0.0, 0.05, 0, 0]].map(([y, z, rx, rz]) => Array.from({ length: 13 }, (_, i) => { const a = 2 * PI * i / 12, k = max(0, cos(a)); return [cx + sin(a) * rx * (1 - 0.35 * k * k) - t * 0.006 * k, y + 0.002, z + cos(a) * rz]; })), fw, (q) => { const n = fbm(q.p[0] * 60, q.p[1] * 200, q.p[2] * 60, 3); return { c: mixc([62, 48, 40], [138, 110, 88], n * 0.8 + q.n[1] * 0.2), g: 120 }; }, { density: 0.9 }); }
   }
   // belt with a sun buckle
   const beltR = [[1.052, 0], [1.054, 0.006], [1.094, 0.006], [1.096, 0]].map(([y, k]) => Array.from({ length: 25 }, (_, i) => { const a = 2 * PI * i / 24; return [sin(a) * (0.176 + k), y, cos(a) * (0.142 + k) + 0.004]; }));
@@ -75,7 +75,7 @@ export async function build(B) {
     const e0 = [s * 0.062, 1.842, -0.02], ed = unit([s * 1, 0.16, -0.12]), ew = unit([0, 0.86, 0.35]), en = cross(ed, ew).map((x) => x * s);
     const earRow = (t, w, k) => Array.from({ length: 7 }, (_, i) => { const a = -1 + i / 3; return add(add(add(e0, ed, t * 0.155), ew, a * w), en, (a * a - 0.45) * w * 0.75 + k); });
     const ES = [[0, 0.016], [0.18, 0.030], [0.42, 0.038], [0.68, 0.031], [0.88, 0.016], [1, 0.001]];
-    for (const k of [1, -1]) B.sheet("ears", ES.map(([t, w]) => earRow(t, w, k * 0.003)), HD, (q) => { const st = fbm(q.p[0] * 60, q.p[1] * 190, q.p[2] * 90, 3); const inn = k > 0 && abs(q.a - 0.5) < 0.36 && q.s < 0.9; return { c: inn ? mixc([196, 150, 120], [236, 204, 172], st) : mixc([92, 56, 32], [160, 106, 64], st), g: 26 }; }, { flip: (k > 0) === (s > 0), density: 1.2 });
+    for (const k of [1, -1]) B.sheet("ears", ES.map(([t, w]) => earRow(t, w, k * 0.003)), HD, (q) => { const st = fbm(q.p[0] * 60, q.p[1] * 190, q.p[2] * 90, 3); const inn = k > 0 && abs(q.a - 0.5) < 0.36 && q.s < 0.9; return { c: inn ? mixc([196, 150, 120], [236, 204, 172], st) : mixc([96, 70, 48], [164, 122, 84], st), g: 26 }; }, { flip: (k > 0) === (s > 0), density: 1.2 });
     // antlers
     const beam = spline([[s * 0.030, 1.862, 0.000], [s * 0.085, 1.905, -0.012], [s * 0.19, 1.935, -0.03], [s * 0.30, 1.985, -0.04], [s * 0.385, 2.08, -0.035], [s * 0.405, 2.19, -0.015], [s * 0.365, 2.275, 0.01]], 16), horn = (P, r0, r1, n = 7) => B.tube("antlers", P, (t) => mix(r0, r1, t ** 0.8), n, HD, (q) => { const g = gold(clamp(0.42 + q.n[1] * 0.2 + (fbm(q.uv[0] * 160, q.uv[1] * 26, 3, 3) - 0.5) * 0.9)); return { ...g, m: 120, g: 130 }; }, { density: 0.95 });
     horn(beam, 0.029, 0.005, 8);
@@ -88,13 +88,13 @@ export async function build(B) {
   for (let i = 0; i < 12; i++) { const a = 2 * PI * (i + 0.5) / 12, d = [cos(a), sin(a), 0]; B.lathe("halo", add(hc, d, HR + 0.006), d, [[0, 0], [0.0005, 0.011], [i % 2 ? 0.045 : 0.075, 0]], 4, HD, lit, { density: 0.45 }); }
 
   // hammer: haft through the right fist, head across it
-  // tilted out and a little down: the straightest grip put the hammer head through his muzzle in the run
-  const hd = unit([-0.70, -0.2, 1]), g0 = [-0.765, 1.421, -0.085], at = (t) => add(g0, hd, t), HA = { hand_r: 1 }, bx = unit(cross(hd, [0, 1, 0])), ax = cross(bx, hd);
+  // tilted out on a long haft: a straight or short grip put the hammer head in his face in the run and when he talks
+  const hd = unit([-0.90, 0.05, 1]), g0 = [-0.765, 1.421, -0.085], at = (t) => add(g0, hd, t), HA = { hand_r: 1 }, bx = unit(cross(hd, [0, 1, 0])), ax = cross(bx, hd);
   const steel = metalPaint((l) => ({ c: mixc([58, 60, 68], [176, 180, 190], l), m: 150, g: 140 }));
-  B.lathe("haft", g0, hd, [[-0.36, 0], [-0.359, 0.014], [0.56, 0.014], [0.561, 0]], 9, HA, steel, { density: 0.7 });
-  for (const [t, L, r] of [[-0.4, 0.06, 0.024], [-0.13, 0.035, 0.0195], [0.10, 0.035, 0.0195], [0.42, 0.07, 0.026]]) B.lathe("fittings", at(t), hd, [[0, 0], [0.001, r * 0.8], [L * 0.2, r], [L * 0.8, r], [L - 0.001, r * 0.8], [L, 0]], 9, HA, G);
-  const c = at(0.62), hw = 0.095, faceSun = (q) => { const d = sub(q.p, c), u = dot(d, bx), v = dot(d, hd), side = abs(dot(q.n, ax)) > 0.7, r = metalPaint(white, 0.12)(q); if (abs(u) > 0.16) return r; if (side && sun(u, v, 0.082) > 0) { const m = gold(0.72); return { ...m, e: [44, 30, 8] }; } return q.edge < 0.008 ? gold(0.55) : r; };
+  B.lathe("haft", g0, hd, [[-0.36, 0], [-0.359, 0.014], [0.68, 0.014], [0.681, 0]], 9, HA, steel, { density: 0.7 });
+  for (const [t, L, r] of [[-0.4, 0.06, 0.024], [-0.13, 0.035, 0.0195], [0.10, 0.035, 0.0195], [0.54, 0.07, 0.026]]) B.lathe("fittings", at(t), hd, [[0, 0], [0.001, r * 0.8], [L * 0.2, r], [L * 0.8, r], [L - 0.001, r * 0.8], [L, 0]], 9, HA, G);
+  const c = at(0.74), hw = 0.095, faceSun = (q) => { const d = sub(q.p, c), u = dot(d, bx), v = dot(d, hd), side = abs(dot(q.n, ax)) > 0.7, r = metalPaint(white, 0.12)(q); if (abs(u) > 0.16) return r; if (side && sun(u, v, 0.082) > 0) { const m = gold(0.72); return { ...m, e: [44, 30, 8] }; } return q.edge < 0.008 ? gold(0.55) : r; };
   B.block("hammer", c, [ax.map((x) => x * 0.078), hd.map((x) => x * hw), bx.map((x) => x * 0.150)], HA, faceSun, { density: 1.15 });
   for (const s of [1, -1]) { B.block("hammer", add(c, bx, s * 0.157), [ax.map((x) => x * 0.091), hd.map((x) => x * (hw + 0.014)), bx.map((x) => x * 0.022)], HA, G, { density: 0.8, bevel: 0.35 }); B.block("hammer", add(c, bx, s * 0.193), [ax.map((x) => x * 0.082), hd.map((x) => x * (hw + 0.004)), bx.map((x) => x * 0.03)], HA, metalPaint(white, 0.12), { density: 0.9, bevel: 0.45 }); }
-  B.lathe("fittings", at(0.735), hd, [[-0.01, 0], [-0.009, 0.03], [0.012, 0.026], [0.05, 0]], 8, HA, G);
+  B.lathe("fittings", at(0.855), hd, [[-0.01, 0], [-0.009, 0.03], [0.012, 0.026], [0.05, 0]], 8, HA, G);
 }

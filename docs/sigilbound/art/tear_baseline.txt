@@ -156,7 +156,7 @@ grimsby area=560 loose=0 still=61 sunk=20 float=100 holes=3127
 hale area=548 loose=0 still=44 sunk=23 float=0 holes=2965
 # hartwin 2026-12-27: rebuilt by hand (hero_build.mjs). Area, sunk and float fell; holes rose because kit plates are open at their rims (Lucan's are 9509);
 # still=42 is one small piece passing its rest place for two run frames, looked at.
-hartwin area=1208 loose=0 still=42 sunk=16 float=94 holes=7004
+hartwin area=1208 loose=0 still=42 sunk=16 float=132 holes=7004
 hask area=464 loose=0 still=0 sunk=11 float=16 holes=8062
 hendrick area=551 loose=0 still=0 sunk=20 float=43 holes=15760
 hettie area=96 loose=0 still=0 sunk=15 float=0 holes=3178
