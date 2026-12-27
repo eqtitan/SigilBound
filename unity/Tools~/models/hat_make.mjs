@@ -28,6 +28,7 @@ for (let i = 0; i < nv; i++) {
 }
 // the old hat: loose pieces on the head that start above the eyes and span the head, or stand out in front of it (a lamp, a badge)
 const isHat = (p) => {
+  if (S.tail && p.rigid && p.hi[2] < -0.08 && p.lo[1] > 1.5) return true;                // a ponytail the portrait does not have
   const wide = p.hi[0] - p.lo[0], [x0, y0, z0] = p.lo, [x1, y1] = p.hi;
   if (S.veil && wide > 0.3 && y0 > 1.3 && y1 > 1.7) return true;                       // a veil hangs on the neck and back too
   if (!p.rigid || y1 < 1.725 || y0 < 1.66) return false;
@@ -36,13 +37,13 @@ const isHat = (p) => {
 };
 const gone = new Set(); for (const [r, p] of pc) if (isHat(p)) gone.add(r);
 const Y = S.y ?? 1.762, tilt = S.tilt ?? 0.12, ZC = S.z ?? -0.016, RX = S.rx ?? 0.1, RZ = S.rz ?? 0.123, base = (z) => Y + tilt * (z - ZC);   // the hat sits a little back
-const inside = (i) => { const x = h.P[i * 3], y = h.P[i * 3 + 1], z = h.P[i * 3 + 2]; return h.J[i * 4] === BONE && y > base(z) + 0.012 && Math.hypot(x / RX, (z - ZC) / RZ) < 1.25; };
+const inside = (i) => { if (!S.crown) return false; const x = h.P[i * 3], y = h.P[i * 3 + 1], z = h.P[i * 3 + 2]; return h.J[i * 4] === BONE && y > base(z) + 0.012 && Math.hypot(x / RX, (z - ZC) / RZ) < 1.25; };
 let hair = 0;
 for (let t = 0; t < idx.length; t += 3) { const v = [idx[t], idx[t + 1], idx[t + 2]], p = pc.get(find(rep[v[0]])); if (gone.has(find(rep[v[0]]))) continue; if (v.every(inside) && p.hi[1] < 1.85) { hair++; continue; } keep.push(...v); }
 console.log(`${id}: old hat ${gone.size} pieces, ${(idx.length - keep.length) / 3 - hair} triangles; ${hair} triangles of hair and scalp under the hat`);
 
 const add = { POSITION: [], NORMAL: [], TEXCOORD_0: [], JOINTS_0: [], WEIGHTS_0: [] };
-if (mode === "make") {
+if (mode === "make" && S.crown) {
   const T = JSON.parse(fs.readFileSync(tileFile, "utf8")), M = S.around ?? 28;   // T.hat [u, v, w, h]: u round the head (front in the middle, mirrored), v 0..0.4 brim from the edge in, 0.4..1 crown up
   const [hu, hv, hw, hh] = T.hat, sheet = (rows, uv, flip) => {   // rows of points round the head; smooth, closed round
     const V = [], F = []; for (const [q, row] of rows.entries()) row.forEach((p, i) => V.push({ p, uv: uv(q, i), n: [0, 0, 0] })); const C = rows[0].length;

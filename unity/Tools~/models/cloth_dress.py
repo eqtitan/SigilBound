@@ -35,6 +35,9 @@ for s, tris in zip(S, D["parts"]):
     def shade(x, y, z, n, o):
         r = math.atan2(x, -(z - .02)) if s.get("hood") else x / .24; yq = y * 40 - .5; q0 = math.floor(yq); w0, w1 = (soft.get(q0 + e, .1) for e in (0, 1)); wide = w0 + (w1 - w0) * (yq - q0); down = (hi - y) / (hi - lo)
         if s["as"] == "lid": l = sum(o) / 3; return o if l < 150 else tuple(c * (1 + .12 * math.sin(math.hypot(x * 300, z * 300)) + .1 * vn(x * 160, z * 160)) for c in base)
+        if s["as"] in ("hair", "scalp"):                                       # strands from the crown down; the scalp only above the hairline
+            if s["as"] == "scalp" and y < 1.665 + max(0, z + .01) * .72: return o
+            q = math.atan2(x, z + .02); f = .5 + .3 * vn(q * 26, y * 14) + .3 * vn(q * 70, y * 22, 3); k = .92 + .16 * vn(x * 40, z * 40); return tuple((b + (t - b) * f) * k for b, t in zip(base, trim))
         a = r + .12 * vn(r * 2, y * 5, 1); fold = math.sin(a * 11 + .8 * vn(1, y * 4, 2)) * .6 + math.sin(a * 23 + 2) * .25
         k = 1 + (.3 * down + .06) * fold + .1 * vn(x * 30, y * 30) + .06 * vn(x * 160, y * 160) - .1 * down; col = base; edge = min(y - lo, 9 if s.get("hood") else max(.001, wide - z) if y < hi - .16 else 9)
         inside = z > -.02 and n > .2 and not s.get("hood") and y < hi - .14

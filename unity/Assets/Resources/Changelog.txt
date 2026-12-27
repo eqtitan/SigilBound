@@ -5,6 +5,8 @@
 # A merged branch's entry goes ON TOP with the merge date, never at the date it was written: the game only shows
 # entries above the last one a player saw (ChangelogTests checks this against Tests~/fixtures/changelog-released.txt).
 
+## 2026-12-27 | Hilde and Edric take their caps off
+change: Hilde and Edric show their brown hair, as in their portraits, in place of a plain cap.
 ## 2026-12-27 | Four heroes hold what their portraits show
 new: Nerys carries her ring of ice, Tobias plays a proper lute, Brann fights with burning forge gauntlets, and Dunstan holds a steel-rimmed oak shield.
 ## 2026-12-27 | Real aprons and better capes
