@@ -114,17 +114,17 @@ def bell_rope(A, B, sag, n=9):
     return q
 
 
-def layout(free):
+def layout(free, near):
     """(piece, matrix, clutter?) for the month; free(x, z, room) says whether the ground there is off the roads and places."""
-    items = []; at = lambda x, z, yaw=0, s=1.0: T(x, 0, z) @ Ry(yaw) @ S(s, s, s); add = lambda p, m, clutter=False: items.append((p, m, clutter))
-    add(krampus(), at(-4.9, 6.9, -20, 1.04))
-    for (x, z, yaw, s) in ((-7.6, -6.6, 14, 1.0), (14.6, 3.6, -20, 1.0), (-15.0, 3.0, 24, 1.0), (4.6, 6.2, -14, 0.95), (14.0, -5.6, -16, 1.0)): add(mask_post(int(x * 3)), at(x, z, yaw, s))
+    items = []; at = lambda x, z, yaw=0, s=1.0: T(float(near(x, z)), 0, z) @ Ry(yaw) @ S(s, s, s); add = lambda p, m, clutter=False: items.append((p, m, clutter))
+    add(krampus(), at(-4.3, 7.6, -20, 1.0))
+    for (x, z, yaw, s) in ((-10.8, -7.8, 14, 1.0), (-15.0, 3.0, 24, 1.0), (4.6, 6.2, -14, 0.95), (14.0, -5.6, -16, 1.0)): add(mask_post(int(x * 3)), at(x, z, yaw, s))
     for (x, z, s) in ((-2.9, 2.0, 1.0), (6.2, 0.4, 0.9), (-13.6, -5.2, 1.0), (16.0, -3.4, 1.0), (7.0, -5.6, 0.9)):
         add(basket(0.5, 0.85, int(x)), at(x, z, 0, s)); add(sack(0.55, int(z) + 9), at(x + 0.95, z + 0.25, 30)); add(birch_bundle(1.5, int(x * z)), at(x - 0.6, z + 0.2) @ Rz(16), True)
     for (x, z, s) in ((-7.9, 2.0, 3.2), (3.8, 9.0, 3.6), (13.6, -7.0, 3.6), (-21.6, -5.6, 3.8)): add(red_fir(s, int(x + z)), at(x, z))
     r = random.Random(12)
     for k in range(34):
         x, z = r.uniform(-22, 22), r.uniform(-9, 12)
-        if free(x, z, 3.4): add(drift(r.uniform(0.5, 1.2), 900 + k), at(x, z, r.uniform(0, 180)), True)
+        if free(float(near(x, z)), z, 3.4): add(drift(r.uniform(0.5, 1.2), 900 + k), at(x, z, r.uniform(0, 180)), True)
     for (A, B, sag) in (((-2.7, 3.4, 9.7), (3.9, 3.4, 9.7), 0.7), ((-4.9, 3.3, -0.6), (-2.2, 3.3, -7.6), 0.6), ((5.9, 3.3, -5.4), (4.3, 3.3, 0.2), 0.6)): add(bell_rope(A, B, sag), Matrix.Identity(4))
     return items

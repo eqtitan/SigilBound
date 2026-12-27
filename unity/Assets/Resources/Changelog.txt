@@ -5,6 +5,8 @@
 # A merged branch's entry goes ON TOP with the merge date, never at the date it was written: the game only shows
 # entries above the last one a player saw (ChangelogTests checks this against Tests~/fixtures/changelog-released.txt).
 
+## 2026-12-28 | Closer to town
+change: The town on Home is closer and fuller. Its buildings and heroes are bigger, and every name is still on screen.
 ## 2026-12-27 | A town of your own
 new: Home is now a dark little town seen from above. Every building is a menu: tap the gate for Battle, the portal to Summon, the Titan in his lava pit.
 new: Light shows the way. A golden trail runs to the next thing to do, and the bell, the statue and the notice board shine when a reward waits.

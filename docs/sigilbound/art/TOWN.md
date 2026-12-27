@@ -26,12 +26,13 @@ and draws everything that moves on top: fire, lamps, portal, lava, mist, snow an
 
 To make it again (pip: bpy numpy scipy pillow; about 15 minutes a season on 4 cores, no cost):
 ```
-python town_render.py /tmp/t.exr 2340 1756 36            # add krampus for December
+python town_render.py /tmp/t.exr 2700 1603 36            # add krampus for December
 python town_grade.py /tmp/t.exr /tmp/t.jpg
 cp /tmp/t.jpg ../../Assets/Resources/Town/town.bytes; cp /tmp/t_fx.txt ../../Assets/Resources/Town/spots.txt
 python town_fx.py ../../Assets/Resources/Town/fx.bytes   # only when the effects change
 ```
-December's files end in `_krampus`. The picture is 4:3; wide screens show its middle band.
+December's files end in `_krampus`. The picture is larger than any screen
+shows: `Town.Wide` opens the lens just enough for the town (owner, 2026-12-27: no unused space around it, nothing cut off).
 
 ## Rules
 - Moving a building or the camera in `Core/Town.cs` means rendering both seasons again, or taps and fires miss their places.

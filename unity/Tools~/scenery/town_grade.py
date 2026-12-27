@@ -36,7 +36,7 @@ if os.path.exists(pp):
 
     x_, y_, z_ = P[..., 0], P[..., 1], P[..., 2]
     n = sum(nz(x_ + z_ * 0.6, y_ + z_ * 0.3, k, 0.12 * 2**k) * 0.55**k for k in range(5)) / 2.1
-    edge = np.clip((np.maximum(abs(x_) / 19, np.where(y_ > 0, y_ / 10.0, -y_ / 11.0)) - 0.55) * 1.5, 0, 1)
+    edge = np.clip((np.maximum(abs(x_) / 16, np.where(y_ > 0, y_ / 10.0, -y_ / 11.0)) - 0.55) * 1.5, 0, 1)
     mist = np.clip(edge * np.exp(-np.maximum(z_, 0) / 2.6) * np.clip(n * 2.2 - 0.55, 0, 1.2), 0, 0.62) + np.clip((y_ - 9) / 30, 0, 0.42)
     mist = np.clip(mist, 0, 0.8)[..., None]
     near = np.stack([gaussian_filter(np.minimum(a[..., c], 5), 28 * w / 1170) for c in range(3)], -1)

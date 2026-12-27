@@ -60,6 +60,10 @@ static class TownTests
             foreach (var p in Town.Places) { var (x, y) = Town.OnScreen(p.X, 0, p.Z - p.Foot, (float)shape); if (x < 0.03f || x > 0.97f || y < 0.12f || y > 0.97f) off.Add($"{p.Id} at {shape:0.00} ({x:0.00}, {y:0.00})"); }
         check(off.Count == 0, "Town: every building is on screen from 4:3 to 21:9" + (off.Count == 0 ? "" : " BROKEN " + string.Join(" | ", off)));
 
+        // The town fills the screen: the outermost names stand near the sides of a window, the gate and the lowest name near the ends of a phone.
+        float At(string id, float shape, bool across) { var p = Town.Find(id); var (x, y) = Town.OnScreen(p.X, 0, p.Z - p.Foot, shape); return across ? x : y; }
+        check(At("news", 5 / 3f, true) < 0.10f && At("trials", 5 / 3f, true) > 0.88f && At("quests", 19.5f / 9, false) > 0.80f, $"Town: no unused space round it (news {At("news", 5 / 3f, true):0.00}, trials {At("trials", 5 / 3f, true):0.00} across a window; quests {At("quests", 19.5f / 9, false):0.00} down a phone)");
+
         // The trail of light starts by the team and ends at the building's door.
         var lost = Town.Places.Where(p => { var t = Town.TrailTo(p); var (ax, az) = Town.Along(t, 0); var (bx, bz) = Town.Along(t, 1); return Math.Abs(ax - Town.SquareX) > 4 || Math.Abs(az - Town.SquareZ) > 4 || Math.Abs(bx - p.X) > p.HalfW + 1 || Math.Abs(bz - (p.Z - p.Foot)) > 1.5; }).Select(p => p.Id).ToList();
         check(lost.Count == 0, "Town: the trail of light runs from the team to the door" + (lost.Count == 0 ? "" : " BROKEN " + string.Join(", ", lost)));
@@ -72,7 +76,8 @@ static class TownTests
             check(missing.Count == 0, $"Town{tag}: its files ship" + (missing.Count == 0 ? "" : " BROKEN " + string.Join(", ", missing)));
             if (missing.Count > 0) continue;
             var (w, h) = Jpeg(File.ReadAllBytes(dir + $"town{tag}.bytes"));
-            check(w >= 2340 && w <= 2600 && Math.Abs(w * 3 - h * 4) <= 8, $"Town{tag}: the picture is whole, 4:3 and as wide as a phone ({w} x {h})");
+            // tall enough for a 4:3 tablet at the widest lens it uses
+            check(w >= 2600 && w <= 2900 && Town.TanWide * h / w >= Town.Wide(4 / 3f) / (4 / 3f), $"Town{tag}: the picture is whole, sharp enough and covers a 4:3 screen ({w} x {h})");
             var spots = File.ReadAllLines(dir + $"spots{tag}.txt").Where(l => l.Length > 0).Select(l => l.Split(' ')).ToList();
             var bad = spots.Where(l => !((l[0] == "flame" || l[0] == "coldflame" || l[0] == "lamp" || l[0] == "lava") && l.Length == 5 || l[0] == "swirl" && l.Length == 6) || l.Skip(1).Any(v => !float.TryParse(v, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out _))).ToList();
             check(bad.Count == 0 && spots.Count(l => l[0] == "swirl") == 1 && spots.Count(l => l[0] == "lava") == 1 && spots.Count(l => l[0].EndsWith("flame")) >= 6, $"Town{tag}: its fires, lamps, portal and lava are listed ({spots.Count})" + (bad.Count == 0 ? "" : " BROKEN " + string.Join(" ", bad[0])));
