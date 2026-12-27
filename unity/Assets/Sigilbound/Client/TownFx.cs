@@ -84,7 +84,7 @@ namespace Sigilbound.Client
             {
                 float side = i % 3 - 1, h = Hash(i + 3), drift = Mathf.Repeat(t * (0.16f + 0.1f * h) + h * 60f, 60f) - 30f, fade = Mathf.Clamp01((30f - Mathf.Abs(drift)) / 9f);
                 var at = side == 0 ? new Vector3(drift, 4.5f, 15f + 6f * h) : new Vector3(drift, 1.2f, side < 0 ? -10.5f - 2f * h : 12.5f + 2f * h);
-                _cover.Add(at, R * (8.5f + 5f * h), U * (2.6f + 1.5f * h), Mist, new Color(0.34f, 0.42f, 0.66f, 0.26f * fade));
+                _cover.Add(at, R * (8.5f + 5f * h), U * (2.6f + 1.5f * h), Mist, new Color(0.13f, 0.18f, 0.34f, 0.24f * fade));
             }
             foreach (var s in _spots)
                 switch (s.Kind)
@@ -94,14 +94,14 @@ namespace Sigilbound.Client
                         bool cold = s.Kind == "coldflame"; int f = (int)(t * 13f + s.Seed * 5f) % 16; float k = Flick(t * 1.6f, s.Seed), z = s.Size * 1.05f;
                         var uv = Cell(f % 8 * 128, f / 8 * 128, 128, 128); var at = s.At + U * z * 0.52f - F * 0.5f;
                         _light.Add(at, R * z * 0.95f, U * z * (0.80f + 0.12f * k), uv, cold ? A(Cold, 0.95f) : A(_krampus ? new Color(1f, 0.72f, 0.6f) : Color.white, 0.95f));
-                        Lit(at, z * 3.4f, Glow, cold ? Cold : Fire, 0.10f + 0.20f * k); break;
+                        Lit(at, z * 3.4f, Glow, cold ? Cold : Fire, 0.05f + 0.13f * k); break;
                     }
                     case "lamp": Lit(s.At - F * 0.4f, 0.75f, Glow, Fire, 0.10f + 0.30f * (Flick(t, s.Seed) - 0.62f) * 2.6f); break;
                     case "swirl":
                     {
                         var face = Quaternion.Euler(0, -s.Yaw, 0); float a = -t * 26f; float beat = 0.75f + 0.25f * Mathf.Sin(t * 1.3f);
                         void Disc(float deg, float size, float al, Color c) { var q = face * Quaternion.Euler(0, 0, deg); _light.Add(s.At - face * Vector3.forward * 0.08f, q * Vector3.right * size, q * Vector3.up * size, Swirl, A(c, al)); }
-                        Disc(a, s.Size * 0.96f, 0.85f * beat, Color.white); Disc(a * 1.7f + 60f, s.Size * 0.62f, 0.6f, Color.white); Lit(s.At, s.Size * 2.5f, Glow, Violet, 0.16f + 0.14f * beat);
+                        Disc(a, s.Size * 0.96f, 0.85f * beat, Color.white); Disc(a * 1.7f + 60f, s.Size * 0.62f, 0.6f, Color.white); Lit(s.At, s.Size * 2.5f, Glow, Violet, 0.08f + 0.09f * beat);
                         for (int i = 0; i < (Tier == 0 ? 8 : 20); i++)
                         {
                             float h = Hash(i + 20), p = Mathf.Repeat(t * (0.10f + 0.07f * h) + h * 5f, 1f), g = h * 40f + t * 0.35f;   // motes rise out of the pool

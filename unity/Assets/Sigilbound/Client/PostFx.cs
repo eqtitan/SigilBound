@@ -85,10 +85,14 @@ namespace Sigilbound.Client
             _tier = tier;
             Shader.SetGlobalFloat("_SigilGraded", tier >= 1 ? 1f : 0f);   // the hero shader sizes its light on black armour for the tone curve (L323)
             if (_cam != null) { var data = _cam.GetUniversalAdditionalCameraData(); if (data != null) { data.renderPostProcessing = tier >= 1 && !_covered; data.dithering = tier >= 1; } }   // dithering: no rings in soft dark gradients (hero page halo)
-            if (_bloom != null) { _bloom.active = tier >= 2; _bloom.intensity.Override(tier >= 3 ? 0.9f : 0.8f); _bloom.highQualityFiltering.Override(tier >= 3); }
+            if (_bloom != null) { _bloom.active = tier >= 2; BloomFor(); _bloom.highQualityFiltering.Override(tier >= 3); }
 #endif
         }
 
+#if SB_URP
+        // The town's picture has its own glow painted in, so only the brightest live light blooms over it, and less.
+        static void BloomFor() { _bloom.intensity.Override(_town ? 0.3f : _tier >= 3 ? 0.9f : 0.8f); _bloom.threshold.Override(_town ? 1.0f : 0.88f); }
+#endif
         // Hero page close-up (owner, #107 sheet): the backdrop and forest behind the hero go soft, like a portrait lens, so
         // the face and armour stand out. focus = metres from the camera to the hero; null = off. High and Ultra only
         // (Medium has no budget for it; Low has no post-processing at all).
@@ -125,7 +129,7 @@ namespace Sigilbound.Client
             if (_town == on) return;
             var l = _last; _town = on;
 #if SB_URP
-            Ensure(); _tone.mode.Override(on ? TonemappingMode.None : TonemappingMode.ACES);
+            Ensure(); _tone.mode.Override(on ? TonemappingMode.None : TonemappingMode.ACES); BloomFor();
 #endif
             if (on) { SetArena(0, false, false); _last = l; } else SetArena(l.Item1, l.Item2, l.Item3, l.Item4);
         }

@@ -35,6 +35,9 @@ December's files end in `_krampus`. The picture is larger than any screen
 shows: `Town.Wide` opens the lens just enough for the town (owner, 2026-12-27: no unused space around it, nothing cut off).
 
 ## Rules
+- Dark means dark (owner, 2026-12-27: "Does this look washed out to you?"): measured on a 2340x1080 shot, a tenth or more of
+  the pixels stay under 0.10 brightness and the roofs' darkest 1% near 0.05. Mist and wide glow lift the blacks first.
+- The town sets every global light the hero shaders read and puts it back; what it misses, the last arena leaves on the team.
 - Moving a building or the camera in `Core/Town.cs` means rendering both seasons again, or taps and fires miss their places.
 - No boxes: names are lettering, and light shows what to do next. The trail runs to `HomeNext.Best`; a ringing bell, a shining
   statue or a shining notice board means a reward waits there.
