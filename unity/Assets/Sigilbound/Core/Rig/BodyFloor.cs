@@ -37,7 +37,7 @@ namespace Sigilbound.Core
         public static float Lift(float trunk, float head) { float t = Math.Max(0f, -trunk - TrunkDepth); return Math.Min(2f, Math.Max(t, Math.Min(t + HeadMore, -head - HeadDepth))); }
 
         // The other way: heroes the defeat slump leaves this far over the floor (metres) come down until the trunk or the head touches it.
-        public static readonly Dictionary<string, float> Settle = new Dictionary<string, float> { ["aurex"] = 0.25f, ["perpetua"] = 0.2f, ["saskia"] = 0.2f, ["tansy"] = 0.2f };
+        public static readonly Dictionary<string, float> Settle = new Dictionary<string, float> { ["aurex"] = 0.25f, ["perpetua"] = 0.2f, ["tansy"] = 0.2f };
         public static float Down(float trunk, float head, float most) => Math.Max(0f, Math.Min(most, Math.Min(trunk + TrunkDepth, head + HeadDepth)));
 
         // Which of the points are the trunk: along = share of the way from pelvis to neck, off = distance from that line.

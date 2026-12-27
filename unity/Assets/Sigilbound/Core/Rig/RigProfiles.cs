@@ -185,19 +185,14 @@ namespace Sigilbound.Core
                 p.Chains.Add(new ChainSpec { Kind = ChainKind.SoftWings, Bones = new[] { "wing_l" }, Stiffness = 0.9f, Drag = 0.3f, Gravity = 0.05f, Radius = 0.05f, TipLength = 0.35f });
                 p.Chains.Add(new ChainSpec { Kind = ChainKind.SoftWings, Bones = new[] { "wing_r" }, Stiffness = 0.9f, Drag = 0.3f, Gravity = 0.05f, Radius = 0.05f, TipLength = 0.35f });
             }),
-            // Gloam Barrowgate (2026-11-29): a hunched brute on the library brute (long arms, short legs), heavy and slow;
-            // his hunch is in the rest pose (the spine and neck lean forward to the mesh's own head). Obsidian claws are one
+            // Gloam Barrowgate (resculpted 2026-12-26, blenderforge/gloam_build.py): a hunched brute with arms to the ground, heavy and slow;
+            // his moves are his own, keyed and baked on his own skeleton (clip set "gloam"). Obsidian claws are one
             // rigid piece with each hand (claw-hand sockets); Wisp's wing lobes flutter and swing as soft wings; the tabard
             // panels and the key ring are sb_ chains in the GLB (SpringBones). His back and plates sit far behind the spine,
             // so the ground clamp keeps them on the floor when he lies down.
-            // His cross: his head sits low and forward between the shoulders, so the shared Punch_Cross's guard hand (left)
-            // swept its forearm and claws through the visor (SBMOVE 8.5 cm lowerarm_l/head, run 46224656475). The guard
-            // forearm is extended about 36 degrees through the strike (80 degrees per unit), so it passes lower and in front
-            // of the visor and the claws leave the chest plates; the jab-cross pair and the guard stance are unchanged.
             ["gloam"] = P("gloam", SkeletonKind.Brute, GaitStyle.Heavy, p =>
             {
-                p.GaitAmount = 1.0f; p.Girth = 1.0f; p.GroundClamp = true;
-                p.MoveOffsets.Add(new MoveOffset { Clip = "Punch_Cross", Muscle = "Left Forearm Stretch", Value = 0.45f });
+                p.ClipSets = new[] { "gloam", "biped" }; p.GaitAmount = 1.0f; p.Girth = 1.0f; p.GroundClamp = true;
                 p.Rigid.Add(new RigidSpec(RigidKind.Weapon, "hand_l")); p.Rigid.Add(new RigidSpec(RigidKind.Weapon, "hand_r"));
                 p.Addons.Add(new AddonChain { Kind = AddonKind.Wings, Bones = new[] { "wisp_wing_l", "wisp_wing_r" }, Amplitude = 18f, Frequency = 2.2f });
                 p.Chains.Add(new ChainSpec { Kind = ChainKind.SoftWings, Bones = new[] { "wisp_wing_l" }, Stiffness = 0.9f, Drag = 0.3f, Gravity = 0.02f, Radius = 0.02f, TipLength = 0.12f });
@@ -261,7 +256,7 @@ namespace Sigilbound.Core
         // kit_acc and bound to spine_03, the Mount_Back_Gear bone (GearMounts). Lying on the back in Death01 the trunk clamp
         // alone left them under the floor (real build 49202801254), so a floor capsule along the item's back face joins the clamp.
         // vorgrim (gear physics, 2026-12-11, L300; ported with his rebuilt model): Death01 put 60% of the mesh under the floor (down to 50 cm).
-        public static readonly HashSet<string> LegacyGroundClamp = new HashSet<string> { "morwenna", "maelis", "dorian", "obrecht", "benedict", "marrow", "saskia", "lazlo", "aveline", "aurex", "wystan", "crusk", "odo", "kaelith", "aelira", "seraphine", "holt", "juno", "stormbearer", "mabon", "merrit", "vorgrim" };
+        public static readonly HashSet<string> LegacyGroundClamp = new HashSet<string> { "morwenna", "maelis", "dorian", "obrecht", "benedict", "marrow", "lazlo", "aveline", "aurex", "wystan", "crusk", "odo", "kaelith", "aelira", "seraphine", "holt", "juno", "stormbearer", "mabon", "merrit", "vorgrim" };
         // The clamp only once the trunk is down (ClampLying, as Ashmira's table profile): a kneel or a hit with a low hand lifts nothing.
         // bastian (2026-12-22, L506): lying in his own Death and Defeat his whole body sat 8 cm under the floor and in the fall his left
         // hand went 12 cm under, so from behind the forearm ended in a stump with the fist apart from it (build 51145124346 hang-fall-back).
@@ -285,6 +280,7 @@ namespace Sigilbound.Core
         {
             ("biped", "ubc_anims.glb", null),
             ("titan", "heroes_hd/SB_Hero_titan_HD.glb", "Titan_"),
+            ("gloam", "gloam_anims.glb", "Sig_Gloam_"),
         };
         // Unity muscle name (HumanTrait.MuscleName) -> a Humanoid clip's curve name: finger muscles are spelled
         // "LeftHand.Index.1 Stretched" in clips, every other muscle as its name.
