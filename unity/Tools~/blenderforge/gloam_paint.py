@@ -22,6 +22,7 @@ def seams(P):
 
 def colour(P, N, m, L, V, torso, occ, P0):
     """occ: how closed in each point is at 1.5, 4, 9 and 20 cm"""
+    ta = ((P - B.E) @ B.fa) / B.FL; ra = np.linalg.norm(P - B.E - ((P - B.E) @ B.fa)[:, None] * B.fa, axis=1); cuff = (ta > .86) & (ta < 1.35) & (ra < .30); m = np.where((m == B.SKIN) & cuff, B.LINEN, m)   # the arm's end shows in the cuff: linen, or it reads as a hole
     n1, n2, n3 = fbm(P, 9, 51, 3), fbm(P, 48, 52, 2), noise(P, 3.2, 53); c = np.array([BASE.get(k, (.5, .5, .5)) for k in range(17)])[m].copy(); gl = np.zeros(len(P)); skin, tun, lin = m == B.SKIN, m == B.TUNIC, m == B.LINEN; me = np.array([METAL.get(k, (0, .2))[0] for k in range(17)])[m]; sm = np.array([METAL.get(k, (0, .2))[1] for k in range(17)])[m]
     up = N @ B.N_((.10, -.38, .92)); tone = np.clip(.5 + .5 * up, 0, 1)
     # cloth and hide of their own
@@ -37,8 +38,8 @@ def colour(P, N, m, L, V, torso, occ, P0):
     wear = np.clip(-occ[4] , 0, 1); c = c + (wear * np.where(m == B.CLAW, .34, np.where(np.isin(m, (B.STEEL, B.STRAP, B.BELT)), .24, np.where(skin, .13, .16))) * (.7 + .5 * n2))[:, None] * [.92, .97, 1.]
     # shadow gathered in the hollows, then ink
     deep = .34 * occ[0] + .30 * occ[1] + .26 * occ[2] + .22 * occ[3]; c = c * np.clip(1.12 - .92 * deep, .12, 1.2)[:, None]
-    ink = ss(.42, .64, occ[0] * .55 + occ[1] * .52 + occ[2] * .16 + .13 * n2 + .06 * n1 - .10 * tone); dark = np.array([.030, .028, .045]); soft = skin | tun | lin | (m == B.HIDE); c = mix(c, dark, ink * soft * .93)
-    fi = m == B.HIDE; c = mix(c, dark, fi * ss(.30, .62, occ[0] + .08 * n2) * .9)
+    ink = ss(.42, .64, occ[0] * .55 + occ[1] * .52 + occ[2] * .16 + .13 * n2 + .06 * n1 - .10 * tone); dark = np.array([.030, .028, .045]); soft = skin | tun | lin | (m == B.HIDE); mitt = (lin & ~boots) | (m == B.HIDE); c = mix(c, dark, ink * soft * np.where(cuff & lin, .20, np.where(mitt, .45, .93)))   # his gloves turn their undersides to the ultimate's camera: any darker and the cuff reads as an empty hole
+    fi = m == B.HIDE; c = mix(c, dark, fi * ss(.30, .62, occ[0] + .08 * n2) * .7)
     qf = (P - B.W) / B.FS; kf, tf = qf @ B.HK, qf @ B.HT; gap = np.minimum(np.minimum(np.abs(tf - .076), np.abs(tf)), np.abs(tf + .075)); c = mix(c, dark, fi * bump(gap, .0045 + .004 * ss(.2, .28, kf)) * ss(.10, .17, kf) * (tf < .10) * .95)
     # hatching: short strokes down the form where it turns under
     hs = np.sin((P @ A(.62, .55, .56)) * 2 * np.pi / .0145 + 1.3 * noise(P, 9, 61)); hs2 = np.sin((P @ A(-.60, .62, .50)) * 2 * np.pi / .0145 + 1.3 * noise(P, 9, 62)); sh = np.clip(.95 * (1 - tone) + .75 * deep - .33 + .16 * n1, 0, 1); br = ss(-.35, .25, noise(P, 26, 63))
