@@ -41,6 +41,9 @@ fix: Those shields are strapped to the arm the right way up, and the hand no lon
 ## 2026-12-27 | News in one place
 new: The Friends tab is now News: read what changed in every update, newest first, and see what is coming next.
 change: Friends and chat are still being built; Coming Next lists them.
+## 2026-12-27 | Stones with a fire inside
+new: Worn, Mystic and Radiant Shards are now real-looking stones, speckled rock with light glowing in its grains and cracks.
+new: On the Summon page their glow slowly rises and falls, and the stone you use flares as it opens.
 ## 2026-12-27 | A clear view in the fish market
 fix: The market stalls in Saltreach Harbor no longer stand behind the Pause, Auto and speed buttons.
 ## 2026-12-27 | The Hollow, up close

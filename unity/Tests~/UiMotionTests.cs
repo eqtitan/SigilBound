@@ -30,6 +30,15 @@ static class UiMotionTests
         check(rel.Zip(rel.Skip(1), (x, y) => Math.Abs(x - y)).Max() < 0.12f, "ui motion: the spring has no jump in it");
         check(UiMotion.Press(0) == 0 && UiMotion.Press(UiMotion.PressSecs) == 1, "ui motion: a press goes all the way down");
 
+        // ---- the summon stones ----
+        var glow = Enumerable.Range(0, 3).Select(st => Enumerable.Range(0, 401).Select(i => UiMotion.StonePulse(i * UiMotion.StoneSecs / 400, st)).ToList()).ToList();
+        check(glow.All(g => g.Min() >= 0 && g.Min() < 0.01f && g.Max() <= 1 && g.Max() > 0.99f && Math.Abs(g[0] - g[400]) < 1e-3f), "summon stones: the glow breathes between its rest and its brightest and joins up with itself");
+        check(UiMotion.StoneSecs >= 3 && glow.All(g => g.Zip(g.Skip(1), (x, y) => Math.Abs(x - y)).Max() < 0.02f), "summon stones: a slow breath, never a blink");
+        check(Enumerable.Range(0, 3).Select(st => glow[st].IndexOf(glow[st].Max())).Distinct().Count() == 3, "summon stones: one after another, not all at once");
+        var root = AppContext.BaseDirectory; while (root != null && !Directory.Exists(Path.Combine(root, "unity", "Assets"))) root = Path.GetDirectoryName(root);
+        var icons = Path.Combine(root, "unity", "Assets", "Resources", "Skin", "icons");
+        check(new[] { "worn", "mystic", "radiant" }.All(n => File.Exists(Path.Combine(icons, $"shard_{n}.png")) && File.Exists(Path.Combine(icons, $"shard_{n}_glow.png"))), "summon stones: every stone ships with its glow");
+
         // ---- the summon reveal ----
         check(UiMotion.ChargeSecs >= 0.6f && UiMotion.ChargeSecs <= 1f && UiMotion.TellSecs < UiMotion.ChargeSecs, "ui motion: the charge is 0.6 to 1 s (AUDIO_PLAN 5)");
         for (int best = 0; best < 10; best++)
@@ -63,7 +72,6 @@ static class UiMotionTests
         check(UiMotion.RevealCard(0, 10, 326, 700).W == 0, "ui motion: portrait keeps the list of names");
 
         // ---- wiring ----
-        var root = AppContext.BaseDirectory; while (root != null && !Directory.Exists(Path.Combine(root, "unity", "Assets"))) root = Path.GetDirectoryName(root);
         var client = Path.Combine(root, "unity", "Assets", "Sigilbound", "Client");
         var m = File.ReadAllText(Path.Combine(client, "Motion.cs"));
         foreach (var fn in new[] { "void PageIn()", "void ModalIn(Rect box)" })

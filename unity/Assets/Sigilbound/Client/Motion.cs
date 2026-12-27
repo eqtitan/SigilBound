@@ -174,7 +174,7 @@ namespace Sigilbound.Client
             }
             float size = 78 * (0.6f + 0.4f * come + 0.22f * near), shake = 2.4f * near;
             var p = c + new Vector2(Mathf.Sin(t * 71) * shake, Mathf.Sin(t * 57 + 1) * shake);
-            Icons.Currency(Around(p, size), shard);
+            Icons.Currency(Around(p, size), shard, come * UiMotion.Smooth(u * 1.4f));   // the stone itself flares
             Tinted(Around(p, size * 1.7f), _glow, A(Color.Lerp(col, Color.white, 0.7f), tell * 0.85f));
         }
         // The light let go behind the dialog as it opens (t from the end of the charge).

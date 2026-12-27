@@ -115,6 +115,7 @@ namespace UnityEditor
         public float alphaTestReferenceValue { get; set; }
         public UnityEngine.TextureWrapMode wrapMode { get; set; }
         public UnityEngine.FilterMode filterMode { get; set; }
+        public float mipMapBias { get; set; }
         public int anisoLevel { get; set; }
         public bool isReadable { get; set; }
         public TextureImporterCompression textureCompression { get; set; }
