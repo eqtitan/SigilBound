@@ -89,6 +89,9 @@ namespace Sigilbound.Client
                 g.S.cleared = late ? GameData.TotalStages - 1 : 40; g.S.wins = 120; g.S.gold = 48200; g.S.essence = 640; g.S.tomes = 12;
                 var modes = g.EnsureModes(); modes.floorsForge = Math.Max(modes.floorsForge, 1); g.S.daily.runsForge = 99;
                 g.S.shardCommon = 14; g.S.shardMystic = 5; g.S.shardRadiant = 2;
+                // a bag of every set and rarity, the first hero wearing three pieces of it and one better still in the bag
+                foreach (GameData.Slot slot in Enum.GetValues(typeof(GameData.Slot)))
+                    for (int i = 0; i < 9; i++) { var p = g.MakeGear(1 + (i * 2 + (int)slot) % 5, slot); p.set = (i + (int)slot) % 5; p.level = i * 3 % 8; if (i == 3 && slot != GameData.Slot.Boots) g.Equip(g.S.heroes.First(x => x.uid == g.S.team[0]), p); }
                 g.S.loginDay = 18; g.S.loginLast = "";
             }
             g.S.settings.auto = true; g.S.settings.speed = 1;
@@ -107,6 +110,8 @@ namespace Sigilbound.Client
                     _heroUid = h.uid; if (what == "equip") { _slot = GameData.Slot.Weapon; Go(ScreenId.Equip); } else Go(ScreenId.Hero);
                     return LookNothing();
                 }
+                case "puton":   // the gear page as the player taps Equip (0.6 s in)
+                    _heroUid = (arg.Length > 0 && GameData.Hero(arg) != null ? G.AddHero(arg) : G.Team[0]).uid; _slot = GameData.Slot.Weapon; Go(ScreenId.Equip); return LookPutOn();
                 case "codex": _codex = true; Go(ScreenId.Heroes); return LookNothing();
                 case "settings": OpenSettings(); return LookNothing();
                 case "whatsnew": OpenWhatsNew(); return LookNothing();
@@ -132,6 +137,17 @@ namespace Sigilbound.Client
         const int LookFps = 15;   // steps per game second for stills; films use Clip's own 30
         static IEnumerator LookNothing() { yield break; }
 
+        IEnumerator LookPutOn()
+        {
+            yield return new WaitForSecondsRealtime(4f);
+            StartCoroutine(Later());
+            IEnumerator Later()
+            {
+                yield return new WaitForSeconds(0.6f);
+                float tap = Mathf.Max(44, Ui.Tap); var a = Ui.SafeContent();
+                PutOn(G.HeroByUid(_heroUid), G.GearByUid(_gearPick), Ui.ToRect(MenuLayout.Gear(new Box(a.x, 56, a.width, Ui.H - 120), tap).Picture));
+            }
+        }
         IEnumerator LookSummoned(string shard)
         {
             yield return null;
