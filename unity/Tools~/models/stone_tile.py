@@ -42,6 +42,7 @@ s1, x1, y1 = largest(); ImageDraw.Draw(m).rectangle([x1, y1, x1 + s1, y1 + s1], 
 s2, x2, y2 = largest(); s2 = min(s2, 48)
 print("stone", x1, y1, s1, "lava", x2, y2, s2, "of", W)
 
+LAVA, GLOW = (236, 84, 22), (.28, .22, .15)    # the game brightens the glow map a lot: at full strength the lava burnt out to white
 random.seed(5); K = 512
 noise = Image.new("L", (K, K), 128)
 for c, w in ((6, .5), (14, .4), (40, .3), (120, .2)):
@@ -58,7 +59,7 @@ for y in range(K):
         hot = max(0, 1 - abs(r + q * .10 - .80) / .2)
         lav = (190 + 60 * hot, 44 + 66 * hot, 12 + 14 * hot)
         C[x, y] = tuple(int(max(0, min(255, (1 - t) * v * k + t * l))) for k, l in zip((.95, .95, 1.12), lav))
-        G[x, y] = tuple(int(max(0, min(255, t * l))) for l in lav)
+        G[x, y] = tuple(int(max(0, min(255, t * l * g))) for l, g in zip(lav, GLOW))
         H[x, y] = int(max(0, min(255, 150 + 60 * q + 40 * (face - 1) * 3 - 22 * (1 - ridge) - 90 * t)))
 
 def paste(name, make, ext):
@@ -68,9 +69,8 @@ def paste(name, make, ext):
     im = im.convert(mode)
     im.save(f"{out}_{name}.{ext}", **({"quality": 92} if ext == "jpg" else {})); print(name, im.size, mode)
 
-LAVA = (236, 84, 22)
 paste("albedo", lambda k, s: Image.new("RGB", (s, s), LAVA) if k else col.resize((s, s), Image.LANCZOS), "jpg")
-paste("glow", lambda k, s: Image.new("RGB", (s, s), LAVA) if k else glow.resize((s, s), Image.LANCZOS), "png")
+paste("glow", lambda k, s: Image.new("RGB", (s, s), tuple(int(l * g) for l, g in zip(LAVA, GLOW))) if k else glow.resize((s, s), Image.LANCZOS), "png")
 paste("ao", lambda k, s: Image.new("RGB", (s, s), (255, 255, 255)), "jpg")
 def nrm(k, s):
     o = Image.new("RGB", (s, s), (128, 128, 255))
