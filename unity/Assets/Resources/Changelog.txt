@@ -5,8 +5,8 @@
 # A merged branch's entry goes ON TOP with the merge date, never at the date it was written: the game only shows
 # entries above the last one a player saw (ChangelogTests checks this against Tests~/fixtures/changelog-released.txt).
 
-## 2026-12-27 | Neater clothes for 48 heroes
-fix: Gowns no longer open a dark hole at the hip when a hero moves: Velka, Ember, Wren, Selene and ten more.
+## 2026-12-27 | Neater clothes for 47 heroes
+fix: Gowns no longer open a dark hole at the hip when a hero moves: Velka, Ember, Wren, Selene and nine more.
 fix: Sleeves, gloves and trousers no longer show patches of skin poking through: Nyx, Vesper, Briar, Wynn, Agathe, Clover and 28 more.
 change: Heroes in long gowns now walk with poise instead of jogging through their skirts.
 ## 2026-12-27 | A clear view in the fish market
