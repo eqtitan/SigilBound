@@ -5,6 +5,10 @@
 # A merged branch's entry goes ON TOP with the merge date, never at the date it was written: the game only shows
 # entries above the last one a player saw (ChangelogTests checks this against Tests~/fixtures/changelog-released.txt).
 
+## 2026-12-27 | Real aprons and better capes
+new: Thrain, Ronan, Dulcie and Sorrel wear real aprons that wrap round them and move with their legs.
+new: Kaija's hood and cape are lined with fur, and Sprig and Dunstan wear cloaks of leaves.
+change: Imogen, Ottavia and Tallow have capes with folds and a trimmed edge.
 ## 2026-12-27 | Sixteen new hats and helmets
 new: Perrin, Hendrick, Thessaly and Pike wear proper three-cornered hats. Cole, Tobias and Tamsin wear the tall hats from their portraits.
 new: Tallow's candle crown is lit, Sorrel has a miner's lamp, and Gideon's helmet burns.
