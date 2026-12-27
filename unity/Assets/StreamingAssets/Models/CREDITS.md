@@ -386,15 +386,14 @@ and paint. Prompts, images and notes are in `unity/Tools~/artgen/sources/ansel/v
 
 The five battle mode cards (`unity/Assets/Resources/Skin/mode_*.jpg`) and the Titan page's backdrop (`bg_titan.jpg`) were
 generated with Google's Gemini image model (Nano Banana 3) from project-written prompts, in the style of the project's own
-menu paintings, and picked by the owner. Cropping, scaling and shading are done in code.
+menu paintings, and picked by the owner. Cropping, scaling and shading are done in code. What makes the cards move (`mode_*_live.png`,
+`mode_*_sky.jpg`) was made in-project from those same paintings by `unity/Tools~/skin/living_masks.py`.
 
 ## Fine hair fade (project-made, 2026-12-05)
 
 `unity/Assets/Resources/HairFadeTile.bytes` (a 256 px tile of short hairs, made procedurally by
 `unity/Tools~/blenderforge/hair_fade_tile.py`) and `unity/Assets/Resources/HairTint.txt` (per-hero hair colours) are the
 project's own work (docs/sigilbound/art/HAIR_FADE.md).
-menu paintings, and picked by the owner. Cropping, scaling and shading are done in code. What makes the cards move (`mode_*_live.png`,
-`mode_*_sky.jpg`) was made in-project from those same paintings by `unity/Tools~/skin/living_masks.py`.
 
 ## Hartwin (rebuilt by hand, 2026-12-27)
 
