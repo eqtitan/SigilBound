@@ -19,6 +19,9 @@ new: Ulfgar, Azura, Vaelith and Solenne have moves of their own: how they stand,
 new: Ulfgar leaps into Avalanche with axe and shield overhead, and Azura runs the Abyssal Spear through at full reach.
 new: Vaelith brings the Last Pyre down in one burning cut, and Solenne lifts her sun hammer to the sky for Saint's Light.
 fix: Solenne's legs no longer push through her gown when she runs or is hit.
+## 2026-12-27 | Whole weapons, no more scraps
+fix: Benedict's mace and Morvoren's staff are whole again, without gaps in the handle.
+fix: The loose scraps that floated beside Benedict are gone.
 ## 2026-12-27 | A clear view in the fish market
 fix: The market stalls in Saltreach Harbor no longer stand behind the Pause, Auto and speed buttons.
 ## 2026-12-27 | The Hollow, up close
