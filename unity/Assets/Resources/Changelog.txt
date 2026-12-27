@@ -5,6 +5,9 @@
 # A merged branch's entry goes ON TOP with the merge date, never at the date it was written: the game only shows
 # entries above the last one a player saw (ChangelogTests checks this against Tests~/fixtures/changelog-released.txt).
 
+## 2026-12-27 | The paintings come alive
+new: The paintings on the Battle and Trials cards move: clouds drift past the keep, the storm turns, gold light spills from the vault, banners sway in the arena and the Titan breathes.
+new: On Low quality only their lights move. Settings > Accessibility > Reduce motion keeps them still, and Flash effects softens or stops the lightning.
 ## 2026-12-27 | A clear view in the fish market
 fix: The market stalls in Saltreach Harbor no longer stand behind the Pause, Auto and speed buttons.
 ## 2026-12-27 | The Hollow, up close

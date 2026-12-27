@@ -30,6 +30,10 @@ to three. On a software renderer a two-second capture of stage 5-1 costs about 1
 the PC build forced anisotropic filtering, L540). The cost on a phone is not measured. The 11 textures are estimated at 6.9 MB of APK.
 Low keeps the plain paint, so it is the fallback if a phone can't hold its frame rate.
 
+**Moving card paintings (Battle and Trials pages only):** each card is one quad drawn into its own texture, 30 times a second at most: six
+cards are about 1.3 million pixels on a 2340x1080 screen, with 2 to 6 texture reads and some arithmetic each (Low: 2 reads, lights
+only). The textures take about 5 MB while the page is open. The cost on a phone is not measured.
+
 ### 1b. Frame time, loading, memory (CI perf tour, High, 960x540; spread = the step 149 behaviour)
 
 | Measure | CI value | What it means |

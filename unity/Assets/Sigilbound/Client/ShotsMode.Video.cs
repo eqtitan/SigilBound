@@ -73,6 +73,8 @@ namespace Sigilbound.Client
             ["puzzle"] = (app, name, a, team) => app.VideoPuzzle(name, a, team),
             // page[:hero=ysabeau][,visits=8][,lift=old]: the hero page and its close-up, opened afresh `visits` times (VideoPage)
             ["page"] = (app, name, a, team) => app.VideoPage(name, a, team),
+            // living[:page=trials][,tier=Low]: the moving paintings on the Battle or Trials page (VideoLiving)
+            ["living"] = (app, name, a, team) => app.VideoLiving(name, a, team),
             // menus[:show=pages|summon]: menu motion with a pretend finger: pages, buttons and cards, then the summon reveals (VideoMenus)
             ["menus"] = (app, name, a, team) => app.VideoMenus(name, a, team),
         };
@@ -690,6 +692,21 @@ namespace Sigilbound.Client
                 EncodeHints(name, a);
             }
             finally { Motion.PretendTouch = null; Sound.CueLog = null; _cues = null; CloseModal(); _lineupKey = ""; VideoCleanup(); }
+        }
+
+        // The Battle page (or Trials) held still while its paintings move: every mode open.
+        IEnumerator VideoLiving(string name, Dictionary<string, string> a, List<string> team)
+        {
+            if (Battle.InProgress) Battle.End(ScreenId.Home);   // L037
+            G = VideoGame(VideoSeed, team);
+            foreach (var tip in Tips.All) Tips.MarkShown(G, tip.Id);
+            G.S.cleared = GameData.TotalStages;
+            _shotLineup = null; _shotNoUi = false; _codex = false; _lineupKey = ""; CloseModal();
+            Go(Arg(a, "page", "modes") == "trials" ? ScreenId.Trials : ScreenId.Modes);
+            yield return new WaitForSecondsRealtime(1f);
+            float seconds = ArgF(a, "seconds", 12f);
+            try { yield return Clip(name, seconds, null, VideoRoot, null); ShotLog($"SBVIDEO {name} {LivingArt.Summary}"); EncodeHints(name, a); }
+            finally { VideoCleanup(); }
         }
 
         IEnumerator VideoTurntable(string id)

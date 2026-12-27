@@ -297,6 +297,7 @@ static class Program
         PropDropTests.Run(Check);
         ArenaLifeTests.Run(Check);
         LifeAudioTests.Run(Check);
+        LivingArtTests.Run(Check);
         LiveOpsTests.Run(Check);
         HuntTests.Run(Check);
         MarketTests.Run(Check);
