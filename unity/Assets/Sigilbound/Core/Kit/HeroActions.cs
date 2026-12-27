@@ -94,6 +94,12 @@ namespace Sigilbound.Core
             ["aelira"] = new ActionSet { Idle = "Sig_Aelira_Idle", Ready = "Sig_Aelira_Idle", Cast = "Sig_Aelira_TidalGrace", Support = "Sig_Aelira_QueensTide", Win = "Sig_Aelira_Win", Flourish = "Sig_Aelira_Flourish" },
             // Morwenna, a dark orb in her left hand: still until she reaches out.
             ["morwenna"] = new ActionSet { Idle = "Sig_Morwenna_Idle", Ready = "Sig_Morwenna_Idle", Cast = "Sig_Morwenna_AbyssalTouch", Win = "Sig_Morwenna_Win", Flourish = "Sig_Morwenna_Flourish" },
+            // The fourth group. Three shield bearers who stand apart: Pyrrhus strikes as on an anvil, Leofric gives and comes back like the tide, Aldric's every move has an echo.
+            ["pyrrhus"] = new ActionSet { Idle = "Sig_Pyrrhus_Idle", Ready = "Sig_Pyrrhus_Idle", Strike = new[] { "Sig_Pyrrhus_SunderBash", "Sig_Pyrrhus_AnvilFall" }, Support = "Sig_Pyrrhus_FlameBulwark", Win = "Sig_Pyrrhus_Win", Flourish = "Sig_Pyrrhus_Flourish" },
+            ["leofric"] = new ActionSet { Idle = "Sig_Leofric_Idle", Ready = "Sig_Leofric_Idle", Strike = new[] { "Sig_Leofric_TideThrust", "Sig_Leofric_FlukeSlam" }, Support = "Sig_Leofric_SeaWall", Win = "Sig_Leofric_Win", Flourish = "Sig_Leofric_Flourish" },
+            ["aldric"] = new ActionSet { Idle = "Sig_Aldric_Idle", Ready = "Sig_Aldric_Idle", Strike = new[] { "Sig_Aldric_TwinStrike", "Sig_Aldric_SecondCut" }, Support = "Sig_Aldric_SecondShadow", Win = "Sig_Aldric_Win", Flourish = "Sig_Aldric_Flourish" },
+            // Ondessa, a wisp-lit staff: her hands move as if through water.
+            ["ondessa"] = new ActionSet { Idle = "Sig_Ondessa_Idle", Ready = "Sig_Ondessa_Idle", Cast = "Sig_Ondessa_MireGrasp", Support = "Sig_Ondessa_WispRing", Win = "Sig_Ondessa_Win", Flourish = "Sig_Ondessa_Flourish" },
             // Legendary. Clemence Brightlens (built by hand from her card, 2026-12-23): the shared sword and shield moves with her arms turned so the
             // blade and the ring of her lens shield stay clear of her head, chest and legs, hands closed (blenderforge/hand/arm_clear.py)
             ["clemence"] = new ActionSet { Idle = "Sig_Clemence_Ready", Ready = "Sig_Clemence_Ready", Strike = new[] { "Sig_Clemence_Strike" }, Cast = "Sig_Clemence_Cast", Win = "Sig_Clemence_Win", Flourish = "Sig_Clemence_Flourish",

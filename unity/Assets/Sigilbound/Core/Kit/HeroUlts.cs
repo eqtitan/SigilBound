@@ -47,7 +47,7 @@ namespace Sigilbound.Core
             ["faelan"] = "Sig_Faelan_Ult",
             ["wick"] = "Ult_Blessing",
             ["azura"] = "Sig_Azura_AbyssalSpear",
-            ["pyrrhus"] = "Ult_Overhead",
+            ["pyrrhus"] = "Sig_Pyrrhus_SunderQuake",
             ["kaelith"] = "Sig_Kaelith_EclipseTide",
             ["aurex"] = "Ult_Overhead",
             ["stormbearer"] = "Sig_Stormbearer_Tempest",
@@ -64,7 +64,7 @@ namespace Sigilbound.Core
             ["hendrick"] = "Ult_GroundPound",
             ["kaija"] = "Ult_Uppercut",
             ["morvoren"] = "Ult_Channel",
-            ["leofric"] = "Ult_Twirl",
+            ["leofric"] = "Sig_Leofric_Breach",
             ["ottavia"] = "Ult_DashStrike",
             ["fabian"] = "Ult_Blessing",
             ["augustin"] = "Ult_Blessing",
@@ -73,8 +73,8 @@ namespace Sigilbound.Core
             ["tindra"] = "Ult_Whirlwind",
             ["ambrose"] = "Sig_Ambrose_Ult",
             ["lune"] = "Ult_Channel",
-            ["aldric"] = "Ult_Whirlwind",
-            ["ondessa"] = "Ult_Channel",
+            ["aldric"] = "Sig_Aldric_EclipseWall",
+            ["ondessa"] = "Sig_Ondessa_DrownTheLight",
             ["vorgrim"] = "Ult_Overhead",
             ["talvo"] = "Ult_DashStrike",
             ["wystan"] = "Ult_Blessing",
@@ -108,6 +108,7 @@ namespace Sigilbound.Core
             ["Sig_Seraphine_Requiem"] = 0.417, ["Sig_Kaelith_EclipseTide"] = 0.417,   // at their release keys (20/48)
             ["Sig_Ulfgar_Avalanche"] = 0.433, ["Sig_Azura_AbyssalSpear"] = 0.315, ["Sig_Vaelith_LastPyre"] = 0.354,
             ["Sig_Solenne_SaintsLight"] = 0.385,   // at its release key (20/52)
+            ["Sig_Pyrrhus_SunderQuake"] = 0.323, ["Sig_Leofric_Breach"] = 0.426, ["Sig_Aldric_EclipseWall"] = 0.413, ["Sig_Ondessa_DrownTheLight"] = 0.352,   // measured; Ondessa at her release key (19/54)
             ["Sig_Nocturne_HuntersEnd"] = 0.354, ["Sig_Aelira_SunkenCrown"] = 0.385, ["Sig_Morwenna_DrownInDark"] = 0.360,   // measured; the two casts at their release keys (20/52, 18/50)
             ["Sig_Clemence_Ult"] = 0.304,   // Ult_DashStrike with her shield arm turned clear: the same timing
             ["Sig_Edda_Ult"] = 0.406,   // Ult_GroundPound with the mace turned clear of her: the same timing

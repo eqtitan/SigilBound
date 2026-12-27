@@ -5,6 +5,11 @@
 # A merged branch's entry goes ON TOP with the merge date, never at the date it was written: the game only shows
 # entries above the last one a player saw (ChangelogTests checks this against Tests~/fixtures/changelog-released.txt).
 
+## 2026-12-27 | Pyrrhus, Leofric, Aldric and Ondessa fight their own way
+new: Pyrrhus, Leofric, Sir Aldric and Ondessa have moves of their own: how they stand, attack, guard, celebrate, and their ultimates.
+new: Pyrrhus breaks the ground with his hammer, Leofric leaps like a whale and lands spear first, and Aldric covers the light with his shield before the blade falls.
+new: Ondessa closes her hand and the marsh takes hold; her staff laid level puts every light out.
+
 ## 2026-12-27 | Nocturne, Aelira and Morwenna fight their own way
 new: Nocturne, Aelira and Morwenna have moves of their own: how they stand, attack, cast, celebrate, and their ultimates.
 new: Nocturne trails his great blade behind him and ends a hunt in one long lunge.
