@@ -35,6 +35,9 @@ change: Heroes in long gowns now walk with poise instead of jogging through thei
 ## 2026-12-27 | Kharra, whole again
 new: Kharra Titanborn has new arms of dark boulders over glowing lava, with one great fist, as in his portrait.
 fix: His hand no longer floats beside him, and the torn scraps on his side are gone.
+## 2026-12-27 | Ten heroes carry their own shields
+new: Dace, Gideon, Hilde, Edric, Malachar, Rowan, Lucan, Thessaly, Perrin and Saoirse now carry the shield from their portrait instead of a plain plank board.
+fix: Those shields are strapped to the arm the right way up, and the hand no longer pokes through the front.
 ## 2026-12-27 | A clear view in the fish market
 fix: The market stalls in Saltreach Harbor no longer stand behind the Pause, Auto and speed buttons.
 ## 2026-12-27 | The Hollow, up close
