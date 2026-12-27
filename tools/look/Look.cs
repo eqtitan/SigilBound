@@ -114,7 +114,7 @@ namespace Sigilbound.Client
                 case "release": Go(ScreenId.Heroes); OpenRelease(); return LookNothing();
                 case "news": Go(ScreenId.Friends); return LookNothing();
                 case "arena": Go(ScreenId.ArenaPvp); return LookNothing();
-                case "map": Go(ScreenId.Campaign); if (arg.Length > 0) { int c = int.Parse(arg); _act = c > 10 ? 2 : 1; _chapterOpen = c - 1; _scrollToOpen = true; } return LookNothing();
+                case "map": Go(ScreenId.Campaign); if (arg == "hard") _hardTab = true; else if (arg.Length > 0) { int c = int.Parse(arg); _act = c > 10 ? 2 : 1; _chapterOpen = c - 1; _scrollToOpen = true; } return LookNothing();
                 case "prep": OpenPrep(Mathf.Max(0, StageOf(arg)), false, ScreenId.Campaign); return LookNothing();
                 case "prep-arena": { var rv = G.CurrentRivals(); if (rv.Count > 0) OpenArenaPrep(rv[0]); return LookNothing(); }
                 case "tutorial": Tutorial.Step = int.Parse(arg); return LookNothing();

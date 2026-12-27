@@ -15,7 +15,7 @@ renown modes achievements`), and:
 | Stop | Shows |
 |---|---|
 | `hero:vex` `equip:vex` `codex` `rankup` `release` | the hero pages |
-| `map:3` `prep:03-2` `prep-arena` `arena` | a chapter's stages, team setup, the arena |
+| `map:3` `map:hard` `prep:03-2` `prep-arena` `arena` | a chapter's stages, the map in Hard, team setup, the arena |
 | `battle:03-2` `hard:03-2` `dungeonfight[:forge]` `titanfight` | a fight, 4 seconds in |
 | `victory[:03-2]` `defeat[:08-6]` | the real end of a real fight; also `:next` (a first clear), `:hard`, `:dungeon`, `:stats` (the table behind Stats), `defeat:titan` (a Titan run always ends this way) |
 | `settings` `whatsnew` `news` `summoned:Mystic[,10]` `tutorial:1` | the rest |
