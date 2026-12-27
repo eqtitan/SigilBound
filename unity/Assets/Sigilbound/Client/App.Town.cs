@@ -1,5 +1,6 @@
-// Home as a town (docs/sigilbound/art/TOWN.md): the buildings are the menus. Each place in Core/Town.cs carries a name
-// plate, what waits there and a tap area over the building; the bottom bar and the gold button stay where they were.
+// Home as a town (docs/sigilbound/art/TOWN.md): the buildings are the menus. No plates and no buttons: each place in
+// Core/Town.cs carries its name in plain lettering, a trail of light runs to the next thing to do, and whatever holds a
+// reward calls out (TownFx.cs). Taps land on the building or its lettering.
 using System.Collections.Generic;
 using UnityEngine;
 using Sigilbound.Core;
@@ -8,36 +9,38 @@ namespace Sigilbound.Client
 {
     public sealed partial class App
     {
-        TownView _town; string _townFit = ""; Rect _townArea;
+        TownView _town; Rect _townArea;
         public static string TownSeason;   // the admin menu's and the tours' choice; null = by the date
         // Home in landscape, unless a tour is posing heroes in the arena.
         bool TownOn => Screen == ScreenId.Home && Ui.Landscape && !_shotNoUi && _shotLineup == null;
+        // The town fills the screen: no bars over it. The tutorial points at the bottom bar, so that stays until it is done.
+        bool TownBare => TownOn && _town != null && _town.Shown;
+        bool TownNoNav => TownBare && !Tutorial.Active;
 
         // Every frame: the town stands while Home is open.
         bool UpdateTown()
         {
-            if (!TownOn) { _town?.Hide(); _townFit = ""; return false; }   // the next screen may set its own camera
+            if (!TownOn) { _town?.Hide(); return false; }   // the next screen sets its own camera
             _town ??= new TownView(Arena);
-            _town.Show(Quality.I == null ? 2 : Mathf.Clamp(Quality.I.Tier, 0, 3), TownSeason ?? Town.Season(System.DateTime.Now)); _town.Tick();
-            if (!_town.Shown || _townArea.width <= 0) return _town.Shown;
-            var b = NdcBox(_townArea.x, _townArea.y, _townArea.xMax, _townArea.yMax); float aspect = Arena.Cam.aspect;
-            string key = $"{b.x:0.000}|{b.y:0.000}|{b.z:0.000}|{b.w:0.000}|{aspect:0.000}";
-            if (key != _townFit || !Arena.TeamView.HasValue)
-            {
-                _townFit = key; var v = BattleLine.Fit(Town.MustSee(), 0, Town.Pitch, Town.Fov, Mathf.Max(0.2f, aspect), b.x, b.y, b.z, b.w);
-                Arena.TeamView = (Arena.ToUnity(v.Eye), Arena.ToUnity(v.Target), Town.Fov); _teamFitKey = "";
-            }
+            _town.Show(Quality.I == null ? 2 : Mathf.Clamp(Quality.I.Tier, 0, 3), TownSeason ?? Town.Season(System.DateTime.Now));
+            if (!_town.Shown) return false;
+            Arena.TeamView = (TownView.Eye, TownView.Eye + TownView.Look * Vector3.forward * 40f, Town.Fov(Arena.Cam.aspect)); _teamFitKey = "";
+            var fx = _town.Fx; fx.Goal = GoalPlace(HomeNext.Best(G).kind); fx.BellRings = G.LoginAvailable; fx.StatueShines = G.AchReadyCount > 0; fx.Heroes = _lineup.Count;
+            fx.QuestsShine = false; foreach (var q in GameData.DailyQuests) if (!G.QuestClaimed(q.Id) && G.QuestProgress(q.Id) >= q.Goal) fx.QuestsShine = true;
+            _town.Tick();
             return true;
         }
+        // Where the next thing to do waits (Core HomeNext.Best).
+        static string GoalPlace(NextKind k) => k == NextKind.Titan ? "titan" : k == NextKind.Dungeons || k == NextKind.Arena ? "trials" : "battle";
 
         // A point of the town in layout units.
         Vector2 TownPoint(float x, float y, float z)
         {
-            var p = Arena.Cam.WorldToScreenPoint(new Vector3(x, y, z));
-            return new Vector2(p.x / Ui.Scale - Ui.Offset, (UnityEngine.Screen.height - p.y) / Ui.Scale);
+            var (px, py) = Town.OnScreen(x, y, z, Arena.Cam.aspect);
+            return new Vector2(px * UnityEngine.Screen.width / Ui.Scale - Ui.Offset, py * UnityEngine.Screen.height / Ui.Scale);
         }
 
-        struct TownSign { public string Name, Note; public bool Lit; public int Badge; public System.Action Go; }
+        struct TownSign { public string Id, Name, Note; public bool Lit; public int Badge; public System.Action Go; }
 
         TownSign SignOf(string id)
         {
@@ -53,82 +56,109 @@ namespace Sigilbound.Client
 #endif
                 case "market": return new TownSign { Name = "Lantern Market", Go = OpenMarket };
                 case "help": return new TownSign { Name = "How to play", Go = ShowHelp };
-                case "achievements": return new TownSign { Name = "Achievements", Badge = G.AchReadyCount, Go = () => Go(ScreenId.Achievements) };
-                case "calendar": return new TownSign { Name = "Login Calendar", Badge = G.LoginAvailable ? 1 : 0, Note = G.LoginAvailable ? $"Day {G.CalendarShownDay} · Claim" : "Tomorrow in " + Clock(HomeNext.ResetIn(G.Now())), Lit = G.LoginAvailable, Go = OpenCalendar };
+                case "achievements": return new TownSign { Name = "Achievements", Note = G.AchReadyCount > 0 ? $"{G.AchReadyCount} to claim" : null, Lit = G.AchReadyCount > 0, Go = () => Go(ScreenId.Achievements) };
+                case "calendar": return new TownSign { Name = "Login Calendar", Note = G.LoginAvailable ? $"Day {G.CalendarShownDay} reward" : "Tomorrow in " + Clock(HomeNext.ResetIn(G.Now())), Lit = G.LoginAvailable, Go = OpenCalendar };
                 case "titan":
                     int tries = G.S.daily.titanTries;
                     return new TownSign { Name = "The Titan", Note = tries == 0 ? "Back in " + Clock(HomeNext.ResetIn(G.Now())) : tries == 1 ? "1 try left" : $"{tries} tries left", Lit = tries > 0, Go = () => Go(ScreenId.Titan) };
                 case "quests":
                     int done = 0, ready = PeriodQuestsReady;
                     foreach (var q in GameData.DailyQuests) { if (G.QuestClaimed(q.Id)) done++; else if (G.QuestProgress(q.Id) >= q.Goal) ready++; }
-                    return new TownSign { Name = "Quests", Badge = ready, Note = done == GameData.DailyQuests.Length ? "New in " + Clock(HomeNext.ResetIn(G.Now())) : $"{done} of {GameData.DailyQuests.Length} today", Lit = ready > 0, Go = OpenQuests };
+                    return new TownSign { Name = "Quests", Note = ready > 0 ? $"{ready} to claim" : done == GameData.DailyQuests.Length ? "New in " + Clock(HomeNext.ResetIn(G.Now())) : $"{done} of {GameData.DailyQuests.Length} today", Lit = ready > 0, Go = OpenQuests };
             }
             return default;
         }
         static string Clock(System.TimeSpan t) => t.TotalHours >= 1 ? $"{(int)t.TotalHours}h {t.Minutes:00}m" : $"{Mathf.Max(1, t.Minutes)}m";
 
-        // This frame's signs, for taps and for the tours' check (TownLine).
+        // This frame's signs, for taps and for the tours' check (TownLine): the lettering, and the building over it.
         readonly List<(Rect plate, Rect body, TownSign s)> _townSigns = new List<(Rect, Rect, TownSign)>();
-        Rect _townCta;
 #if SB_STORE
         static readonly int TownSignCount = Town.Places.Length - 1;   // no News page, so the red house has no sign
 #else
         static readonly int TownSignCount = Town.Places.Length;
 #endif
-        // The display matrix's line for the town: every sign on screen, none over another or over the gold button.
+        // The display matrix's line for the town: every sign on screen and none over another.
         string TownLine()
         {
             var bad = new List<string>();
             for (int i = 0; i < _townSigns.Count; i++)
             {
                 var a = _townSigns[i];
-                if (a.plate.Overlaps(_townCta)) bad.Add(a.s.Name + " on the button");
-                if (a.plate.xMin < _townArea.xMin - 8 || a.plate.xMax > _townArea.xMax + 8 || a.plate.yMin < _townArea.yMin - 4 || a.plate.yMax > _townArea.yMax + 8) bad.Add(a.s.Name + " off the edge");
+                if (a.plate.xMin < _townArea.xMin - 1 || a.plate.xMax > _townArea.xMax + 1 || a.plate.yMin < _townArea.yMin - 1 || a.plate.yMax > _townArea.yMax + 1) bad.Add(a.s.Name + " off the edge");
                 for (int k = i + 1; k < _townSigns.Count; k++) if (a.plate.Overlaps(_townSigns[k].plate)) bad.Add(a.s.Name + " on " + _townSigns[k].s.Name);
             }
-            return $"signs={_townSigns.Count} eye={(Arena.TeamView.HasValue ? Arena.TeamView.Value.eye.ToString("0.0") : "-")}{(_townSigns.Count != TownSignCount || bad.Count > 0 ? " BROKEN " + string.Join(" | ", bad) : " ok")}";
+            return $"signs={_townSigns.Count} light={(_town?.Fx != null && _town.Fx.Adds ? "adds" : "covers")}{(_townSigns.Count != TownSignCount || bad.Count > 0 ? " BROKEN " + string.Join(" | ", bad) : " ok")}";
         }
 
+        static float SignPx => Ui.W / Ui.H < 1.5f ? 14 : 16;   // on a squarish screen the same town is smaller and its names sit closer
+        static float NotePx => Ui.W / Ui.H < 1.5f ? 12 : 13;
         void DrawTown(Rect area)
         {
-            _townArea = new Rect(area.x + 6, area.y + 2, area.width - 12, area.height - 8);
-            if (_town == null || !_town.Shown || Arena.Cam == null) return;
-            float tap = Mathf.Max(44, Ui.Tap);
-            // the gold button, bottom right: the next best thing to do, as before
-            float cw = Mathf.Clamp(area.width * 0.22f, 200, 300), ch = Mathf.Max(56, tap + 8);
-            var cta = new Rect(area.xMax - cw - 10, area.yMax - ch - 8, cw, ch);
-            HomeContinue(cta); _townCta = cta;
-
-
-            var plates = _townSigns; plates.Clear();
+            _townArea = new Rect(area.x + 4, area.y + 2, area.width - 8, area.height - 4);
+            if (_town == null || !_town.Shown) return;
+            var (kind, label, _) = HomeNext.Best(G); string goal = GoalPlace(kind);
+            var signs = _townSigns; signs.Clear();
             foreach (var p in Town.Places)
             {
                 var s = SignOf(p.Id); if (s.Name == null) continue;
-                var foot = TownPoint(p.X, 0, p.Z - p.Foot); var l = TownPoint(p.X - p.HalfW, 0, p.Z); var r = TownPoint(p.X + p.HalfW, 0, p.Z); var top = TownPoint(p.X, p.Top, p.Z);
-                float w = Mathf.Max(64, (float)Ui.MeasureText(s.Name, 13) * 1.06f + 26); if (s.Note != null) w = Mathf.Max(w, (float)Ui.MeasureText(s.Note, 11) + 22);
-                float h = s.Note != null ? 38 : 24;
-                var plate = InTown(new Rect(foot.x - w / 2, foot.y - 8, w, h), area, cta);
-                plates.Add((plate, Rect.MinMaxRect(l.x, Mathf.Max(area.y, top.y), r.x, plate.y), s));
+                s.Id = p.Id; if (p.Id == goal) { s.Lit = true; if (kind != NextKind.Titan) s.Note = label; }
+                var foot = TownPoint(p.X, 0, p.Z - p.Foot - 0.5f); var l = TownPoint(p.X - p.HalfW, 0, p.Z); var r = TownPoint(p.X + p.HalfW, 0, p.Z); var top = TownPoint(p.X, p.Top, p.Z);
+                // the gate's name stays clear of the statue; on a squarish screen the statue's stays clear of the team
+                float w = SerifW(s.Name, SignPx) + 14, h = 23; if (s.Note != null) { w = Mathf.Max(w, (float)Ui.MeasureText(s.Note, (int)NotePx) + 14); h += 16; }
+                signs.Add((InTown(new Rect(foot.x - w / 2, foot.y - (p.Id == "battle" ? 18 : SignPx < 16 && p.Id == "achievements" ? 28 : 6), w, h)), Rect.MinMaxRect(l.x, Mathf.Max(area.y, top.y), r.x, foot.y - 6), s));
             }
-            Spread(plates, area, cta);
-            // the gold button and the plates first (IMGUI gives a tap to the first button drawn under it), then the buildings behind them, nearest first
-            foreach (var (plate, _, s) in plates) DrawTownPlate(plate, s, tap);
-            for (int i = plates.Count - 1; i >= 0; i--) if (plates[i].body.height > 8 && Ui.Button(plates[i].body, "", Ui.Kind.Ghost)) plates[i].s.Go();
-            // the goal line, over the button; last, so its tap area never takes a sign's
-            var (kind, _, _) = HomeNext.Goal(G);
-            if (kind != GoalKind.None)
+            Spread(signs);
+            // What waits for the team, low in the middle: the first weeks' goals (Core HomeNext.Goal).
+            var next = HomeNext.Goal(G);
+            // IMGUI gives a tap to the first button drawn under it: the next step's own line, then the lettering, then the buildings, nearest first.
+            float tap = Mathf.Max(44, Ui.Tap);
+            foreach (var (r, _, s) in signs) if (s.Id == goal)
+                {
+                    var hit = Tall(new Rect(r.x, r.y + 21, r.width, r.height - 21), tap * 0.8f, 0f); HomeCta = hit;
+                    if (Ui.Button(hit, "", Ui.Kind.Ghost)) GoNext();
+                }
+            foreach (var (r, _, s) in signs) if (Ui.Button(Tall(r, tap, 0.5f), "", Ui.Kind.Ghost)) s.Go();
+            for (int i = signs.Count - 1; i >= 0; i--) if (signs[i].body.height > 8 && Ui.Button(signs[i].body, "", Ui.Kind.Ghost)) signs[i].s.Go();
+            if (next.kind != GoalKind.None)
             {
-                var line = new Rect(cta.x, cta.y - 22, cta.width, 20);
-                foreach (var t in plates) if (t.plate.Overlaps(line)) { line = new Rect(area.x + 8, area.y + 6, area.width * 0.4f, 20); break; }   // no room: the top corner is free
-                HomeSubtitleLine(line, 12);
+                var line = new Rect(area.center.x - 160, area.yMax - 22, 320, 20); bool free = true;
+                foreach (var (r, _, _) in signs) if (r.Overlaps(line)) free = false;
+                if (free) { Lettering(line, next.text, 13, Palette.Text, false); if (Ui.Button(line, "", Ui.Kind.Ghost)) GoGoal(next.kind, next.heroUid); }
+            }
+            foreach (var (r, _, s) in signs)
+            {
+                float beat = s.Id == goal && !Access.ReduceMotion ? 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 2.4f) : 0.5f;
+                Lettering(new Rect(r.x, r.y, r.width, 23), s.Name, (int)SignPx, s.Id == goal ? Color.Lerp(Palette.Gold, new Color(1f, 0.93f, 0.72f), beat) : new Color(1f, 0.95f, 0.85f), true);
+                if (s.Note != null) Lettering(new Rect(r.x, r.y + 21, r.width, 17), s.Note, (int)NotePx, s.Lit ? Palette.Gold : new Color(0.80f, 0.79f, 0.84f), false);
+                if (s.Badge > 0) Ui.Badge(new Vector2(r.xMax + 2, r.y + 4), s.Badge);
             }
         }
+        static Rect Tall(Rect r, float h, float from) { if (r.height < h) { r.y -= (h - r.height) * from; r.height = h; } return r; }
+        static float SerifW(string s, float px) => (float)Ui.MeasureText(s, (int)px) * 1.16f;
 
-        // On a tablet the town is small and its signs touch: each pair moves apart the short way.
-        static void Spread(List<(Rect plate, Rect body, TownSign s)> l, Rect area, Rect cta)
+        // Letters straight on the picture: a soft dark cloud behind them and a hard edge under them, so they read over fire and snow.
+        static Texture2D _cloud;
+        static void Lettering(Rect r, string text, int px, Color c, bool serif)
         {
-            const float gap = 4;
-            for (int pass = 0; pass < 8; pass++)
+            if (Event.current.type != EventType.Repaint) return;
+            if (_cloud == null)
+            {
+                const int n = 64; _cloud = new Texture2D(n, n, TextureFormat.RGBA32, false) { name = "TownCloud", wrapMode = TextureWrapMode.Clamp, hideFlags = HideFlags.HideAndDontSave };
+                for (int y = 0; y < n; y++) for (int x = 0; x < n; x++) { float dx = (x + 0.5f) / n * 2 - 1, dy = (y + 0.5f) / n * 2 - 1; _cloud.SetPixel(x, y, new Color(0.02f, 0.015f, 0.04f, Mathf.Pow(Mathf.Clamp01(1 - dx * dx), 1.5f) * Mathf.Pow(Mathf.Clamp01(1 - dy * dy), 1.5f))); }
+                _cloud.Apply();
+            }
+            var was = GUI.color; GUI.color = new Color(1, 1, 1, was.a * 0.74f); GUI.DrawTexture(new Rect(r.x - 12, r.y - 5, r.width + 24, r.height + 10), _cloud); GUI.color = was;
+            var ink = new Color(0.03f, 0.015f, 0.03f, 0.9f);
+            foreach (var (dx, dy) in Edge) Ui.Text(new Rect(r.x + dx, r.y + dy, r.width, r.height), text, px, ink, FontStyle.Bold, TextAnchor.MiddleCenter, false, serif);
+            Ui.Text(r, text, px, c, FontStyle.Bold, TextAnchor.MiddleCenter, false, serif);
+        }
+        static readonly (float, float)[] Edge = { (0, 1.4f), (0.9f, 0.6f), (-0.9f, 0.6f) };
+
+        // Where signs would touch, each pair moves apart the short way.
+        void Spread(List<(Rect plate, Rect body, TownSign s)> l)
+        {
+            const float gap = 3;
+            for (int pass = 0; pass < 10; pass++)
             {
                 bool moved = false;
                 for (int i = 0; i < l.Count; i++)
@@ -140,27 +170,15 @@ namespace Sigilbound.Client
                         moved = true;
                         if (dx < dy) { float s = a.center.x < b.center.x ? 0.5f : -0.5f; a.x -= dx * s; b.x += dx * s; }
                         else { float s = a.center.y < b.center.y ? 0.5f : -0.5f; a.y -= dy * s; b.y += dy * s; }
-                        l[i] = (InTown(a, area, cta), l[i].body, l[i].s); l[k] = (InTown(b, area, cta), l[k].body, l[k].s);
+                        l[i] = (InTown(a), l[i].body, l[i].s); l[k] = (InTown(b), l[k].body, l[k].s);
                     }
                 if (!moved) return;
             }
         }
-        static Rect InTown(Rect r, Rect area, Rect cta)
+        Rect InTown(Rect r)
         {
-            r.x = Mathf.Clamp(r.x, area.x + 4, area.xMax - r.width - 4); r.y = Mathf.Clamp(r.y, area.y + 4, area.yMax - r.height - 4);
-            if (r.Overlaps(cta)) r.y = cta.y - r.height - 6;
+            r.x = Mathf.Clamp(r.x, _townArea.x, _townArea.xMax - r.width); r.y = Mathf.Clamp(r.y, _townArea.y, _townArea.yMax - r.height);
             return r;
-        }
-
-        void DrawTownPlate(Rect r, TownSign s, float tap)
-        {
-            var hit = r; if (hit.height < tap) { hit.y -= (tap - hit.height) / 2; hit.height = tap; }
-            bool go = Ui.Button(hit, "", Ui.Kind.Ghost);
-            Ui.Round(r, new Color(0.05f, 0.045f, 0.085f, 0.86f), s.Lit ? Palette.Gold : new Color(0.62f, 0.5f, 0.3f, 0.75f), 7);
-            Ui.Text(new Rect(r.x + 6, r.y + 2, r.width - 12, 20), s.Name, 13, Palette.Text, FontStyle.Bold, TextAnchor.MiddleCenter);
-            if (s.Note != null) Ui.Text(new Rect(r.x + 6, r.y + 19, r.width - 12, 16), s.Note, 11, s.Lit ? Palette.Gold : Palette.Dim, FontStyle.Normal, TextAnchor.MiddleCenter);
-            if (s.Badge > 0) Ui.Badge(new Vector2(r.xMax - 2, r.y + 1), s.Badge);
-            if (go) s.Go();
         }
     }
 }

@@ -6,8 +6,9 @@
 # entries above the last one a player saw (ChangelogTests checks this against Tests~/fixtures/changelog-released.txt).
 
 ## 2026-12-27 | A town of your own
-new: Home is now a dark little town seen from above. Every building is a menu: tap the gate for Battle, the portal to Summon, the lava pit for the Titan.
-new: In December Krampus walks the town, with snow on the roofs, masks on the lamp posts and bells round the square.
+new: Home is now a dark little town seen from above. Every building is a menu: tap the gate for Battle, the portal to Summon, the Titan in his lava pit.
+new: Light shows the way. A golden trail runs to the next thing to do, and the bell, the statue and the notice board shine when a reward waits.
+new: In December Krampus walks the town, with snow falling on the roofs.
 ## 2026-12-27 | A clear view in the fish market
 fix: The market stalls in Saltreach Harbor no longer stand behind the Pause, Auto and speed buttons.
 ## 2026-12-27 | The Hollow, up close

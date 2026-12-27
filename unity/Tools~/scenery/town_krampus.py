@@ -1,4 +1,4 @@
-# Krampus month: what December hangs on the home town (make_town.py lays the same town out and calls layout()).
+# Krampus month: what December hangs on the home town (town_layout.py lays the same town out and calls layout()).
 # Krampus by the gate in chains, horned masks on posts, birch switches, sacks and baskets of coal, bells and red lights on
 # ropes, drifts and icicles. Spooky, never gory. Another season is another file like this one.
 import math, random
@@ -67,9 +67,9 @@ def krampus():
     rng = random.Random(6); p = Piece()
     def shag(a, b, r0, r1, n=None):  # locks of fur, hanging outward and down
         d = b - a; side = d.cross(Vector((0.3, 0.2, 1))).normalized(); other = d.cross(side).normalized()
-        for k in range(n or int(26 * d.length * (r0 + r1))):
+        for k in range(n or int(260 * d.length * (r0 + r1))):
             t = rng.random(); g = rng.uniform(0, math.tau); out = side * math.cos(g) + other * math.sin(g); o = a + d * t + out * (r0 + (r1 - r0) * t) * 0.86; L = rng.uniform(0.35, 0.62)
-            p.lathe([(0.1, 0), (0.075, L * 0.5), (0.001, L)], 4, FUR, Matrix.Translation(o) @ aim((out * 0.5 + Vector((0, -0.9, 0))).normalized()))
+            p.lathe([(0.032, 0), (0.026, L * 0.5), (0.001, L)], 4, FUR, Matrix.Translation(o) @ aim((out * 0.5 + Vector((0, -0.9, 0))).normalized()))
     def limb(pts, radii):
         for (a, b, r0, r1) in zip(pts, pts[1:], radii, radii[1:]):
             a, b = Vector(a), Vector(b); L = (b - a).length; p.lathe([(r0 * 0.6, -r0 * 0.5), (r0, 0), (r1, L), (r1 * 0.6, L + r1 * 0.5)], 9, FUR, Matrix.Translation(a) @ aim(b - a), top=True, bottom=True); shag(a, b, r0, r1)
@@ -118,7 +118,7 @@ def layout(free):
     """(piece, matrix, clutter?) for the month; free(x, z, room) says whether the ground there is off the roads and places."""
     items = []; at = lambda x, z, yaw=0, s=1.0: T(x, 0, z) @ Ry(yaw) @ S(s, s, s); add = lambda p, m, clutter=False: items.append((p, m, clutter))
     add(krampus(), at(-4.9, 6.9, -20, 1.04))
-    for (x, z, yaw, s) in ((3.9, -6.6, -10, 1.0), (-7.6, -6.6, 14, 1.0), (14.6, 3.6, -20, 1.0), (-15.0, 3.0, 24, 1.0), (4.6, 6.2, -14, 0.95), (14.0, -5.6, -16, 1.0)): add(mask_post(int(x * 3)), at(x, z, yaw, s))
+    for (x, z, yaw, s) in ((-7.6, -6.6, 14, 1.0), (14.6, 3.6, -20, 1.0), (-15.0, 3.0, 24, 1.0), (4.6, 6.2, -14, 0.95), (14.0, -5.6, -16, 1.0)): add(mask_post(int(x * 3)), at(x, z, yaw, s))
     for (x, z, s) in ((-2.9, 2.0, 1.0), (6.2, 0.4, 0.9), (-13.6, -5.2, 1.0), (16.0, -3.4, 1.0), (7.0, -5.6, 0.9)):
         add(basket(0.5, 0.85, int(x)), at(x, z, 0, s)); add(sack(0.55, int(z) + 9), at(x + 0.95, z + 0.25, 30)); add(birch_bundle(1.5, int(x * z)), at(x - 0.6, z + 0.2) @ Rz(16), True)
     for (x, z, s) in ((-7.9, 2.0, 3.2), (3.8, 9.0, 3.6), (13.6, -7.0, 3.6), (-21.6, -5.6, 3.8)): add(red_fir(s, int(x + z)), at(x, z))

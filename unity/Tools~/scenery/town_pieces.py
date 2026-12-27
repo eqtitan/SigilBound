@@ -1,25 +1,26 @@
-# The buildings of the home town (docs/sigilbound/art/TOWN.md), built from code with the prop kit's helpers. make_town.py
-# places them (Core/Town.cs says where), bakes their light and writes Resources/Town. A piece stands on y = 0 at the
-# origin with its front toward -Z (the camera). Its lights go into the bake; there are no real lights in the town.
+# The buildings of the home town (docs/sigilbound/art/TOWN.md), built from code with the prop kit's helpers. town_layout.py
+# places them (Core/Town.cs says where) and town_render.py makes the picture. A piece stands on y = 0 at the origin with its
+# front toward -Z (the camera).
 import math, random
 import make_props as mp  # imports bpy first (bmesh needs it)
 import bmesh
 from mathutils import Vector, Matrix
 from make_props import T, S, Rx, Ry, Rz
 
-# Material rows of the town's own palette (make_town.PALETTE paints them). Rows 0-7 and 13-15 keep the prop kit's numbers.
+# Material rows of the town's own palette (town_layout.PALETTE paints them). Rows 0-7 and 13-15 keep the prop kit's numbers.
 (BARK, LEAF_A, LEAF_B, EVERGREEN, ROCK, MOSS, WOOD, STONE, CRIMSON, IRON, SLATE, PLUM, RUST, EARTH, GOLD, COAL,
  PLASTER, DARKSTONE, PALESTONE, PLANK, VIOLET, BLUE, OBSIDIAN, PARCHMENT, WATER, SNOW, FUR, HORN, SACK, ICE, FLESH, TEAL) = range(32)
 # Glowing rows: drawn by the unlit glow material, a pulse apart from the lit town.
 (G_WINDOW, G_LAMP, G_PORTAL, G_CORE, G_BLUE, G_EMBER, G_FLAME, G_HEART, G_POOL, G_LAVA) = range(32, 42)
 
 
-WINTER = False   # make_town sets it for Krampus month: icicles on the eaves
+WINTER = False   # town_render sets it for Krampus month: icicles on the eaves
 
 
 class Piece:
-    """A bmesh with the lights that belong to it: (position, warm + or cold -, reach in metres)."""
-    def __init__(self): self.bm = bmesh.new(); self.lights = []
+    """A bmesh with the lights that belong to it: (position, warm + or cold -, reach in metres), and the fires
+    the game draws live: (position, radius, height, row)."""
+    def __init__(self): self.bm = bmesh.new(); self.lights = []; self.fires = []
 
     def add(self, bm, m=None, row=None):
         mp.add_bm(self.bm, bm, m, row); bm.free(); return self
@@ -36,6 +37,7 @@ class Piece:
         return self.add(b, m)
 
     def lathe(self, prof, sides, row, m=None, top=False, bottom=False):
+        sides = sides if sides < 8 else max(sides, 28) if sides > 9 else 16   # smooth from close by
         b = bmesh.new(); mp.lathe(b, prof, sides, row, cap_top=top, cap_bottom=bottom); return self.add(b, m)
 
     def beam(self, a, b, w, row, h=None):
@@ -63,27 +65,30 @@ class Piece:
         mp.add_bm(self.bm, other.bm, m); other.bm.free()
         k = m.to_scale().x
         self.lights += [(m @ p, w, r * k) for (p, w, r) in other.lights]
+        self.fires += [(m @ p, r * k, h * k, row) for (p, r, h, row) in other.fires]
         return self
 
 
 # ---------------------------------------------------------------- parts
-def tiled_slope(p, width, run, rise, row, rng, tile=0.42, back=False):
-    """One roof slope as overlapping courses: it starts at the eave (y 0, z 0) and climbs toward +Z. Tiles sit at slightly
-    different heights and every course has a lip, so the roof reads as tiles from above."""
-    length = math.hypot(run, rise); n = max(3, round(length / tile)); cols = max(2, round(width / 0.62))
-    up = Vector((0, rise, run)) / length; out = Vector((0, run, -rise)) / length
+def tiled_slope(p,width,run,rise,row,rng,tile=0.42,back=False):
+    """One roof slope of single tiles: it starts at the eave (y 0, z 0) and climbs toward +Z. Every tile has its own tilt, lift and
+    slip, a few are missing, and the whole slope sags a little."""
+    length=math.hypot(run,rise); n=max(4,round(length/0.23)); cols=max(3,round(width/0.21))
+    up=Vector((0,rise,run))/length; out=Vector((0,run,-rise))/length; bm=p.bm; ph=rng.uniform(0,9)
     for k in range(n):
-        shift = 0.5 if k % 2 else 0.0
-        xs = [0.0] + [min(width, max(0.0, (i + shift) * width / cols)) for i in range(0 if shift else 1, cols)] + [width]
-        for a, b in zip(xs, xs[1:]):
-            if b - a < 0.05: continue
-            lift = rng.uniform(0.045, 0.1); slip = rng.uniform(0, 0.05); x0, x1 = a - width / 2 + 0.012, b - width / 2 - 0.012
-            lo, hi = up * (k * length / n - slip), up * ((k + 1) * length / n + 0.05)
-            A, B = Vector((x0, 0, 0)) + lo + out * lift, Vector((x1, 0, 0)) + lo + out * (lift + rng.uniform(-0.02, 0.02))
-            C, D = Vector((x1, 0, 0)) + hi + out * 0.02, Vector((x0, 0, 0)) + hi + out * 0.02
-            E_, F_ = Vector((x0, 0, 0)) + lo - out * 0.03, Vector((x1, 0, 0)) + lo - out * 0.03
-            vs = [p.bm.verts.new(v) for v in (A, B, C, D, E_, F_)]
-            for f in ((vs[0], vs[3], vs[2], vs[1]), (vs[4], vs[0], vs[1], vs[5])): p.bm.faces.new(f).material_index = row
+        sh=0.5 if k%2 else 0
+        for i in range(-1,cols+1):
+            a=max(0,(i+sh)*width/cols); b=min(width,(i+1+sh)*width/cols)
+            if b-a<0.05 or rng.random()<0.006: continue
+            sag=-0.05*math.sin(math.pi*(a+b)/2/width)*math.sin(math.pi*k/n)+0.02*math.sin(a*2.1+ph+k*.4)
+            lift=rng.uniform(0.045,0.085)+(rng.uniform(.03,.07) if rng.random()<.05 else 0); slip=rng.uniform(-.015,.03); g=0.008
+            x0,x1=a-width/2+g,b-width/2-g; sk=rng.uniform(-.012,.012)
+            lo=up*(k*length/n-slip)+out*sag; hi=up*((k+1)*length/n+0.07)+out*sag; mid=lo.lerp(hi,.5); r=0.035
+            top=[Vector((x0+r,sk,0))+lo-up*.02,Vector((x1-r,-sk,0))+lo-up*.02,Vector((x1,0,0))+lo+up*.03,Vector((x1,0,0))+hi,Vector((x0,0,0))+hi,Vector((x0,0,0))+lo+up*.03]
+            li=[lift,lift+rng.uniform(-.015,.015),lift,.012,.012,lift]
+            tv=[bm.verts.new(v+out*l) for v,l in zip(top,li)]; bv=[bm.verts.new(v+out*(l-.035)) for v,l in zip(top,li)]
+            bm.faces.new(tv[::-1]).material_index=row
+            for j in range(6): bm.faces.new((tv[j],tv[(j+1)%6],bv[(j+1)%6],bv[j])).material_index=row
 
 
 def gable_roof(w, d, rise, row, rng, over=0.28, wall=PLASTER, tile=0.42):
@@ -104,15 +109,19 @@ def gable_roof(w, d, rise, row, rng, over=0.28, wall=PLASTER, tile=0.42):
     return p
 
 
-def cone_tiles(r, h, sides, row, rng, flare=0.18, courses=None):
-    """A round tower's roof in courses, each lipping over the one below, with a finial."""
-    p = Piece(); n = courses or max(4, round(math.hypot(r, h) / 0.55))
-    R = lambda t: r * ((1 - t) + flare * (1 - t) ** 4)
+def cone_tiles(r,h,sides,row,rng,flare=0.18,courses=None):
+    """A round tower's roof of single tiles in courses, with a finial."""
+    p=Piece(); n=max(8,round(math.hypot(r,h)/0.24)); R=lambda t:r*((1-t)+flare*(1-t)**4)
+    p.lathe([(R(k/8)*.97,h*k/8) for k in range(9)],24,row); bm=p.bm
     for k in range(n):
-        t0, t1 = k / n, (k + 1) / n
-        p.lathe([(R(t0) - 0.05, h * t0 - 0.03), (R(t0) + 0.05, h * t0), (max(0.02, R(t1) - 0.02), h * t1 + 0.02)], sides, row, Ry(180 / sides * (k % 2)))
-    p.lathe([(0.05, h - 0.1), (0.1, h + 0.06), (0.03, h + 0.18), (0.001, h + 0.55)], 6, GOLD)
-    return p
+        t0,t1=k/n,min(1,(k+1.35)/n); c=max(6,round(math.tau*R(t0)/0.22))
+        for i in range(c):
+            a0,a1=((i+.5*(k%2))/c+.004)*math.tau,((i+1+.5*(k%2))/c-.004)*math.tau; l=rng.uniform(.04,.08); d=rng.uniform(0,.03)
+            f=lambda a,t,e,dy=0:Vector((math.cos(a)*(R(t)+e),h*t-dy,math.sin(a)*(R(t)+e)))
+            A=[f(a0,t0,l,d),f((a0+a1)/2,t0,l+.01,d+.03),f(a1,t0,l,d),f(a1,t1,.012),f(a0,t1,.012)]; B=[v-Vector((v.x,0,v.z)).normalized()*.035-Vector((0,.01,0)) for v in A]
+            tv=[bm.verts.new(v) for v in A]; bv=[bm.verts.new(v) for v in B]; bm.faces.new(tv).material_index=row
+            for j in range(5): bm.faces.new((tv[j],tv[(j+1)%5],bv[(j+1)%5],bv[j])).material_index=row
+    p.lathe([(0.05,h-0.1),(0.1,h+0.06),(0.03,h+0.18),(0.001,h+0.55)],12,GOLD); return p
 
 
 def window(w, h, lit=True, arch=False, row=G_WINDOW):
@@ -158,11 +167,8 @@ def lamp_post(h=2.5, arms=1, power=1.0):
 
 
 def flames(r, h, seed, row=G_FLAME, n=5):
-    rng = random.Random(seed); p = Piece()
-    for k in range(n):
-        a = rng.uniform(0, math.tau); d = rng.uniform(0, r * 0.7); hh = h * rng.uniform(0.55, 1.0) * (1 - 0.4 * d / max(r, 1e-3))
-        p.lathe([(r * 0.3, 0), (r * 0.42, hh * 0.25), (r * 0.2, hh * 0.65), (0.001, hh)], 5, row, T(math.cos(a) * d, 0, math.sin(a) * d) @ Rz(rng.uniform(-10, 10)) @ Rx(rng.uniform(-10, 10)))
-    return p
+    """A fire: nothing to model, the game draws it (Client/TownFx.cs)."""
+    p = Piece(); p.fires.append((Vector((0, 0, 0)), r, h, row)); return p
 
 
 def brazier(h=1.0, r=0.42, power=1.3, seed=1, row=G_FLAME):
@@ -327,7 +333,7 @@ def gate():
     for i in range(5): p.box(5.2 - i * 0.1, 0.18 * (i + 1), 0.5, PALESTONE, T(0, 0, -2.9 + i * 0.42))
     p.box(8.6, 0.9, 4.0, DARKSTONE, T(0, 0, 0.9))
     for sx in (-1, 1): p.box(0.55, 1.5, 2.6, STONE, T(sx * 2.85, 0, -2.0)); p.put(brazier(0.3, 0.45, 1.7, 5 + sx), T(sx * 2.85, 1.5, -3.0))
-    q = Piece(); q.box(1.3, 4.6, 2.2, STONE, T(-2.0, 0, 0.3)); q.box(1.3, 4.6, 2.2, STONE, T(2.0, 0, 0.3)); q.box(5.4, 1.5, 2.2, STONE, T(0, 3.5, 0.3))
+    q = Piece(); q.box(1.3, 4.6, 2.2, STONE, T(-2.0, 0, 0.3)); q.box(1.3, 4.6, 2.2, STONE, T(2.0, 0, 0.3)); q.box(5.36, 1.48, 2.1, STONE, T(0, 3.5, 0.3))
     q.put(arch_gate(2.7, 3.7, 0.6, PALESTONE), T(0, 0, -0.95)); q.quad(((-1.4, 3.7, 0.3), (1.4, 3.7, 0.3), (1.4, 0, 0.3), (-1.4, 0, 0.3)), G_EMBER)
     for i in range(6): q.box(0.09, 3.6, 0.09, IRON, T(-1.15 + i * 0.46, 0.7, -0.5))
     for y in (1.3, 2.0, 2.7): q.box(2.8, 0.09, 0.07, IRON, T(0, y, -0.5))
@@ -521,25 +527,15 @@ def signpost():
 
 
 def titan_pit():
-    """The Titan: a cracked crater with fire in it and a stone hand the size of a house reaching out."""
+    """The Titan's pit: a cracked crater with fire in it. The Titan is in town_dress.py."""
     rng = random.Random(55); p = Piece(); n = 18
     for k in range(n):
         a = k / n * math.tau; h = rng.uniform(0.35, 0.95) * (1.35 if math.sin(a) > 0 else 0.6); b = mp.chiselled(rng.uniform(0.5, 0.75), 300 + k, planes=9, subdiv=1)
         for f in b.faces: f.material_index = DARKSTONE if k % 3 else ROCK
-        p.add(b, T(math.cos(a) * 2.6, h * 0.2, math.sin(a) * 2.35) @ S(1, h * 1.2 + 0.4, 1))
-    p.lathe([(2.5, 0.12), (2.1, 0.1), (1.7, 0.1), (1.3, 0.1), (0.9, 0.1), (0.5, 0.1), (0.01, 0.1)], 30, G_LAVA)
+        p.add(b, T(math.cos(a) * 3.2, h * 0.2, math.sin(a) * 2.9) @ S(1, h * 1.2 + 0.4, 1))
+    p.lathe([(3.1, 0.12), (2.3, 0.1), (1.7, 0.1), (1.3, 0.1), (0.9, 0.1), (0.5, 0.1), (0.01, 0.1)], 30, G_LAVA)
     for k in range(9): a = rng.uniform(0, math.tau); r = rng.uniform(0.9, 2.0); b = mp.chiselled(rng.uniform(0.3, 0.55), 340 + k, planes=8, subdiv=1); p.add(b, T(math.cos(a) * r, 0.08, math.sin(a) * r) @ S(1, 0.35, 1), COAL)
-    h = Piece()  # the hand: a wrist, a flat palm, spread fingers with hooked black tips, cut like boulders
-    def bone(a, b, w, depth, seed, row=STONE):
-        a, b = Vector(a), Vector(b); d = b - a; y = d.normalized(); x = y.cross(Vector((0, 0, -1))).normalized(); z = x.cross(y); f = Matrix(((x.x, y.x, z.x, 0), (x.y, y.y, z.y, 0), (x.z, y.z, z.z, 0), (0, 0, 0, 1)))
-        h.add(mp.chiselled(1.0, seed, planes=12, subdiv=1, soften=0.05), Matrix.Translation((a + b) / 2) @ f @ S(w, d.length * 0.6, depth), row)
-    bone((0, -0.5, 0), (0, 1.0, 0), 0.62, 0.5, 1); bone((0, 0.7, 0), (0, 2.1, 0), 1.0, 0.42, 2)
-    for i, (x, L) in enumerate(((-0.8, 0.8), (-0.28, 1.0), (0.28, 0.95), (0.8, 0.7))):
-        k = 1.0 + 0.55 * abs(x); bone((x, 1.85, 0), (x * k * 1.25, 1.95 + L, -0.12), 0.26, 0.28, 10 + i); bone((x * k * 1.25, 1.85 + L, -0.1), (x * k * 1.5, 1.95 + L * 1.8, -0.5), 0.21, 0.23, 20 + i)
-        bone((x * k * 1.5, 1.88 + L * 1.8, -0.45), (x * k * 1.55, 2.0 + L * 2.0, -1.0), 0.14, 0.15, 30 + i, OBSIDIAN)
-    bone((-0.75, 1.0, 0), (-1.55, 1.6, -0.2), 0.28, 0.28, 40); bone((-1.5, 1.5, -0.2), (-1.95, 2.25, -0.55), 0.2, 0.2, 41); bone((-1.9, 2.15, -0.5), (-1.95, 2.45, -0.95), 0.13, 0.13, 42, OBSIDIAN)
-    for (x0, y0, x1, y1) in ((-0.1, 0.2, 0.12, 0.9), (0.12, 0.9, -0.15, 1.5), (-0.15, 1.5, -0.55, 1.9), (-0.15, 1.5, 0.3, 2.0), (0.12, 0.9, 0.55, 1.4)): h.beam((x0, y0, -0.46), (x1, y1, -0.46), 0.09, G_EMBER)
-    p.put(h, T(0.1, 0.0, 0.3) @ Ry(-10) @ Rx(22) @ S(1.05, 1.05, 1.05)); p.light(0, 0.8, -0.8, 2.1, 3.6); p.light(-1.2, 0.6, 0.6, 1.2, 2.6); p.light(1.3, 0.6, 0.6, 1.2, 2.6)
+    p.light(0, 0.7, -2.2, 2.0, 4.2); p.light(-1.9, 0.6, 0.6, 1.2, 3.2); p.light(2.0, 0.6, 0.6, 1.2, 3.2)
     return p
 
 

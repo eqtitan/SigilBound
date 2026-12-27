@@ -47,7 +47,7 @@ namespace Sigilbound.Client
 #endif
 
 #if SB_URP
-        static Volume _volume; static Bloom _bloom; static ColorAdjustments _color; static WhiteBalance _wb; static SplitToning _split;
+        static Volume _volume; static Tonemapping _tone; static Bloom _bloom; static ColorAdjustments _color; static WhiteBalance _wb; static SplitToning _split;
         static DepthOfField _dof;
         static Camera _cam; static int _tier = 2;
 
@@ -59,7 +59,7 @@ namespace Sigilbound.Client
             _volume.isGlobal = true; _volume.priority = 10;
             var profile = ScriptableObject.CreateInstance<VolumeProfile>();
             _volume.sharedProfile = profile;
-            profile.Add<Tonemapping>(true).mode.Override(TonemappingMode.ACES);
+            _tone = profile.Add<Tonemapping>(true); _tone.mode.Override(TonemappingMode.ACES);
             _bloom = profile.Add<Bloom>(true);
             _bloom.threshold.Override(0.88f); _bloom.scatter.Override(0.65f); _bloom.intensity.Override(0.8f); _bloom.highQualityFiltering.Override(false);
             _color = profile.Add<ColorAdjustments>(true);
@@ -119,11 +119,14 @@ namespace Sigilbound.Client
         // Battle arena grade (postfx2 lutPresetForChapter: chapter % 10 themes, the Titan caldera).
         // night: Hard mode and the routes' night stops: a cooler, slightly less saturated grade.
         static (int, bool, bool, bool) _last; static bool _town;
-        // The home town is painted with its own night: a neutral grade while it stands, then the arena's again (TownView).
+        // The home town is painted with its own night and is already tone mapped: a neutral grade while it stands, then the arena's again (TownView).
         public static void Town(bool on)
         {
             if (_town == on) return;
             var l = _last; _town = on;
+#if SB_URP
+            Ensure(); _tone.mode.Override(on ? TonemappingMode.None : TonemappingMode.ACES);
+#endif
             if (on) { SetArena(0, false, false); _last = l; } else SetArena(l.Item1, l.Item2, l.Item3, l.Item4);
         }
         public static void SetArena(int chapter, bool titan, bool battle, bool night = false)

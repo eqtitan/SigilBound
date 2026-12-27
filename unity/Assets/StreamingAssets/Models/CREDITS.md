@@ -292,7 +292,7 @@ they carry the licence of the hero they were made from.
 ## The home town (project-made, 2026-12-27)
 
 The town on the Home page and its December dress (`unity/Assets/Resources/Town/`) are modelled, lit and painted in code by the
-project (`unity/Tools~/scenery/make_town.py`, `town_pieces.py`, `town_krampus.py`). No outside models, photos or AI images.
+project (`unity/Tools~/scenery/town_*.py`), with Blender Cycles. No outside models, photos or AI images.
 
 ## Coverage (checked by `Tests~/CreditsTests.cs`)
 
@@ -327,8 +327,7 @@ text of a licence a credit names. Add a row when you ship a new kind of file.
 | `Resources/Surfaces/*.png` | Battlefield surfaces and leaf atlas (project-made, 2026-12-22) | Sigilbound (project art) |
 | `Resources/Fx/Ashmira/*.png` | Ashmira's spell effect textures (project-made, 2026-12-24) | Sigilbound (project art) |
 | `Resources/Town/*.bytes` | The home town (project-made, 2026-12-27) | Sigilbound (project art) |
-| `Resources/Town/*.png` | The home town (project-made, 2026-12-27) | Sigilbound (project art) |
-| `Resources/Town/*.jpg` | The home town (project-made, 2026-12-27) | Sigilbound (project art) |
+| `Resources/Town/*.txt` | The home town (project-made, 2026-12-27) | Sigilbound (project art) |
 | `Resources/Scenery/Landmarks/*.bytes` | Image-to-3D scenery landmarks (campaign scenes, 2026-11-28) | Hero and Titan meshes made with TRELLIS by Microsoft (MIT licence) from the project's own art |
 | `(code) Core/SpringSolver.cs` | Spring bones (code) | Spring bones after UniVRM by the VRM Consortium (MIT licence) |
 
