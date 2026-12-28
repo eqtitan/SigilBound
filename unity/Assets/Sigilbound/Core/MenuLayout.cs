@@ -119,6 +119,84 @@ namespace Sigilbound.Core
             return new Box(d.Road.X + step * (i + 0.5f) - s / 2, d.Road.Y + room * down, s, s);
         }
 
+        // Header row shared by Quests, Achievements and Renown: the title left, a line of words right, and tools between them (on their
+        // own row when the screen is narrow). Returns where the page's body starts.
+        static float SealHeader(Box area, float tap, int tools, float noteW, out Box header, out Box note, out Box[] tabs)
+        {
+            float side = Math.Min(12, area.W * 0.02f), x = area.X + side, w = area.W - 2 * side, y = area.Y + 8; bool two = tools > 0 && area.W < 800;
+            tabs = new Box[tools]; header = new Box(x, y, Math.Min(280, w - noteW - 8), tap); note = new Box(x + w - noteW, y, noteW, tap);
+            float dx = two ? x : header.XMax + 8, dw = tools == 0 ? 0 : Math.Min(140, (two ? w : note.X - 8 - dx) / tools); if (two) y += tap + 4;
+            for (int i = 0; i < tools; i++) tabs[i] = new Box(dx + i * dw, y, dw - 6, tap);
+            return y + tap + 6;
+        }
+
+        // Quests: the period's prize in a great seal in the middle, its quests as medallions on a circle round it, their words outside.
+        public struct SealRects { public Box Header, Note, Body, Seal, Name, Prize; public Box[] Tabs, Nodes, Medals, Words; }
+        public const float SealWordsH = 44, SealTextH = 80;
+        public static SealRects Seals(Box area, float tap, int tabs, int quests)
+        {
+            var q = new SealRects { Nodes = new Box[quests], Medals = new Box[quests], Words = new Box[quests] };
+            float y = SealHeader(area, tap, tabs, 170, out q.Header, out q.Note, out q.Tabs), x = q.Header.X, w = q.Note.XMax - x;
+            q.Body = new Box(x, y, w, area.YMax - 8 - y);
+            float d = Math.Min(Math.Min(210, q.Body.H - SealWordsH - 22), w * 0.2f), mid = q.Body.CenterX, sy = q.Body.Y + (q.Body.H - d - SealWordsH - 6) / 2;
+            q.Seal = new Box(mid - d / 2, sy, d, d); float nw = w < 700 ? 80 : 100; q.Name = new Box(mid - nw, q.Seal.YMax + 6, 2 * nw, 22); q.Prize = new Box(mid - nw, q.Name.YMax, 2 * nw, 22);
+            int left = (quests + 1) / 2, rows = Math.Max(1, left); float step = Math.Min(q.Body.H / rows, 104), m = Math.Min(Math.Min(72, step - 8), Math.Max(44, w * 0.09f)), cy = q.Body.Y + q.Body.H / 2;
+            for (int i = 0; i < quests; i++)
+            {
+                bool l = i < left; int n = l ? left : quests - left, r = l ? i : i - left;
+                float at = cy + (r - (n - 1) / 2f) * step, u = (at - cy) / (q.Body.H * 0.62f), off = Math.Max(nw, d / 2) + 12 + (float)Math.Sqrt(Math.Max(0, 1 - u * u)) * Math.Min(46, w < 700 ? 8 : w * 0.045f) + m / 2;
+                float cx = mid + (l ? -off : off);
+                q.Medals[i] = new Box(cx - m / 2, at - m / 2, m, m);
+                q.Nodes[i] = l ? new Box(x, at - step / 2 + 1, q.Medals[i].XMax - x, step - 2) : new Box(q.Medals[i].X, at - step / 2 + 1, q.Body.XMax - q.Medals[i].X, step - 2);
+                float th = Math.Min(SealTextH, step - 4);
+                q.Words[i] = l ? new Box(x, at - th / 2, q.Medals[i].X - 12 - x, th) : new Box(q.Medals[i].XMax + 12, at - th / 2, q.Body.XMax - q.Medals[i].XMax - 12, th);
+            }
+            return q;
+        }
+
+        // Achievements: every medal on the wall at once, and a plate about the one picked.
+        public struct MedalRects { public Box Header, Note, Wall, Plate, Big, Words, Prize, Go; public Box[] Medals; public float Cell; }
+        public const float MedalNameH = 18, MedalNameMinW = 92;
+        public static MedalRects Medals(Box area, float tap, int n)
+        {
+            var a = new MedalRects { Medals = new Box[n] };
+            float y = SealHeader(area, tap, 0, 170, out a.Header, out a.Note, out _), x = a.Header.X, w = a.Note.XMax - x, ph = Math.Min(w < 700 ? 88 : 112, Math.Max(tap + 34, area.H * 0.31f));
+            a.Plate = new Box(x, area.YMax - 10 - ph, w, ph); a.Wall = new Box(x, y, w, a.Plate.Y - 8 - y);
+            int rows = 2; while (w / ((n + rows - 1) / rows) < Math.Max(tap, 74)) rows++;
+            if (a.Wall.H / rows > 150) rows++;   // a tall page: bigger medals in one more row
+            int cols = (n + rows - 1) / rows; a.Cell = w / cols; float rh = a.Wall.H / rows, label = a.Cell >= MedalNameMinW ? MedalNameH : 0, d = Math.Min(92, Math.Min(a.Cell - 12, rh - label - 8));
+            for (int i = 0; i < n; i++)
+            {
+                int r = i / cols, inRow = Math.Min(cols, n - r * cols);
+                a.Medals[i] = new Box(a.Wall.CenterX + (i % cols - (inRow - 1) / 2f) * a.Cell - d / 2, a.Wall.Y + r * rh + (rh - d - label) / 2, d, d);
+            }
+            var p = new Box(a.Plate.X + 12, a.Plate.Y + 8, w - 24, ph - 16); float gw = Math.Min(170, p.W * 0.24f), zw = Math.Min(200, p.W * 0.24f);
+            a.Big = new Box(p.X, p.Y, p.H, p.H); a.Go = new Box(p.XMax - gw, p.Y + (p.H - tap) / 2, gw, tap);
+            a.Prize = new Box(a.Go.X - 10 - zw, p.Y, zw, p.H); a.Words = new Box(a.Big.XMax + 14, p.Y, a.Prize.X - 10 - a.Big.XMax - 14, p.H);
+            return a;
+        }
+
+        // Renown: your level as a crest on the left, the road of rewards beside it (every fifth level a stop, a light for each level
+        // between), and under it what earns Renown.
+        public struct RenownRects { public Box Header, Note, Crest, Level, Road, Back, Next, Ways; public Box[] Stops, Way; public float Step; }
+        public const float StopWordsH = 42;
+        public static RenownRects RenownRoad(Box area, float tap, int ways)
+        {
+            var r = new RenownRects { Way = new Box[ways] };
+            float y = SealHeader(area, tap, 0, 190, out r.Header, out r.Note, out _), x = r.Header.X, w = r.Note.XMax - x, lw = Math.Min(210, w * 0.23f), top = y, h = area.YMax - 10 - top;
+            int cols = w - lw < 560 ? 2 : ways / 2, rows = (ways + cols - 1) / cols; float wh = rows * 36 + 34;
+            r.Ways = new Box(x + lw + 14, area.YMax - 10 - wh, w - lw - 14, wh);
+            float d = Math.Min(Math.Min(190, lw), h - 34); r.Crest = new Box(x + (lw - d) / 2, top + (h - d - 28) / 2, d, d); r.Level = new Box(x, r.Crest.YMax + 6, lw, 22);
+            r.Road = new Box(r.Ways.X, top, r.Ways.W, r.Ways.Y - 8 - top);
+            r.Back = new Box(r.Road.X, r.Road.Y + (r.Road.H - tap) / 2, tap, tap); r.Next = new Box(r.Road.XMax - tap, r.Back.Y, tap, tap);
+            float rx = r.Back.XMax + 4, rw = r.Next.X - 4 - rx; int n = Math.Max(3, Math.Min(6, (int)(rw / 112))); r.Step = rw / n; r.Stops = new Box[n];
+            float s = Math.Min(92, Math.Min(r.Step * 0.66f, r.Road.H - StopWordsH - 12)), room = r.Road.H - s - StopWordsH;
+            for (int i = 0; i < n; i++) r.Stops[i] = new Box(rx + (i + 0.5f) * r.Step - s / 2, r.Road.Y + room / 2 + (i % 2 == 0 ? 1 : -1) * Math.Min(16, room / 2), s, s);
+            float cw = (r.Ways.W - 20) / cols;
+            for (int i = 0; i < ways; i++) r.Way[i] = new Box(r.Ways.X + 10 + i % cols * cw, r.Ways.Y + 28 + i / cols * 36, cw - 8, 34);
+            return r;
+        }
+
         // The hero page: the same stage as the gear page (the hero between their four pieces), so going from one to the other only
         // changes the panel. In the panel: who they are, their level, six numbers, and every skill with what it does.
         public struct HeroRects { public Box Header, Stage, Hero, Line, Panel, Inner, Tag, Level, Bar, TrainOne, TrainAll, Stats, Text; public Box[] Slots, Tools; }
