@@ -480,10 +480,34 @@ def shrine_post():
 
 
 def fallen_bell():
+    """A great bronze bell on its side in the mud: it rests on its lip and its shoulder, a third of it sunk, with a cast
+    rim and bands, a hollow dark mouth, its clapper lying out, moss on top and the broken headstock beside it."""
+    sides = 32
+    bl = bmesh.new()
+    outer = [(0.92, 0.0), (0.93, 0.05), (0.86, 0.13), (0.79, 0.2), (0.80, 0.24), (0.76, 0.27), (0.66, 0.5), (0.58, 0.8), (0.545, 1.05),
+             (0.57, 1.09), (0.57, 1.14), (0.535, 1.17), (0.51, 1.34), (0.43, 1.47), (0.26, 1.54), (0.001, 1.56)]
+    lathe(bl, outer, sides, TRIM)
+    inner = [(0.001, 1.38), (0.4, 1.3), (0.46, 1.0), (0.56, 0.55), (0.7, 0.2), (0.84, 0.0), (0.92, 0.0)]
+    lathe(bl, inner, sides, METAL)
+    bmesh.ops.remove_doubles(bl, verts=bl.verts, dist=0.004)
+    for i in range(4):                                                      # the crown's loops, one snapped off
+        if i == 1: continue
+        put(bl, box(0.09, 0.26, 0.2, TRIM, bevel=0.02), Ry(90 * i + 20) @ T(0.17, 1.52, 0))
+    put(bl, box(0.07, 1.15, 0.07, METAL, bevel=0.015), T(0.12, 0.05, 0) @ Rz(-9))   # the clapper hangs to the low side
+    put(bl, ico(0.17, 2, METAL), T(0.36, -0.1, 0))
     bm = bmesh.new()
-    bl = bmesh.new(); lathe(bl, [(0.9, 0), (0.8, 0.12), (0.55, 0.85), (0.5, 1.4), (0.18, 1.6), (0.001, 1.65)], 12, TRIM)
-    put(bm, bl, T(0, 0.6, 0) @ Rz(70))
-    put(bm, box(1.8, 0.2, 0.2, WOOD), T(0.8, 0.1, 0.9) @ Ry(30))
+    put(bm, bl, T(0.15, 0.52, 0) @ Ry(-38) @ Rz(104))
+    moss_tops(bm, 5, cut=0.86)
+    rng = random.Random(9)
+    ring = bmesh.new()                                                      # the mud it ploughed up
+    for i in range(8):
+        a = i / 8 * math.tau
+        put(ring, chiselled(rng.uniform(0.16, 0.3), 60 + i, subdiv=1), T(math.cos(a) * 1.02 - 0.45, -0.07, math.sin(a) * 0.95) @ S(1.4, 0.55, 1.1))
+    for f in ring.faces: f.material_index = EARTH
+    put(bm, ring)
+    put(bm, box(1.7, 0.2, 0.22, WOOD, bevel=0.03), T(0.95, 0.02, 1.0) @ Ry(24) @ Rz(5))     # the headstock, split, with an iron strap
+    put(bm, box(0.7, 0.18, 0.2, WOOD, bevel=0.03), T(-0.35, 0.0, 1.35) @ Ry(-35) @ Rz(-7))
+    put(bm, box(0.1, 0.25, 0.27, METAL), T(1.25, 0.03, 0.88) @ Ry(24) @ Rz(5))
     return bm
 
 

@@ -648,8 +648,14 @@ namespace Sigilbound.Client
         }
 
         // ---------- water and lava strips (the 90 x 16 m plane beyond the arena; v = 0 at the far edge) ----------
-        // Water: shallow near the shore with a foam line, painted wave streaks, deep further out, then haze.
-        public static Texture2D Water(Color deep, Color light, Color foam, Color fog, uint seed, int w = 512, int h = 96)
+        // How far out from the strip's straight edge the water starts, in metres, across the shore (wx). The mesh ends there too (Scenery.ShoreMesh).
+        public static float Shore(float wx, uint seed) =>
+            0.05f + 2.4f * Smooth(0.25f, 0.8f, Fbm(wx * 0.22f, 0.5f, seed + 11, 3)) + 0.3f * Fbm(wx * 1.6f, 2.5f, seed + 13, 2);
+
+        // Water: a shore that wanders in and out over the wet ground, two thin broken lines of foam, painted wave streaks, deep
+        // further out, then haze. (The foam was one even metre-wide band along a straight edge: from the battle camera a hard
+        // white ruler line across the picture, brightest at night, 09-3 and 12-2.)
+        public static Texture2D Water(Color deep, Color light, Color foam, Color wet, Color fog, uint seed, int w = 1024, int h = 96)
         {
             var t = Tex(w, h, "WaterPaint", true, TextureWrapMode.Clamp);
             var px = new Color32[w * h];
@@ -663,8 +669,12 @@ namespace Sigilbound.Client
                     float streak = Fbm(wx * 0.18f, d * 1.7f, seed + 3, 4);
                     c = L(c, light * 1.25f, Smooth(0.58f, 0.74f, streak) * 0.45f);
                     c *= 0.93f + 0.14f * Fbm(wx * 1.1f, d * 3f, seed + 7, 2);
-                    float edge = d + (Fbm(wx * 0.6f, 0.5f, seed + 11, 3) - 0.5f) * 0.9f;
-                    c = L(c, foam, Smooth(1.1f, 0.25f, edge) * 0.75f);                       // the foam line at the shore
+                    float edge = d - Shore(wx, seed);   // metres past the waterline
+                    float lace = Smooth(0.34f, 0.62f, Fbm(wx * 1.3f, d * 1.9f, seed + 17, 3));
+                    float line = Smooth(0.45f, 0.12f, edge) * (0.35f + 0.65f * lace);
+                    float second = Smooth(0.8f, 1.1f, edge) * Smooth(1.6f, 1.2f, edge) * lace * 0.45f;
+                    c = L(c, wet, Smooth(1.5f, 0f, edge) * 0.55f);                          // the ground shows through the shallows
+                    c = L(c, foam, Mathf.Max(line, second) * 0.8f);
                     c = L(c, fog * 0.85f, Smooth(7f, 16f, d) * 0.55f);                       // out to the haze
                     px[y * w + x] = C32(c);
                 }
