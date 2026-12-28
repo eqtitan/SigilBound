@@ -48,7 +48,7 @@ namespace Sigilbound.Core
             ["drowned_mill"] = new MeshBox(2.06f, 2.06f, -0.36f, 4.30f, 3600, "i3d"),
             ["drowned_mill_wheel"] = new MeshBox(2.14f, 2.14f, -2.10f, 2.10f, 276, "story_act1"),
             ["drowned_shrine"] = new MeshBox(4.78f, 4.66f, -0.69f, 3.72f, 3516, "i3d"),
-            ["fallen_bell"] = new MeshBox(1.72f, 1.57f, -0.25f, 1.55f, 132, "story_act1"),
+            ["fallen_bell"] = new MeshBox(1.90f, 1.89f, -0.39f, 1.41f, 2516, "story_act1"),
             ["fence"] = new MeshBox(1.60f, 1.60f, -0.00f, 0.75f, 108, "story_act1"),
             ["fishing_gear"] = new MeshBox(1.94f, 1.24f, 0.00f, 1.80f, 136, "story_act1"),
             ["fulgurite"] = new MeshBox(1.80f, 1.66f, 0.04f, 2.87f, 264, "story_act1"),
