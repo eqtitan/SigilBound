@@ -78,18 +78,6 @@ namespace Sigilbound.Core
             return s;
         }
 
-        // ---------- two panes under one header row (the Hunt) ----------
-        public struct Panes { public Box Header, Left, Right; }
-        // Room between a pane's edge and its cards.
-        public const float PaneInset = 12;
-        public static Panes TwoPanes(Box area, float tap, float share)
-        {
-            var p = new Panes { Header = new Box(area.X + Pad, area.Y + 8, area.W - 2 * Pad, tap) };
-            float y = p.Header.YMax + 6, w = Math.Min(area.W, 1120), x = area.X + (area.W - w) / 2, lw = (float)Math.Round(w * share);
-            p.Left = new Box(x, y, lw, area.YMax - y); p.Right = new Box(x + lw, y, w - lw, area.YMax - y);
-            return p;
-        }
-
         // Dungeons: the three doors sit on the header row between the title and the runs left, or on their own row when the screen is
         // narrow; under them the ten floors as stairs, and a plate about the one picked.
         public struct DungeonRects { public Box Header, Runs, Line, Sets, Road, Plate, Label, Enemies, Drops, Go; public Box[] Doors; public float Stop, BossStop; }
@@ -284,6 +272,83 @@ namespace Sigilbound.Core
             r.Text = new Box(n.X, r.Moves[0].YMax + 3, n.W, r.Track.Y - 5 - r.Moves[0].YMax - 3);
             return r;
         }
+
+        // The Hunt: a painting of the hero being hunted where the gear page has its stage; in the panel two rows of stops (the Muster and the Trail, or once
+        // the hero has joined the Trail and what earns its points) and one button.
+        public struct HuntRects { public Box Header, Hero, Panel, Inner, Hook, Info, Upper, Lower, Go; }
+        public const float HuntRowMinH = 88;
+        public static HuntRects HuntPage(Box area, float tap)
+        {
+            var g = Gear(area, tap); var n = g.Inner; float go = Math.Max(tap, 48), hook = Math.Max(40, tap - 6);
+            var r = new HuntRects { Header = g.Header, Panel = g.Panel, Inner = n };
+            r.Hero = new Box(g.Header.X, g.Header.YMax + 10, g.Header.W, g.Stage.YMax - 12 - g.Header.YMax - 10);
+            r.Info = new Box(n.XMax - tap, n.Y - 4, tap, tap); r.Hook = new Box(n.X, n.Y - 2, r.Info.X - 6 - n.X, hook);
+            r.Go = new Box(n.X, n.YMax - go, n.W, go);
+            float top = Math.Max(r.Hook.YMax, r.Info.YMax) + 2, h = (r.Go.Y - 4 - top - 4) / 2;
+            r.Upper = new Box(n.X, top, n.W, h); r.Lower = new Box(n.X, top + h + 4, n.W, h);
+            return r;
+        }
+
+        // The Ember Orchard: Ashmira's painting stands at the left with her hundred seeds round its frame; the rest is the great tree
+        // (Skin/mode_orchard, its edges fade to the page's dark), whose ten fruits are the stages of the grove named above it. The picked
+        // stage stands on a plate before the roots. Seeds are the same points as SEEDS in Tools~/scenery/orchard_tree.py.
+        public struct OrchardRects { public Box Header, Info, Poster, Count, Tree, Prev, Grove, Next, Plate, Words, Go; public Box[] Seeds; }
+        public const float OrchardAspect = 1408f / 774;
+        public static readonly float[][] OrchardSeeds =
+        {
+            new[] { .11f, .60f }, new[] { .285f, .56f }, new[] { .50f, .53f }, new[] { .715f, .56f }, new[] { .89f, .60f },
+            new[] { .19f, .375f }, new[] { .36f, .345f }, new[] { .64f, .345f }, new[] { .81f, .375f }, new[] { .50f, .235f },
+        };
+        public static OrchardRects OrchardPage(Box area, float tap)
+        {
+            var r = new OrchardRects(); float plate = Math.Max(84, tap + 24);
+            float left = Math.Min(270, Math.Max(170, area.W * 0.27f)), head = Math.Min(330, area.W * 0.40f);
+            r.Header = new Box(area.X + Pad, area.Y + 8, head - tap - 4, tap); r.Info = new Box(r.Header.XMax + 4, r.Header.Y, tap, tap);
+            var right = new Box(area.X + left, area.Y, area.W - left, area.H);
+            float w = Math.Min(right.W * 1.05f, area.H * OrchardAspect), h = w / OrchardAspect;
+            // A tall page has room over: the tree sits in the middle of what the grove's name and the plate leave.
+            float free = Math.Max(0, area.H - h); r.Tree = new Box(right.CenterX - w / 2, area.Y + free * 0.45f, w, h);
+            float py = Math.Min(area.YMax - 8 - plate, r.Tree.Y + h * 0.735f), pw = Math.Min(right.W - 16, 600);
+            r.Plate = new Box(right.CenterX - pw / 2, py, pw, plate);
+            float go = Math.Min(170, pw * 0.34f), bh = Math.Max(tap, 48); r.Go = new Box(r.Plate.XMax - 14 - go, r.Plate.Y + (plate - bh) / 2, go, bh);
+            r.Words = new Box(r.Plate.X + 14, r.Plate.Y + 8, r.Go.X - 10 - r.Plate.X - 14, plate - 16);
+                        float cy = r.Header.YMax + 10, countH = tap + 20, ph = area.YMax - 10 - countH - 6 - cy, pic = Math.Min(left - Pad - 14, ph * 0.75f);
+            ph = Math.Min(ph, pic / 0.75f); float spare = area.YMax - 10 - countH - 6 - cy - ph, cx = area.X + Pad + (left - Pad) / 2;
+            r.Poster = new Box(cx - pic / 2, cy + spare / 2, pic, ph); r.Count = new Box(area.X + Pad, r.Poster.YMax + 6, left - Pad, countH);
+            float d = Math.Max(40, Math.Min(62, w * 0.088f)); r.Seeds = new Box[OrchardSeeds.Length];
+            for (int i = 0; i < r.Seeds.Length; i++)
+            {
+                float k = i == r.Seeds.Length - 1 ? d * 1.35f : d;
+                r.Seeds[i] = new Box(r.Tree.X + OrchardSeeds[i][0] * w - k / 2, r.Tree.Y + OrchardSeeds[i][1] * h - k / 2, k, k);
+            }
+            // The grove's name stands over the crown, as far from one arrow as from the other.
+            float mid = r.Tree.CenterX, half = Math.Min(250, Math.Min(mid - r.Info.XMax - 4, area.XMax - 6 - mid)); r.Prev = new Box(mid - half, r.Header.Y, tap, tap); r.Next = new Box(mid + half - tap, r.Header.Y, tap, tap);
+            r.Grove = new Box(r.Prev.XMax, area.Y + 5, r.Next.X - r.Prev.XMax, Math.Min(tap, r.Seeds[r.Seeds.Length - 1].Y - 7 - area.Y - 5));
+            return r;
+        }
+
+        // Ranking many up at once: what to do and how far on the left, the heroes who rise as a row of paintings on the right, and a plate
+        // under them with the price and the one button.
+        public struct RankAllRects { public Box Header, Side, Stage, Plate, Words, Go; public Box[] Modes, Stars, Marks, Cards; }
+        public const float RankAllCardMinW = 104;
+        public static RankAllRects RankAllPage(Box area, float tap)
+        {
+            var r = new RankAllRects { Modes = new Box[2], Stars = new Box[6], Marks = new Box[3] }; const float gap = 10;
+            float side = Math.Min(270, Math.Max(186, area.W * 0.27f)), mode = Math.Min(170, Math.Max(118, area.W * 0.17f));
+            for (int i = 0; i < 2; i++) r.Modes[i] = new Box(area.XMax - Pad - (2 - i) * mode - (1 - i) * 6, area.Y + 8, mode, tap);
+            r.Header = new Box(area.X + Pad, area.Y + 8, Math.Min(420, r.Modes[0].X - 8 - area.X - Pad), tap);
+            float top = r.Header.YMax + 8, bottom = area.YMax - 10, plate = Math.Max(66, tap + 14);
+            r.Side = new Box(area.X + Pad, top, side, bottom - top);
+            float sw = side / 3, sh = Math.Min(tap, (r.Side.H - 22 - 2 * tap) / 2);
+            for (int i = 0; i < 6; i++) r.Stars[i] = new Box(r.Side.X + i % 3 * sw, r.Side.Y + 22 + i / 3 * sh, sw, sh);
+            for (int i = 0; i < 3; i++) r.Marks[i] = new Box(r.Side.X, r.Side.Y + 22 + i * tap, side, tap);   // the gold to spend, one under the other
+            float x = r.Side.XMax + 14, w = area.XMax - Pad - x; r.Plate = new Box(x, bottom - plate, w, plate); r.Stage = new Box(x, top, w, r.Plate.Y - 8 - top);
+            float go = Math.Min(200, w * 0.42f), bh = Math.Max(48, tap); r.Go = new Box(r.Plate.XMax - 12 - go, r.Plate.Y + (plate - bh) / 2, go, bh); r.Words = new Box(x + 14, r.Plate.Y + 6, r.Go.X - 10 - x - 14, plate - 12);
+            float ch = Math.Min(r.Stage.H, 280), cw = Math.Min((w - 2 * gap) / 3, Math.Max(RankAllCardMinW, (ch - RankAllFoodH) * 0.74f)); ch = Math.Min(ch, cw / 0.7f + RankAllFoodH); int n = Math.Max(1, Math.Min(8, (int)((w + gap + 0.1f) / (cw + gap))));
+            r.Cards = new Box[n]; for (int i = 0; i < n; i++) r.Cards[i] = new Box(x + i * (cw + gap), r.Stage.CenterY - ch / 2, cw, ch);
+            return r;
+        }
+        public const float RankAllFoodH = 34;   // the faces used up, under each painting
 
         // The gear page: the hero stands on the left wearing the gear, two pieces on either side of them; the right-hand panel holds
         // the piece being looked at (picture, numbers, its buttons) over the bag, a grid of pictures.

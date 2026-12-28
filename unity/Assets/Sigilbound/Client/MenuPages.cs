@@ -32,6 +32,7 @@ namespace Sigilbound.Client
                 ScreenId.Titan => "bg_titan",
                 ScreenId.Dungeon when Ui.Landscape => "mode_dungeons",
                 ScreenId.Summon or ScreenId.Trials or ScreenId.Dungeon or ScreenId.ArenaPvp => "bg_summon",
+                ScreenId.Orchard when Ui.Landscape => "mode_orchard",
                 ScreenId.Events or ScreenId.Hunt or ScreenId.Orchard => "bg_campaign2",
                 _ => null,
             };
@@ -88,7 +89,7 @@ namespace Sigilbound.Client
         {
             var T = MenuLayout.Tools(area.width, Ui.Tap);
             Rect At(Box b) => new Rect(area.x + b.X, area.y + b.Y, b.W, b.H);
-            HeroTabs(At(T.Tabs), discovered);
+            HeroWords(At(T.Tabs), discovered);
             if (_codex)
             {
                 var note = new Rect(At(T.Tabs).xMax + 16, At(T.Tabs).y, area.xMax - MenuLayout.Pad - At(T.Tabs).xMax - 16, T.Tabs.H);
@@ -98,14 +99,29 @@ namespace Sigilbound.Client
             for (int i = 0; i < RosterPrefs.Sorts.Length; i++)
             {
                 var so = RosterPrefs.Sorts[i];
-                if (Chip(At(T.Sorts[i]), char.ToUpper(so[0]) + so.Substring(1), _sort == so, 13)) _sort = so;
+                if (PrepTool(At(T.Sorts[i]), i == 0 ? Icon.Bolt : i == 1 ? Icon.Climb : Icon.Diamond, char.ToUpper(so[0]) + so.Substring(1), _sort == so) && _sort != so) { _sort = so; Sound.I?.Play(UiAudio.Tap); }
             }
-            if (Ui.Button(At(T.Release), Loc.T("heroes.release", "Release…"), Ui.Kind.Secondary, 13)) OpenRelease();
-            if (Ui.Button(At(T.RankUp), Loc.T("heroes.rankall", "Rank Up All"), Ui.Kind.Secondary, 13)) OpenRankAll();
-            Ui.Badge(new Vector2(area.x + T.RankUp.XMax - 8, area.y + T.RankUp.Y + 2), RankReadyCount());
+            if (PrepTool(At(T.Release), Icon.Portal, Loc.T("heroes.release", "Release…"))) OpenRelease();
+            if (PrepTool(At(T.RankUp), Icon.Star, Loc.T("heroes.rankall", "Rank Up All"))) OpenRankAll();
+            Ui.Badge(new Vector2(area.x + T.RankUp.X + 27, area.y + T.RankUp.CenterY - 12), RankReadyCount());
             float y = T.Height;
             if (UndoLive) { DrawUndoBar(new Rect(area.x + Pad, area.y + y, area.width - Pad * 2, RosterLayout.UndoBarH)); y += RosterLayout.UndoBarH + 8; }
             return y;
+        }
+
+        // Heroes and Codex as two titles over the cards, the open one lit.
+        void HeroWords(Rect r, int discovered)
+        {
+            string[] names = { Loc.T("heroes.title", "Heroes"), Loc.T("codex.title", "Codex") }, counts = { G.S.heroes.Count.ToString(), $"{discovered} / {Heroes.Length}" }; float x = r.x + 4, room = r.width - 4; int size = room < 270 ? 17 : 20;
+            for (int i = 0; i < 2; i++)
+            {
+                bool on = (i == 1) == _codex; float nw = (float)Ui.MeasureText(names[i], size) * 1.32f + 8, cw = (float)Ui.MeasureText(counts[i], 13) + 6; var b = new Rect(x, r.y, nw + cw, r.height);
+                if (on) { Motion.Glow(new Vector2(b.center.x, b.yMax - 8), b.width * 0.9f, Palette.Gold, 0.45f); var was = GUI.color; GUI.color = Palette.Gold; Motion.Beam(new Rect(b.x - 6, b.yMax - 9, b.width + 12, 2)); GUI.color = was; }
+                Ui.TextOnArt(new Rect(b.x, b.y, nw, b.height), names[i], size, on ? Palette.Gold : Palette.Hex("#c9bda6"), FontStyle.Bold, TextAnchor.MiddleLeft, true);
+                Ui.TextOnArt(new Rect(b.x + nw, b.y + 1, cw, b.height), counts[i], 13, on ? Palette.Hex("#f3e3c3") : Palette.Hex("#c9bda6"), FontStyle.Bold, TextAnchor.MiddleLeft);
+                if (Ui.Button(b, "", Ui.Kind.Ghost) && !on) { _codex = i == 1; _scroll = Vector2.zero; Sound.I?.Play(UiAudio.Tap); }
+                x = b.xMax + Mathf.Min(26, Mathf.Max(8, (room - nw - cw) * 0.12f));
+            }
         }
 
         void DrawHeroesWide(Rect area)

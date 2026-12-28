@@ -384,10 +384,13 @@ and paint. Prompts, images and notes are in `unity/Tools~/artgen/sources/ansel/v
 
 ## Menu paintings (2026-12-22)
 
-The five battle mode cards (`unity/Assets/Resources/Skin/mode_*.jpg`) and the Titan page's backdrop (`bg_titan.jpg`) were
+The five battle mode cards (`unity/Assets/Resources/Skin/mode_campaign.jpg`, `mode_hard`, `mode_dungeons`, `mode_arena`, `mode_titan`) and the Titan page's backdrop (`bg_titan.jpg`) were
 generated with Google's Gemini image model (Nano Banana 3) from project-written prompts, in the style of the project's own
 menu paintings, and picked by the owner. Cropping, scaling and shading are done in code. What makes the cards move (`mode_*_live.png`,
 `mode_*_sky.jpg`) was made in-project from those same paintings by `unity/Tools~/skin/living_masks.py`.
+
+The Ember Orchard's tree (`Skin/mode_orchard.jpg`) and its fruits (`Skin/orchard_fruit.png`) are not from an image model: they
+are grown and rendered in-project with Blender by `unity/Tools~/scenery/orchard_tree.py` and `orchard_fruit.py` (2026-12-28).
 
 ## Fine hair fade (project-made, 2026-12-05)
 

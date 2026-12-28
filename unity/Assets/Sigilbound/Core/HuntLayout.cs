@@ -12,7 +12,7 @@ namespace Sigilbound.Core
         public Box[] Muster = new Box[Hunts.LoginsNeeded];
         public Box[] Track = new Box[Hunts.Track.Length];
         public Box[] Objectives = new Box[Hunts.Objectives.Length];
-        public float ContentH, LeftH;
+        public float ContentH;
     }
 
     public static class HuntLayout
@@ -28,27 +28,17 @@ namespace Sigilbound.Core
             var b = new HuntBoxes();
             float t = Math.Max(48, tap), x = area.X + pad, w = area.W - pad * 2, y = area.Y + 8;
             b.Header = new Box(x, y, w, t); y += t + 10;
-            Fill(b, t, ref x, ref w, ref y, null);
+            Fill(b, t, x, w, ref y);
             b.ContentH = y - area.Y;
             return b;
         }
 
-        // Landscape: the hero, dates and Muster in the left pane, the Trail in the right one. Boxes are in each pane's own scroll
-        // view; LeftH and ContentH are the two content heights.
-        public static HuntBoxes Wide(float leftW, float rightW, float tap)
+        // The blocks top to bottom.
+        static void Fill(HuntBoxes b, float t, float x, float w, ref float y)
         {
-            var b = new HuntBoxes(); float x = MenuLayout.PaneInset, w = leftW - 2 * x, y = 6;
-            Fill(b, Math.Max(48, tap), ref x, ref w, ref y, rightW - 2 * x);
-            b.ContentH = y;
-            return b;
-        }
-
-        // The blocks top to bottom; with trailW the Trail starts again at the top of its own pane.
-        static void Fill(HuntBoxes b, float t, ref float x, ref float w, ref float y, float? trailW)
-        {
-            // A narrow pane (4:3 tablet) needs another line for the same words, and three Muster cells a row.
+            // A narrow column needs another line for the same words, and three Muster cells a row.
             bool slim = w < 340; float datesH = slim ? 74 : DatesH; int cols = slim ? 3 : MusterCols;
-            float g = trailW.HasValue ? 0 : FrameGutter;   // the landscape pane uses the slim frame
+            float g = FrameGutter;
             b.Banner = new Box(x + g, y, w - 2 * g, BannerH); // the painted frame's corner ornaments reach past its box (reviewer: cut at the screen edge in portrait)
             float ph = BannerH - 16;
             b.Portrait = new Box(b.Banner.X + 8, y + 8, ph * 0.75f, ph); y += BannerH + Gap;
@@ -62,7 +52,6 @@ namespace Sigilbound.Core
             for (int i = 0; i < Hunts.LoginsNeeded; i++) b.Muster[i] = new Box(x + (i % cols) * (cw + Gap), y + (i / cols) * (CellH + Gap), cw, CellH);
             int rows = (Hunts.LoginsNeeded + cols - 1) / cols;
             y += rows * CellH + (rows - 1) * Gap + 14;
-            if (trailW.HasValue) { b.LeftH = y; w = trailW.Value; y = 6; slim = w < 340; }
             b.TrailLabel = new Box(x, y, w, LabelH); y += LabelH + 2;
             b.TrailLine = new Box(x, y, w, slim ? LineH + 16 : LineH); y = b.TrailLine.YMax + 4;
             b.Bar = new Box(x, y, w, BarH); y += BarH + 8;

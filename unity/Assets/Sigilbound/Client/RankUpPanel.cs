@@ -18,7 +18,7 @@ namespace Sigilbound.Client
         int _slotPick;
         bool _rankTrain;                  // "Also train to cap with gold" (not saved: it can spend a lot)
         string _rankKey; RankAllPlan _rankPlan;
-        float _rankH = 900, _rankL, _rankR;   // the page's height, and its columns', measured on the previous frame
+        float _rankH = 900, _rankL;   // the page's height, and its backing's, measured on the previous frame
         int _powerShare = 100;            // percent of gold the Power-level food card may spend (not saved: it spends gold)
 
         // Hero screen → Rank Up panel, slots pre-filled by Auto-fill.
@@ -46,26 +46,17 @@ namespace Sigilbound.Client
             if (_rp == RosterPanel.RankUp && h == null) { OpenPanel(RosterPanel.RankAll); return; }
             if (h != null && _slots.Count != h.stars) FillSlots(h, false);
             if (RankStage) { DrawRankWide(area, h); return; }
+            if (h == null && Ui.Landscape) { DrawRankAllWide(area); return; }   // RankAllPage.cs
             _rpScroll = Scroller.Begin(area, _rpScroll, _rankH);
             float y = 8;
             // The shared sub-screen header (Back returns where you came from: the hero or the list).
             if (Ui.ScreenHeader(new Rect(PX, y, RW, T), h != null ? "Rank Up" : "Rank Up All")) RosterBack();
             y += T + 14;
-            // Wide: Rank Up All beside Power-level (one hero has their own page there, RankPage.cs).
-            float y0 = y, end = y;
-            if (TwoCols)
-            {
-                PanelCol(0); PanelBack(y0, _rankL); y = DrawRankAll(y0, false); _rankL = y - y0; end = y;
-                PanelCol(1); PanelBack(y0, _rankR); y = DrawPowerLevel(y0); _rankR = y - y0;
-                PanelCol(-1); y = Mathf.Max(y, end);
-            }
-            else
-            {
-                PanelBack(y0, _rankL);
-                if (h != null) y = DrawRankTarget(y, h);
-                y = DrawRankAll(y, h != null);
-                y = DrawPowerLevel(y); _rankL = y - y0;
-            }
+            float y0 = y;
+            PanelBack(y0, _rankL);
+            if (h != null) y = DrawRankTarget(y, h);
+            y = DrawRankAll(y, h != null);
+            y = DrawPowerLevel(y); _rankL = y - y0;
             _rankH = y + 16;
             Scroller.End();
             if (_rankH > area.height + 1) ScrollFade(area, _rpScroll.y, _rankH);
@@ -407,8 +398,8 @@ namespace Sigilbound.Client
                 if (Ui.Button(new Rect(b.x, b.yMax - T, b.width / 2 - 5, T), "Cancel", Ui.Kind.Secondary)) CloseModal();
                 if (Ui.Button(new Rect(b.x + b.width / 2 + 5, b.yMax - T, b.width / 2 - 5, T), "Rank Up All", Ui.Kind.Primary))
                 {
-                    int done = G.ApplyRankAll(plan);
-                    Save(); CloseModal(); _rankPlan = null;
+                    var rose = RankCards(plan); int done = G.ApplyRankAll(plan);
+                    Save(); CloseModal(); _rankPlan = null; if (done == plan.Steps.Count) { _rankRose = rose; _rankRoseT0 = Motion.Now; Sound.I?.Play(UiAudio.RankUp); }
                     Toast(done == plan.Steps.Count ? $"{done} rank-ups done!" : $"{done} of {plan.Steps.Count} rank-ups done (the rest no longer fit)");
                     if (done > 0) Vfx.I?.Burst(new Vector3(0, 1.5f, 0.4f), Palette.Gold, true);
                     var t = G.HeroByUid(_rankUid); if (t != null) FillSlots(t, true);
