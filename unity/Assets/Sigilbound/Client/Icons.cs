@@ -17,6 +17,7 @@ namespace Sigilbound.Client
         // The three shard kinds by shape, not only colour (owner's screenshot plan, 2026-12-02): Worn is one chipped crystal,
         // Mystic two, Radiant three with a sparkle. Pip marks for the painted crystals (Icons.Currency): Diamond and Sparkle.
         ShardWorn, ShardMystic, ShardRadiant, Diamond, Sparkle,
+        Fall, // Climb upside down: weak against these foes (TeamPage.cs)
     }
 
     public static class Icons
@@ -211,6 +212,8 @@ namespace Sigilbound.Client
                 case Icon.Minus: return p => Box(p, Vector2.zero, V(0.7f, 0.12f), 0.05f);
                 case Icon.Climb: return p => U(U(Seg(p, V(-0.62f, 0.05f), V(0, 0.65f), 0.14f), Seg(p, V(0, 0.65f), V(0.62f, 0.05f), 0.14f)),
                                                 U(Seg(p, V(-0.62f, -0.6f), V(0, 0f), 0.14f), Seg(p, V(0, 0f), V(0.62f, -0.6f), 0.14f)));
+                case Icon.Fall: return p => U(U(Seg(p, V(-0.62f, -0.05f), V(0, -0.65f), 0.14f), Seg(p, V(0, -0.65f), V(0.62f, -0.05f), 0.14f)),
+                                               U(Seg(p, V(-0.62f, 0.6f), V(0, 0f), 0.14f), Seg(p, V(0, 0f), V(0.62f, 0.6f), 0.14f)));
                 case Icon.ShardWorn: return p => Poly(p, new[] { V(-0.42f, 0.28f), V(-0.12f, 0.82f), V(0.08f, 0.5f), V(0.22f, 0.66f), V(0.42f, 0.28f), V(0.28f, -0.88f), V(-0.28f, -0.88f) }); // chipped top
                 case Icon.ShardMystic: return p => Behind(Poly(p, Crystal(-0.48f, -0.88f, 0.3f, 0.45f)), Poly(p, Crystal(0.14f, -0.88f, 0.44f, 0.95f)));
                 case Icon.ShardRadiant: return p => U(Behind(U(Poly(p, Crystal(-0.55f, -0.88f, 0.26f, 0.3f)), Poly(p, Crystal(0.55f, -0.88f, 0.26f, 0.3f))), Poly(p, Crystal(0, -0.88f, 0.38f, 0.78f))),

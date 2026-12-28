@@ -78,11 +78,10 @@ namespace Sigilbound.Core
             return s;
         }
 
-        // ---------- two panes under one header row (the Titan, the hero page) ----------
+        // ---------- two panes under one header row (the Hunt) ----------
         public struct Panes { public Box Header, Left, Right; }
         // Room between a pane's edge and its cards.
         public const float PaneInset = 12;
-        public static Panes Titan(Box area, float tap) => TwoPanes(area, tap, 0.44f);
         public static Panes TwoPanes(Box area, float tap, float share)
         {
             var p = new Panes { Header = new Box(area.X + Pad, area.Y + 8, area.W - 2 * Pad, tap) };
@@ -91,48 +90,202 @@ namespace Sigilbound.Core
             return p;
         }
 
-        // Dungeons: the dungeon switch sits on the header row between the title and Power, or on its own row when the screen is
-        // narrow; the dungeon's card on the left, its floors on the right.
-        public struct DungeonRects { public Box Header, Power, Tabs, Left, Right; }
-        public static DungeonRects Dungeon(Box area, float tap)
+        // Dungeons: the three doors sit on the header row between the title and the runs left, or on their own row when the screen is
+        // narrow; under them the ten floors as stairs, and a plate about the one picked.
+        public struct DungeonRects { public Box Header, Runs, Line, Sets, Road, Plate, Label, Enemies, Drops, Go; public Box[] Doors; public float Stop, BossStop; }
+        public const float FloorLabelH = 19;
+        public static DungeonRects Dungeon(Box area, float tap, int doors, int sets)
         {
-            var p = TwoPanes(area, tap, 0.42f); var d = new DungeonRects { Left = p.Left, Right = p.Right };
-            float th = Math.Max(48, tap), pw = 124; bool two = area.W < 800;
-            float x = p.Header.X, w = p.Header.W;
-            d.Power = new Box(x + w - pw, p.Header.Y + (tap - 24) / 2, pw, 24);
-            d.Header = new Box(x, p.Header.Y, two ? w - pw - 8 : 262, tap);
-            d.Tabs = two ? new Box(x, p.Header.YMax + 4, w, th) : new Box(d.Header.XMax + 10, p.Header.Y + (tap - th) / 2, d.Power.X - 10 - d.Header.XMax - 10, th);
-            if (two) { d.Left = new Box(p.Left.X, d.Tabs.YMax + 6, p.Left.W, area.YMax - d.Tabs.YMax - 6); d.Right = new Box(p.Right.X, d.Left.Y, p.Right.W, d.Left.H); }
+            var d = new DungeonRects { Doors = new Box[doors] }; float side = Math.Min(12, area.W * 0.02f), x = area.X + side, w = area.W - 2 * side, y = area.Y + 8; bool two = area.W < 800;
+            d.Header = new Box(x, y, Math.Min(262, w - 128), tap); d.Runs = new Box(x + w - 118, y, 118, tap);
+            float dx = two ? x : d.Header.XMax + 8, dw = (two ? w : d.Runs.X - 8 - dx) / doors; if (two) y += tap + 4;
+            for (int i = 0; i < doors; i++) d.Doors[i] = new Box(dx + i * dw, y, dw - 6, tap);
+            y += tap + 6;
+            float sw = sets > 0 ? sets * (tap + 4) : 0; d.Sets = new Box(x + w - sw, y, sw, tap); d.Line = new Box(x, y, w - sw - (sets > 0 ? 10 : 0), tap); y += tap + 4;
+            float ph = Math.Min(104, Math.Max(tap + 30, area.H * 0.31f));
+            d.Plate = new Box(x, area.YMax - 10 - ph, w, ph); d.Road = new Box(x, y, w, d.Plate.Y - 6 - y);
+            var p = new Box(d.Plate.X + 12, d.Plate.Y + 6, d.Plate.W - 24, ph - 12);
+            float lw = Math.Min(170, p.W * 0.22f), gw = Math.Min(150, p.W * 0.22f), drop = Math.Min(130, p.W * 0.2f);
+            d.Label = new Box(p.X, p.Y, lw, p.H); d.Go = new Box(p.XMax - gw, p.Y + (p.H - tap) / 2, gw, tap);
+            d.Drops = new Box(d.Go.X - 10 - drop, p.Y, drop, p.H); d.Enemies = new Box(d.Label.XMax + 8, p.Y, d.Drops.X - 8 - d.Label.XMax - 8, p.H);
+            float room = d.Road.H - FloorLabelH;
+            d.Stop = Math.Max(30, Math.Min(56, Math.Min(room * 0.7f, d.Road.W / 10 * 0.68f))); d.BossStop = Math.Min(room, d.Stop * 1.25f);
             return d;
         }
+        // The floors as a stair: each stop a little lower than the last, down to the boss at the bottom of each flight.
+        public static Box DungeonStop(DungeonRects d, int i, int n, bool boss)
+        {
+            float s = boss ? d.BossStop : d.Stop, step = d.Road.W / n, room = d.Road.H - FloorLabelH - s, down = (i % 5) / 4f;
+            return new Box(d.Road.X + step * (i + 0.5f) - s / 2, d.Road.Y + room * down, s, s);
+        }
 
-        // The hero page: the hero stands in the middle with growth and gear on the left and skills on the right; narrow screens put
-        // the hero on the left and everything else in one column beside them.
-        public struct HeroRects { public bool OneColumn; public Box Header, Left, Stage, Right, Buttons, Line; }
+        // The hero page: the same stage as the gear page (the hero between their four pieces), so going from one to the other only
+        // changes the panel. In the panel: who they are, their level, six numbers, and every skill with what it does.
+        public struct HeroRects { public Box Header, Stage, Hero, Line, Panel, Inner, Tag, Level, Bar, TrainOne, TrainAll, Stats, Text; public Box[] Slots, Tools; }
+        public const float SkillUpW = 82;
         public static HeroRects Hero(Box area, float tap)
         {
-            var h = new HeroRects { OneColumn = area.W < UiLayout.NarrowW };
-            float y = area.Y + 8 + tap + 4, bh = area.YMax - y;
-            if (h.OneColumn)
-            {
-                float rw = Math.Min(360, area.W * 0.515f);
-                h.Right = new Box(area.XMax - rw, area.Y, rw, area.H);
-                h.Left = new Box(area.X, y, 0, 0);
-                h.Stage = new Box(area.X, y, area.W - rw, bh);
-                h.Header = new Box(area.X + Pad, area.Y + 8, area.W - rw - Pad - 4, tap);
-            }
-            else
-            {
-                float cw = Math.Min(370, Math.Max(310, area.W * 0.31f));
-                h.Left = new Box(area.X, y, cw, bh);
-                h.Right = new Box(area.XMax - cw, area.Y, cw, area.H);
-                h.Stage = new Box(h.Left.XMax, area.Y, h.Right.X - h.Left.XMax, area.H);
-                h.Header = new Box(area.X + Pad, area.Y + 8, h.Left.W - Pad, tap);
-            }
-            float bw = Math.Min(h.Stage.W - 12, 380);
-            h.Buttons = new Box(h.Stage.CenterX - bw / 2, h.Stage.YMax - 6 - tap, bw, tap);
-            h.Line = new Box(h.Stage.X + 6, h.Stage.Y + (h.OneColumn ? 0 : 10), h.Stage.W - 12, 22);
+            var g = Gear(area, tap); var n = g.Inner;
+            var h = new HeroRects { Header = g.Header, Stage = g.Stage, Hero = g.Hero, Line = g.Line, Slots = g.Slots, Panel = g.Panel, Inner = n, Tools = new Box[3] };
+            float tw = (g.Header.W - 2 * 6) / 3;
+            for (int i = 0; i < 3; i++) h.Tools[i] = new Box(g.Header.X + i * (tw + 6), g.Best.Y, tw, tap);
+            h.Tag = new Box(n.X, n.Y - 2, n.W, 22);
+            // One row: the level with its bar, then the two ways to train.
+            float bw = Math.Min(150, n.W * 0.32f), y = h.Tag.YMax + 6;
+            h.TrainAll = new Box(n.XMax - bw, y, bw, tap); h.TrainOne = new Box(h.TrainAll.X - 6 - bw, y, bw, tap);
+            h.Level = new Box(n.X, y + tap / 2 - 20, h.TrainOne.X - 10 - n.X, 24); h.Bar = new Box(n.X, h.Level.YMax + 6, h.Level.W, 6);
+            h.Stats = new Box(n.X, y + tap + 8, n.W, 36);
+            h.Text = new Box(n.X, h.Stats.YMax + 11, n.W, g.Panel.YMax - 8 - h.Stats.YMax - 11);
             return h;
+        }
+
+        // The arena: your rank as a crest on the left, every rival as a tall painting beside it. Nothing scrolls.
+        public struct ArenaRects { public Box Header, Line, Fresh, Rank, Crest, Name, Next, Tries, Week, Goal, Reward; public Box[] Rivals; }
+        public const float RivalGap = 10, ArenaTryW = 26;
+        static Box Down(Box b, float by) => new Box(b.X, b.Y + by, b.W, b.H);
+        public static ArenaRects ArenaPage(Box area, float tap, int rivals, bool claim)
+        {
+            var a = new ArenaRects { Rivals = new Box[Math.Max(1, rivals)] };
+            float side = Math.Min(12, area.W * 0.02f), y = area.Y + 8, rank = Math.Min(230, Math.Max(150, area.W * 0.27f)), last = claim ? tap : 26;
+            a.Header = new Box(area.X + side, y, Math.Min(area.W * 0.42f, 300), tap);
+            float right = area.XMax - side, fw = 118;
+            a.Fresh = new Box(right - fw, y, fw, tap); a.Line = new Box(a.Header.XMax + 10, y, a.Fresh.X - 20 - a.Header.XMax, tap);
+            float top = y + tap + 10, h = area.YMax - 8 - top;
+            a.Rank = new Box(area.X + side, top, rank, h);
+            // Under the crest: tier, points to the next one, the fights left, the week and its reward.
+            float words = 26 + 18 + 26 + 18 + 18 + last, d = Math.Max(64, Math.Min(Math.Min(190, rank - 40), h - words - 16));
+            a.Crest = new Box(a.Rank.CenterX - d / 2, top + 4, d, d);
+            a.Name = new Box(a.Rank.X, a.Crest.YMax + 6, rank, 26); a.Next = new Box(a.Rank.X, a.Name.YMax, rank, 18);
+            a.Tries = new Box(a.Rank.X, a.Next.YMax + 1, rank, 25); a.Week = new Box(a.Rank.X, a.Tries.YMax, rank, 18); a.Goal = new Box(a.Rank.X, a.Week.YMax, rank, 18); a.Reward = new Box(a.Rank.X, a.Goal.YMax, rank, last);
+            // Room to spare on a tall page goes between the crest's words and the week.
+            float spare = Math.Min(24, (a.Rank.YMax - 4 - a.Reward.YMax) / 2);
+            if (spare > 0) { a.Tries = Down(a.Tries, spare * 0.5f); a.Week = Down(a.Week, spare); a.Goal = Down(a.Goal, spare * 1.5f); a.Reward = Down(a.Reward, spare * 1.5f); }
+            float x = a.Rank.XMax + 14, w = (right - x - RivalGap * (a.Rivals.Length - 1)) / a.Rivals.Length;
+            for (int i = 0; i < a.Rivals.Length; i++) a.Rivals[i] = new Box(x + i * (w + RivalGap), top, w, h);
+            return a;
+        }
+
+        // Rank up: the hero on the same stage as their own page, their stars over them; the panel holds what changes, the heroes used
+        // up as faces and the one step that is next.
+        public struct RankRects { public Box Header, Hero, Stars, Panel, Inner, Title, Stats, Label, Note, Go, Second; public Box[] Faces, Tools; }
+        public const float RankWordsH = 34;
+        public static RankRects RankUp(Box area, float tap, int used, bool second)
+        {
+            var g = Gear(area, tap); var n = g.Inner; used = Math.Max(1, used);
+            var r = new RankRects { Header = g.Header, Panel = g.Panel, Inner = n, Faces = new Box[used], Tools = new Box[3] };
+            float tw = (g.Header.W - 2 * 6) / 3;
+            for (int i = 0; i < 3; i++) r.Tools[i] = new Box(g.Header.X + i * (tw + 6), g.Best.Y, tw, tap);
+            r.Stars = new Box(g.Header.X, g.Header.YMax + 6, g.Header.W, 34);
+            r.Hero = new Box(g.Header.X + 20, r.Stars.YMax + 4, g.Header.W - 40, g.Best.Y - 8 - r.Stars.YMax - 4);
+            r.Title = new Box(n.X, n.Y - 2, n.W, 24); r.Stats = new Box(n.X, r.Title.YMax + 10, n.W, 38);
+            r.Label = new Box(n.X, r.Stats.YMax + 11, n.W, 20);
+            float go = Math.Max(tap, 48);
+            r.Go = new Box(n.X, n.YMax - go, second ? (n.W - 8) / 2 : n.W, go); r.Second = new Box(r.Go.XMax + 8, r.Go.Y, second ? r.Go.W : 0, go);
+            r.Note = new Box(n.X, r.Go.Y - 38, n.W, 34);
+            float top = r.Label.YMax + 6, room = r.Note.Y - 4 - top, step = Math.Min(n.W / used, 140), d = Math.Min(Math.Min(104, step - 12), room - RankWordsH), y = top + Math.Max(0, (room - d - RankWordsH) / 2);
+            for (int i = 0; i < used; i++) r.Faces[i] = new Box(n.CenterX + (i - (used - 1) / 2f) * step - d / 2, y, d, d);
+            return r;
+        }
+
+        // The Titan's page: it stands on the left, alive; the panel holds today's element and tries, its three moves over the picked
+        // one's words, the damage rewards as a track, and the way in.
+        public struct TitanRects { public Box Header, Hero, Line, Panel, Inner, Today, Tries, Info, Text, Track, Drop, Go, Second; public Box[] Moves; }
+        public const float TitanTrackH = 72;
+        public static TitanRects TitanPage(Box area, float tap)
+        {
+            var g = Gear(area, tap); var n = g.Inner; float go = Math.Max(tap, 48);
+            var r = new TitanRects { Header = g.Header, Panel = g.Panel, Inner = n, Moves = new Box[3] };
+            r.Line = new Box(g.Header.X, g.Stage.YMax - 28, g.Header.W, 20);
+            r.Hero = new Box(g.Stage.X + 4, g.Header.YMax + 2, g.Stage.W - 8, r.Line.Y - 4 - g.Header.YMax - 2);
+            float tw = 84; r.Info = new Box(n.XMax - tap, n.Y - 4, tap, tap); r.Tries = new Box(r.Info.X - 4 - tw, n.Y - 4, tw, tap);
+            r.Today = new Box(n.X, n.Y - 4, r.Tries.X - 8 - n.X, tap);
+            for (int i = 0; i < 3; i++) r.Moves[i] = new Box(n.X + i * (n.W + 6) / 3, r.Today.YMax + 2, (n.W - 12) / 3, tap);
+            r.Go = new Box(n.X, n.YMax - go, (n.W - 8) * 0.62f, go); r.Second = new Box(r.Go.XMax + 8, r.Go.Y, n.XMax - r.Go.XMax - 8, go);
+            r.Drop = new Box(n.X, r.Go.Y - 27, n.W, 21);
+            r.Track = new Box(n.X, r.Drop.Y - 3 - TitanTrackH, n.W, TitanTrackH);
+            r.Text = new Box(n.X, r.Moves[0].YMax + 3, n.W, r.Track.Y - 5 - r.Moves[0].YMax - 3);
+            return r;
+        }
+
+        // The gear page: the hero stands on the left wearing the gear, two pieces on either side of them; the right-hand panel holds
+        // the piece being looked at (picture, numbers, its buttons) over the bag, a grid of pictures.
+        public struct GearRects { public Box Header, Stage, Hero, Line, Panel, Inner, Picture, Name, Text, Bag, Best, Junk; public Box[] Slots, Buttons; }
+        public const float GearLabelH = 17, GearTileMin = 62, GearTileGap = 7;
+        public static GearRects Gear(Box area, float tap)
+        {
+            var g = new GearRects();
+            float pw = Math.Min(580, Math.Max(340, area.W * 0.53f));
+            g.Panel = new Box(area.XMax - pw - 8, area.Y + 7, pw, area.H - 14);
+            g.Stage = new Box(area.X, area.Y, area.W - pw - 8, area.H);
+            g.Header = new Box(g.Stage.X + Pad, area.Y + 8, g.Stage.W - Pad - 12, tap);   // 12: the panel's painted frame stands out of its rect
+            float bw = Math.Min(184, (g.Header.W - 8) / 2), mid = g.Header.CenterX, by = g.Stage.YMax - 7 - tap;
+            g.Best = new Box(mid - 4 - bw, by, bw, tap); g.Junk = new Box(mid + 4, by, bw, tap);
+            float top = g.Header.YMax + 8, room = by - 6 - top;
+            float s = Math.Max(48, Math.Min(96, Math.Min(g.Header.W * 0.235f, room / 2 - GearLabelH - 6))), step = room / 2;
+            g.Slots = new Box[4];
+            for (int i = 0; i < 4; i++)
+                g.Slots[i] = new Box(i % 2 == 0 ? g.Header.X : g.Header.XMax - s, top + (i / 2) * step + (step - s - GearLabelH) / 2, s, s);
+            float hx = g.Slots[0].XMax + 6;
+            g.Line = new Box(hx, by - 26, g.Slots[1].X - 6 - hx, 20);
+            g.Hero = new Box(hx, top, g.Line.W, g.Line.Y - 4 - top);
+            const float m = 12;
+            g.Inner = new Box(g.Panel.X + m, g.Panel.Y + m, pw - 2 * m, g.Panel.H - 2 * m);
+            var n = g.Inner; float pic = Math.Min(108, n.W * 0.26f);
+            g.Picture = new Box(n.X, n.Y, pic, pic);
+            g.Name = new Box(g.Picture.XMax + 12, n.Y, n.XMax - g.Picture.XMax - 12, 24);
+            g.Text = new Box(g.Name.X, g.Name.YMax + 2, g.Name.W, pic - 26);
+            // Equip, Upgrade, Lock, Sell: always in the same places, so nothing slides under a finger.
+            float[] share = { 0.31f, 0.29f, 0.2f, 0.2f }; float x = n.X, w = n.W - 3 * 6;
+            g.Buttons = new Box[4];
+            for (int i = 0; i < 4; i++) { g.Buttons[i] = new Box(x, g.Picture.YMax + 6, w * share[i], tap); x += w * share[i] + 6; }
+            float y = g.Buttons[0].YMax + 10;
+            g.Bag = new Box(n.X, y, n.W, g.Panel.YMax - 6 - y);
+            return g;
+        }
+        public static int GearTiles(float w) => Math.Max(3, (int)((w + GearTileGap) / (GearTileMin + GearTileGap)));
+        public static Box GearTile(float w, int i)
+        {
+            int n = GearTiles(w); float s = (w - (n - 1) * GearTileGap) / n;
+            return new Box(i % n * (s + GearTileGap), i / n * (s + GearTileGap), s, s);
+        }
+
+        // ---------- team setup ----------
+        // The team stands on the left in the 3D scene with the foes' faces over it and a plate at each hero's feet; the roster is
+        // a grid of faces on the right, with Battle under it.
+        public struct TeamPageRects { public Box Back, Title, Stage, Foes, Heroes, Plates, Panel, Sort, Grid, Go; public Box[] Tools, Filters; }
+        public const float FoesH = 62, PlateH = 36, FoeMinW = 54, PrepToolW = 112, RosterMin = 60, RosterGap = 6, RosterLabelH = 29;
+        public static TeamPageRects TeamPage(Box area, float tap, int waves = 1, int foes = 4)
+        {
+            var p = new TeamPageRects { Tools = new Box[3], Filters = new Box[6] };
+            const float pad = 12, m = 10;
+            float x0 = area.X + pad, w = area.W - 2 * pad, hy = area.Y + 8, tw = w * 0.14f < PrepToolW ? 78 : Math.Min(122, w * 0.14f);
+            p.Back = new Box(x0, hy, Math.Max(UiLayout.BackW, tap), tap);
+            for (int i = 0; i < 3; i++) p.Tools[i] = new Box(area.XMax - pad - (3 - i) * tw - (2 - i) * 6, hy, tw, tap);
+            p.Title = new Box(p.Back.XMax + 14, hy, p.Tools[0].X - 10 - p.Back.XMax - 14, tap);
+            float y0 = hy + tap + 8, bh = area.YMax - 8 - y0, sortW = 74;
+            bool narrow = w < 6 * tap + sortW + 2 * m + Gap + 440;   // the team keeps its room: sorting moves down beside Battle
+            bool tight = narrow && w - 6 * tap - 2 * m - Gap < 270; int all = tight ? 0 : 1;   // large buttons on a small tablet: no "All" (a second tap on an element clears it)
+            float pw = narrow ? (5 + all) * tap + 2 * m : Math.Max(6 * tap + sortW + 2 * m, Math.Min(470, w * 0.41f));
+            p.Panel = new Box(area.XMax - pad - pw, y0, pw, bh);
+            p.Stage = new Box(x0, y0, p.Panel.X - Gap - x0, bh);
+            bool stack = waves > 1 && (p.Stage.W - 58 - 38 * waves) / foes < FoeMinW && bh - FoesH * waves - PlateH > 130;   // no room for the names in one line
+            p.Foes = new Box(x0, y0, p.Stage.W, FoesH * (stack ? waves : 1));
+            p.Plates = new Box(x0, p.Stage.YMax - PlateH, p.Stage.W, PlateH);
+            float hy0 = p.Foes.YMax + (narrow ? 24 : 4);   // narrow: the team's power stands over them
+            p.Heroes = new Box(x0, hy0, p.Stage.W, p.Plates.Y - 2 - hy0);
+            for (int i = 0; i < 6; i++) p.Filters[i] = new Box(p.Panel.X + m + Math.Max(0, i - 1 + all) * tap, y0 + 4, i == 0 ? all * tap : tap, tap);
+            p.Sort = new Box(p.Filters[5].XMax, y0 + 4, p.Panel.XMax - m - p.Filters[5].XMax, tap);
+            float goH = Math.Max(50, tap);
+            p.Go = new Box(p.Panel.X + m, p.Panel.YMax - 8 - goH, pw - 2 * m, goH);
+            if (narrow) { p.Sort = new Box(p.Panel.X + m, p.Go.Y, sortW, goH); p.Go = new Box(p.Sort.XMax + 6, p.Go.Y, p.Panel.XMax - m - p.Sort.XMax - 6, goH); }
+            float gy = p.Filters[0].YMax + 4;
+            p.Grid = new Box(p.Panel.X + m, gy, pw - 2 * m, p.Go.Y - 6 - gy);
+            return p;
+        }
+        public static Box RosterTile(float w, int i)
+        {
+            int n = Math.Max(3, (int)((w + RosterGap) / (RosterMin + RosterGap))); float s = (w - (n - 1) * RosterGap) / n, h = Math.Min(s, 60) + RosterLabelH;
+            return new Box(i % n * (s + RosterGap), i / n * (h + RosterGap), s, h);
         }
 
         // ---------- reward lists (Quests, Achievements) ----------

@@ -82,23 +82,26 @@ static class LayoutStandardTests
         check(footW / (col - 20) <= 2.0,
             $"layout rule 5: the Trials footer fits two lines ({footW:0} units of text in {col - 20:0}-unit lines)");
 
-        // The chapter popup's stage rows at every landscape shape: three enemy names keep EnemyMinW (or the gear chance
-        // makes way), and "Brannoc" over "Lv56" fits its chip.
-        int rowBad = 0; string rowFirst = null;
-        foreach (var s in M.Where(x => x.Landscape))
+        // An open chapter's road at every landscape shape, both acts: six stops clear of each other, of the words above and of the plate, and
+        // the plate's parts clear of each other, with room for three enemies' names.
+        int roadBad = 0; string roadFirst = null; void Road(bool ok, string why) { if (ok) return; roadBad++; roadFirst ??= why; }
+        foreach (var s in M.Where(x => x.Landscape)) foreach (bool act2 in new[] { false, true }) foreach (float tap in new[] { 44f, 52f, 60f })
         {
-            var area = new Box(0, 0, s.UnitsW - 20, s.UnitsH - 160);
-            var list = UiLayout.StageList(area, false, s.UnitsW);
-            var row = new Box(list.X + 10, 0, list.W - 20, 60);
-            foreach (bool shards in new[] { false, true })
+            bool own = s.UnitsW < 700; var pts = act2 ? MapLayout.Act2Painted : MapLayout.Act1Painted;
+            var lay = MapLayout.Campaign(new Box(0, 56, s.UnitsW, s.UnitsH - 120), own, false, true, act2, pts, tap);
+            var a = new Box(lay.Img.X, lay.Img.Y, lay.Img.W, (lay.TrackInColumn ? lay.Img.YMax : lay.Track.YMax) - lay.Img.Y); var L = MapLayout.Road(a, tap);
+            string at = $"{s} act {(act2 ? 2 : 1)} tap {tap:0}";
+            var stops = Enumerable.Range(0, 6).Select(i => MapLayout.RoadStop(L, i, 6)).Select(b => new Box(b.X, b.Y, b.W, b.H + MapLayout.RoadLabelH)).ToList();
+            for (int i = 0; i < 6; i++)
             {
-                var L = UiLayout.StageRow(row, 3, shards);
-                bool names = L.EnemyW - 4 - 28 >= W("Brannoc", 11) || L.EnemyW >= 120;
-                bool clear = !L.Enemies.Overlaps(L.Gold) && !L.Gold.Overlaps(L.Button) && (L.Gear.W <= 0 || (!L.Gear.Overlaps(L.Gold) && L.EnemyW >= UiLayout.EnemyMinW - 0.5f));
-                if (!names || !clear) { rowBad++; rowFirst ??= $"{s} enemy {L.EnemyW:0} gear {L.Gear.W:0}"; }
+                Road(stops[i].Inside(L.Road), $"{at}: stop {i} {stops[i]} outside {L.Road}"); Road(!stops[i].Overlaps(L.Story) && !stops[i].Overlaps(L.Plate) && stops[i].W >= 39.9f, $"{at}: stop {i} {stops[i]}");
+                if (i > 0) Road(stops[i].X - stops[i - 1].XMax >= 6, $"{at}: stops {i - 1} and {i} touch");
             }
+            var parts = new[] { L.Label, L.Enemies, L.Drops, L.Go }; for (int i = 0; i < 4; i++) { Road(parts[i].Inside(L.Plate), $"{at}: plate part {i} {parts[i]} outside {L.Plate}"); if (i > 0) Road(parts[i].X >= parts[i - 1].XMax, $"{at}: plate parts {i - 1}/{i}"); }
+            Road(L.Enemies.W / 3 >= W("Brannoc", 11), $"{at}: {L.Enemies.W / 3:0} units an enemy"); Road(!L.Title.Overlaps(L.Prev) && !L.Next.Overlaps(L.Close) && L.Prev.X >= a.X, $"{at}: title row"); Road(UiLayout.LabelRoom(L.Go, true) >= 4 * 0.8f * 13, $"{at}: Team button {L.Go.W:0} wide"); Road(L.Go.H >= tap && L.Close.W >= tap, $"{at}: tap size");
+            foreach (var (px, py) in pts) { var v = MapLayout.RoadView(px, py, MapLayout.Aspect(act2), a.W / a.H, 2.1f); Road(v.X >= 0.04f && v.Y >= 0.04f && v.XMax <= 0.96f && v.YMax <= 0.96f && Math.Abs(v.W * MapLayout.Aspect(act2) / v.H - a.W / a.H) < 0.01f, $"{at}: view {v}"); }
         }
-        check(rowBad == 0, $"layout rule 5: chapter stage rows keep room for three enemy names beside the drops at every landscape shape{(rowFirst != null ? "; bad: " + rowFirst : "")}");
+        check(roadBad == 0, $"layout rule 5: an open chapter's six stops and its plate keep clear of each other at every landscape shape{(roadFirst != null ? $"; {roadBad} bad: " + roadFirst : "")}");
 
         // ---- rule 6: the owner-approved unit frames (one box per unit, icons inside it) ----
         // The owner's 10-6 frame rebuilt in layout units at every shape: four enemies on the far row (each with a target chip,

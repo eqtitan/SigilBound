@@ -54,7 +54,7 @@ static class UxRulesTests
         var files = Directory.GetFiles(dir, "*.cs").ToDictionary(Path.GetFileName, File.ReadAllText);
         var code = files.ToDictionary(kv => kv.Key, kv => Code(kv.Value));
         string all = string.Join("\n", code.Values);
-        string ui = Src("Ui.cs"), app = Src("App.cs"), bc = Src("BattleController.cs"), climb = Src("AutoClimbUi.cs"), screens = Src("Screens.cs"), prep = Src("PrepScreens.cs"),
+        string ui = Src("Ui.cs"), app = Src("App.cs"), bc = Src("BattleController.cs"), climb = Src("AutoClimbUi.cs"), screens = Src("Screens.cs"), prep = Src("PrepScreens.cs") + Src("TeamPage.cs"),
             trials = Src("TrialsScreens.cs"), extras = Src("ExtrasScreens.cs"), modes = Src("ModesScreen.cs"), map = Src("WorldMap.cs"), set = Src("SettingsScreen.cs"), upd = Src("Updater.cs");
 
         // ---------- rule 1: tap size ----------
@@ -72,10 +72,10 @@ static class UxRulesTests
         var subScreens = new[] { ("Screens.cs", "void DrawHero(Rect area)"), ("Screens.cs", "void DrawEquip(Rect area)"), ("Screens.cs", "void DrawTitan(Rect area)"), ("Screens.cs", "void DrawPrep(Rect area)"),
             ("TrialsScreens.cs", "void DrawDungeon(Rect area)"), ("TrialsScreens.cs", "void DrawArenaPvp(Rect area)"), ("ExtrasScreens.cs", "void DrawAchievements(Rect area)"),
             ("FriendsScreens.cs", "void DrawBlocked(Rect area)"), ("RankUpPanel.cs", "void DrawRankUpPanel(Rect area)"),
-            ("MenuPages.cs", "void DrawHeroWide("), ("MenuPages.cs", "void DrawTitanWide(") };
+            ("HeroPage.cs", "void DrawHeroWide("), ("GearPage.cs", "void DrawGearWide("), ("ArenaPage.cs", "void DrawArenaWide("), ("DungeonPage.cs", "void DrawDungeonWide("), ("RankPage.cs", "void DrawRankWide("), ("TitanPage.cs", "void DrawTitanWide(") };
         var noHeader = subScreens.Where(s => !Method(files[s.Item1], s.Item2).Contains("Ui.ScreenHeader(")).Select(s => s.Item2).ToList();
         check(noHeader.Count == 0, $"ux rule 2: every sub-screen draws Ui.ScreenHeader (Back + title){(noHeader.Count > 0 ? "; missing: " + string.Join(", ", noHeader) : "")}");
-        check(prep.Contains("Ui.BackButton(Ui.ToRect(P.Back))") && Method(ui, "public static bool ScreenHeader(").Contains("BackButton(back)"),
+        check(prep.Contains("Ui.BackButton(Ui.ToRect(L.Back))") && Method(ui, "public static bool ScreenHeader(").Contains("BackButton(back)"),
             "ux rule 2: landscape team setup and the header share the one Back button");
         var arrowLabels = code.SelectMany(kv => Literals(kv.Value).Where(l => l.Contains('‹')).Select(l => kv.Key + ": " + l)).ToList();
         check(arrowLabels.Count == 0, $"ux rule 2: no \"‹ Back\" style labels left (one Back button){(arrowLabels.Count > 0 ? "; " + arrowLabels[0] : "")}");
@@ -189,7 +189,7 @@ static class UxRulesTests
                 check(body >= need && ph < 420 + 4 * 54 - 100 && bc.Contains("UiLayout.ResultsPortraitH(allyCount, foot.Height, spec.Note != null)"),
                     $"FTUE review: the portrait results card is sized to its content ({ph:0} units for 4 heroes, was {420 + 4 * 54:0}), no empty band");
             }
-            check(trials.Contains("float cardGap = Mathf.Max(10, 2 * Skin.FrameReach(") && trials.Contains("DungeonCard(ref ly, D, cardGap);") && trials.Contains("listTop + (open + 1) * (FloorH + FloorGap) + 8 - view.height") && Method(trials, "void DungeonWide(").Contains("4 + (open + 1) * (FloorH + FloorGap) + 8 - view.height"), "FTUE review: the dungeon list scrolls only as far as the playable floor, keeping its card in view (L141)");
+            check(trials.Contains("float cardGap = Mathf.Max(10, 2 * Skin.FrameReach(") && trials.Contains("DungeonCard(ref ly, D, cardGap);") && trials.Contains("listTop + (open + 1) * (FloorH + FloorGap) + 8 - view.height"), "FTUE review: the dungeon list scrolls only as far as the playable floor, keeping its card in view (L141)");
         }
 
         // ---------- campaign switches: never under the menu button (tablet landscape) ----------
@@ -222,6 +222,13 @@ static class UxRulesTests
         // ---------- gear page: a piece keeps its place while it is upgraded ----------
         check(Method(Src("Screens.cs"), "void DrawEquip(Rect area)").Contains("OrderBy(g => _gearOrder[g.uid])") && Method(app, "public void Go(ScreenId s)").Contains("_gearOrder = null;"),
             "gear page: the order is fixed while the page is open, so Up twice upgrades one piece");
+        {
+            var g = new Game(new SaveData(), seed: 3); g.StartWith(GameData.Starters[0]); var h = g.Team[0]; var a = g.MakeGear(1, GameData.Slot.Helm); var b = g.MakeGear(5, GameData.Slot.Helm); g.Equip(h, a);
+            int now = g.Power(h), then = g.PowerWith(h, GameData.Slot.Helm, b.uid); bool kept = h.GetGear(GameData.Slot.Helm) == a.uid; g.Equip(h, b);
+            check(kept && then > now && then == g.Power(h) && g.PowerWith(h, GameData.Slot.Helm, 0) < then, "gear page: the power shown before Equip is the power after it, and looking changes nothing");
+            var missing = (from s in Enum.GetNames(typeof(GameData.Slot)) from k in Enum.GetNames(typeof(GameData.GearSet)) let f = $"gear_{s.ToLowerInvariant()}_{k.ToLowerInvariant()}.png" where !File.Exists(Path.Combine(root, "Assets", "Resources", "Skin", "icons", f)) select f).ToList();
+            check(missing.Count == 0, $"gear page: every slot and set has its picture{(missing.Count > 0 ? "; missing " + missing[0] : "")}");
+        }
         // ---------- rule 6: modals ----------
         var draw = Method(app, "void DrawModalAndToasts()");
         check(draw.Contains("Ui.Begin(true, ModalOpen);") && draw.Contains("UiLayout.ModalWidth(safe.width, _modalMaxW)") && draw.Contains("UiLayout.ToastWidth(safe.width)") && !draw.Contains("Ui.W - 16") && !draw.Contains("Ui.W - 60"),
@@ -349,7 +356,7 @@ static class UxRulesTests
 
         // ---------- rule 10: icons ----------
         var icons = Src("Icons.cs");
-        var curUsers = new[] { "App.cs", "BattleController.cs", "AutoClimbUi.cs", "PrepScreens.cs", "WorldMap.cs" }.Where(f => !files[f].Contains("Icons.Currency(")).ToList();
+        var curUsers = new[] { "App.cs", "BattleController.cs", "AutoClimbUi.cs", "ChapterRoad.cs", "WorldMap.cs" }.Where(f => !files[f].Contains("Icons.Currency(")).ToList();
         check(icons.Contains("public static void Currency(Rect r, Cur c") && curUsers.Count == 0, $"ux rule 10: items draw through Icons.Currency everywhere (top bar, results, summaries, stage list, reward track){(curUsers.Count > 0 ? "; not: " + string.Join(", ", curUsers) : "")}");
         // Shards by shape, not only colour (owner's screenshot plan, 2026-12-02): own vector shapes, and a mark on the painted ones.
         check(icons.Contains("Icon.ShardWorn") && icons.Contains("Icon.ShardMystic") && icons.Contains("Icon.ShardRadiant") && icons.Contains("ShardPip(r, c)")
@@ -363,7 +370,7 @@ static class UxRulesTests
                 if (l.Any(ch => (ch >= 0x2190 && ch <= 0x27BF) || ch == '‹' || ch == '›')) glyphs.Add(kv.Key + ": " + l);
             }
         check(glyphs.Count == 0 && ui.Contains("static bool TailIcon(ref string text, out Icon icon)"), $"ux rule 10: no symbol glyphs in button labels (a trailing arrow or star is drawn as an icon){(glyphs.Count > 0 ? "; " + glyphs[0] : "")}");
-        check(prep.Contains("Ui.ElementBadge(new Rect(slot.x + 4") && screens.Contains("Ui.ElementBadge(Ui.ToRect(c.Badge), t.Element)"), "ux rule 10: team slots and the picker show elements as Ui.ElementBadge");
+        check(prep.Contains("Ui.ElementBadge(new Rect(p.x + 4") && prep.Contains("Ui.ElementBadge(new Rect(f.x - 5") && screens.Contains("Ui.ElementBadge(Ui.ToRect(c.Badge), t.Element)"), "ux rule 10: team slots and the picker show elements as Ui.ElementBadge");
 
         // ---------- rule 11: text ----------
         var tiny = new List<string>();
@@ -389,36 +396,10 @@ static class UxRulesTests
             void NoOverlap(string what, params Box[] bs) { for (int i = 0; i < bs.Length; i++) for (int j = i + 1; j < bs.Length; j++) if (bs[i].Overlaps(bs[j])) errs.Add($"{what} {i}/{j} {bs[i]} {bs[j]}"); }
             void InArea(string what, Box b, Box a) { if (!b.Inside(a)) errs.Add($"{what} {b} outside {a}"); }
             void Min(string what, float v, float min) { if (v < min) errs.Add($"{what} {v:0} < {min}"); }
-            // team setup
-            var P = UiLayout.Prep(area, tap, fw);
-            NoOverlap("prep header", P.Back, P.Title, P.Best, P.AutoEquip);
-            NoOverlap("prep columns", P.Header, P.Team, P.Waves, P.Picker);
-            foreach (var b in new[] { P.Back, P.Best, P.AutoEquip, P.Team, P.Picker }) InArea("prep", b, area);
-            Min("prep title width", P.Title.W, 150); Min("picker width", P.Picker.W, 300); Min("back height", P.Back.H, tap);
-            if (P.Compact != tablet) errs.Add("prep compact flag");
-            var T = UiLayout.Team(P.Team, tap);
-            NoOverlap("team", new[] { T.Sub, T.Go }.Concat(T.Slots).Concat(T.Presets).ToArray());
-            foreach (var b in T.Slots.Concat(T.Presets).Append(T.Go)) InArea("team", b, P.Team);
-            Min("slot width", T.Slots[0].W, 66); Min("preset width", T.Presets[0].W, 90); Min("preset height", T.Presets[0].H, tap);
-            if (P.Compact) Min("waves room under the team", T.Rest.H, 60);
             // Home
             var H = UiLayout.Home(area, tap, fw);
             NoOverlap("home", H.Title, H.Right); NoOverlap("home", H.Title, H.Left); if (!H.Compact) NoOverlap("home", H.Left, H.Right);
             InArea("home cta", H.Cta, H.Compact ? area : H.Right); if (H.Compact) NoOverlap("home cta", H.Cta, H.Right); Min("home title width", H.Title.W, 200); Min("home column", H.Right.W, 230);
-            // the stage list and its rows (1 to 4 enemies, with and without shards)
-            var mapArea = new Box(10, area.Y + 8, fw - 20, area.H - 16);
-            var list = UiLayout.StageList(mapArea, true, fw);
-            InArea("stage list", list, mapArea);
-            var row = new Box(0, 0, list.W - 16 - 4, 52);
-            for (int n = 1; n <= 4; n++)
-                foreach (bool sh in new[] { false, true })
-                {
-                    var s = UiLayout.StageRow(row, n, sh);
-                    var parts = new List<Box> { s.Label, s.Enemies, s.Gold, s.Button }; if (sh) parts.Add(s.Shard); if (s.Gear.W > 0) parts.Add(s.Gear);
-                    NoOverlap($"stage row ({n} enemies{(sh ? ", shards" : "")})", parts.ToArray());
-                    foreach (var b in parts) InArea("stage row", b, row);
-                    Min($"enemy chip ({n})", s.EnemyW, n <= 3 ? 60 : 50);
-                }
             // results in landscape: the modal's painted frame (about 21 units past its box) stays clear of the HUD's corner buttons
             {
                 float lw = UiLayout.ModalWidth(fw, UiLayout.ResultsMaxW(fw, tap, true)), left = (fw - lw) / 2 - 21;
@@ -501,13 +482,8 @@ static class UxRulesTests
                     if (c.Name.XMax > cell.XMax - UiLayout.RarityTabW - 2) errs.Add($"{what}: the name runs under the rarity letter");
                 }
             }
-            var P = UiLayout.Prep(area, tap, fw);
-            var g = UiLayout.Picker(P.Picker, tap);
-            if (!g.View.Inside(P.Picker)) errs.Add($"picker view {g.View} outside {P.Picker}");
-            for (int i = 0; i < 6; i++) { var cell = g.Cell(i); Card($"picker card {i}", new Box(g.View.X + cell.X, g.View.Y + cell.Y, cell.W, cell.H)); if (cell.XMax > g.View.W + 0.25f) errs.Add($"picker card {i} wider than the view"); }
-            // the presets: one line inside the same frame
-            foreach (var pr in UiLayout.Team(P.Team, tap).Presets) { var pin = UiLayout.FrameInner(pr, cardB, UiLayout.CardFrameK); if (pin.H < 18 || pin.W < 70) errs.Add($"preset content {pin} too small"); }
-            check(errs.Count == 0, $"L028: team-setup hero cards keep the face, name and \"★ Lv · power\" line inside the painted frame's inner rect (9-slice borders) at {fw:0} units{(errs.Count > 0 ? "; " + errs[0] + (errs.Count > 1 ? $" (+{errs.Count - 1})" : "") : "")}");
+            Card("hero card", new Box(0, 0, 168, UiLayout.CardH(tap)));
+            check(errs.Count == 0, $"L028: hero cards keep the face, name and \"★ Lv · power\" line inside the painted frame's inner rect (9-slice borders) at {fw:0} units{(errs.Count > 0 ? "; " + errs[0] + (errs.Count > 1 ? $" (+{errs.Count - 1})" : "") : "")}");
             if (fw == UiLayout.ReferenceWidths[0])
             {
                 // portrait team setup (390 wide): two columns of the same cards
@@ -521,20 +497,6 @@ static class UxRulesTests
         check(button.Contains("bool oneLine = OneLine(text, tail);") && button.Contains("px = OneLinePx(lr, text, px, ref serif, k)") && Regex.Matches(button, @"ButtonStyle\(k, px, serif, (false, true|true, false), !oneLine\)").Count >= 3
               && ui.Contains("s.wordWrap = wrap;") && oneLine.Contains("fit > MinText") && oneLine.Contains("serif = false"),
             "L028: one-word and arrow button labels never wrap (\"TEA / M\"): no word wrap, shrink to the 11-point floor, then the sans face");
-        // The stage row's Team button has room for "TEAM" and its arrow at 13 points on one line (Cinzel capitals are
-        // under 0.8 em wide; 4 letters).
-        {
-            var errs = new List<string>();
-            foreach (float fw in UiLayout.ReferenceWidths)
-            {
-                var list = UiLayout.StageList(new Box(10, 52, fw - 20, 400), true, fw);
-                var row = new Box(0, 0, list.W - 16 - 4, 52);
-                var s = UiLayout.StageRow(row, 4, true);
-                float room = UiLayout.LabelRoom(s.Button, true), need = 4 * 0.8f * 13;
-                if (room < need) errs.Add($"{fw:0}: label room {room:0.0} < {need:0.0}");
-            }
-            check(errs.Count == 0, $"L028: the stage row's \"TEAM ▶\" button fits its label on one line at default size ({UiLayout.StageButtonW:0} wide){(errs.Count > 0 ? "; " + errs[0] : "")}");
-        }
         // Compact Home (a 1024x768 window is 800x600 units; a 4:3 tablet 640x480): the team stands clear of the card
         // column, Continue sits under the team, and the column shows login and achievements without scrolling (800: all of it).
         foreach (var (fw, h) in new[] { (640f, 480f), (800f, 600f) })
@@ -587,10 +549,10 @@ static class UxRulesTests
                     }
             check(errs.Count == 0 && Method(screens, "void DrawEquip(Rect area)").Contains("UiLayout.GearRow("), $"ux rule 12: equipment rows put the item name on its own line, clear of Lock (1024x768 ran it under){(errs.Count > 0 ? "; " + errs[0] : "")}");
         }
-        check(!prep.Contains("Ui.Plate(r, Ui.Kind.ChipOn)") && !screens.Contains("Ui.Plate(r, Ui.Kind.ChipOn)") && prep.Contains("UiLayout.Picker(Ui.ToBox(R), tap)") && prep.Contains("Ui.CardFrame(pr, false"),
-            "L028: hero and preset cards draw the card frame, not the one-line chip plate, from the same UiLayout arithmetic");
+        check(!prep.Contains("Ui.Plate(r, Ui.Kind.ChipOn)") && !screens.Contains("Ui.Plate(r, Ui.Kind.ChipOn)") && screens.Contains("Ui.CardFrame(r, inTeam,"),
+            "L028: hero cards draw the card frame, not the one-line chip plate, from the same UiLayout arithmetic");
 
-        check(prep.Contains("UiLayout.Prep(Ui.ToBox(area), tap, Ui.FullW)") && screens.Contains("UiLayout.Home(Ui.ToBox(area), Ui.Tap, Ui.FullW)") && prep.Contains("UiLayout.StageRow(Ui.ToBox(row)") && modes.Contains("UiLayout.Modes(Ui.ToBox(area)")
+        check(prep.Contains("MenuLayout.TeamPage(Ui.ToBox(area), tap,") && screens.Contains("UiLayout.Home(Ui.ToBox(area), Ui.Tap, Ui.FullW)") && modes.Contains("UiLayout.Modes(Ui.ToBox(area)")
               && Method(bc, "void DrawResults(Rect r, ResultsSpec spec)").Contains("UiLayout.ResultsFooter("),
             "ux rule 12: the client draws those screens from the same UiLayout arithmetic the checks above run");
         check(map.Contains("img = Ui.ToRect(lay.Img);") && Src("../Core/MapLayout.cs").Contains("r.Img = ImageRect(r.Map, Aspect(act2), pts);") && !map.Contains("paint.width / (float)paint.height") && map.Contains("GUI.DrawTextureWithTexCoords(vis, paint, uv)") && !map.Contains("Skin.Tex(\"bg_campaign\"), ScaleMode.StretchToFill") && map.Contains("MapPos(img, pts[k])"),

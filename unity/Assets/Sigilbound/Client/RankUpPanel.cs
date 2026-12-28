@@ -45,17 +45,18 @@ namespace Sigilbound.Client
             var h = _rp == RosterPanel.RankUp ? G.HeroByUid(_rankUid) : null;
             if (_rp == RosterPanel.RankUp && h == null) { OpenPanel(RosterPanel.RankAll); return; }
             if (h != null && _slots.Count != h.stars) FillSlots(h, false);
+            if (RankStage) { DrawRankWide(area, h); return; }
             _rpScroll = Scroller.Begin(area, _rpScroll, _rankH);
             float y = 8;
             // The shared sub-screen header (Back returns where you came from: the hero or the list).
             if (Ui.ScreenHeader(new Rect(PX, y, RW, T), h != null ? "Rank Up" : "Rank Up All")) RosterBack();
             y += T + 14;
-            // Wide: this hero on the left and the bulk tools on the right (or Rank Up All beside Power-level).
+            // Wide: Rank Up All beside Power-level (one hero has their own page there, RankPage.cs).
             float y0 = y, end = y;
             if (TwoCols)
             {
-                PanelCol(0); PanelBack(y0, _rankL); y = h != null ? DrawRankTarget(y0, h) : DrawRankAll(y0, false); _rankL = y - y0; end = y;
-                PanelCol(1); PanelBack(y0, _rankR); y = h != null ? DrawRankAll(y0, true) : y0; y = DrawPowerLevel(y); _rankR = y - y0;
+                PanelCol(0); PanelBack(y0, _rankL); y = DrawRankAll(y0, false); _rankL = y - y0; end = y;
+                PanelCol(1); PanelBack(y0, _rankR); y = DrawPowerLevel(y0); _rankR = y - y0;
                 PanelCol(-1); y = Mathf.Max(y, end);
             }
             else
@@ -195,7 +196,7 @@ namespace Sigilbound.Client
             Save();
             Sound.I?.Play(UiAudio.RankUp);
             Toast($"{Hero(h.id).ShortName} is now {h.stars}★!");
-            Vfx.I?.Burst(new Vector3(0, 1.5f, 0.4f), Palette.Gold, true);
+            if (!RankStage) Vfx.I?.Burst(new Vector3(0, 1.5f, 0.4f), Palette.Gold, true);   // the wide page bursts when the light lands (RankPage.cs)
             FillSlots(h, true);
         }
 

@@ -245,7 +245,7 @@ namespace Sigilbound.Client
             var tu = _views.Keys.FirstOrDefault(k => k.Titan); if (tu == null) yield break;
             var tv = _views[tu];
             for (float w = 0; w < 8f && tv != null && tv.Hero == null; w += Time.unscaledDeltaTime) yield return null; // its model is loading (preloaded at start, so normally instant)
-            if (tv == null) yield break;
+            if (tv == null || tv.Hero == null) yield break;   // still loading after 8 s: fight on without the entrance (it threw here and the battle never began)
             var arena = App.Arena; float keepSpeed = Time.timeScale; Time.timeScale = 1;
             _cinema = _skippable = true;
             var T = tv.transform.position;
@@ -1509,6 +1509,7 @@ namespace Sigilbound.Client
                 if (_skippable && !App.ShotNoHints) Ui.Text(new Rect(0, Ui.Safe.yMax - 40, Ui.W, 28), "Tap to skip", 13, new Color(1, 1, 1, 0.7f), FontStyle.Normal, TextAnchor.MiddleCenter);
                 return;
             }
+            if (EndSceneUp) return;   // the end of the fight has the screen to itself
             DrawSlimHud();
         }
 
@@ -1662,7 +1663,7 @@ namespace Sigilbound.Client
         }
 
         // Skill buttons read the same in both orientations: the target's icon and word, and "N turns" while cooling down.
-        static Icon SkillIcon(Target t) => t switch { Target.Enemy => Icon.Sword, Target.AllEnemies => Icon.Bolt, Target.Ally => Icon.Heart, Target.AllAllies => Icon.Shield, _ => Icon.Star };
+        internal static Icon SkillIcon(Target t) => t switch { Target.Enemy => Icon.Sword, Target.AllEnemies => Icon.Bolt, Target.Ally => Icon.Heart, Target.AllAllies => Icon.Shield, _ => Icon.Star };
         static string TargetWord(Target t) => t switch { Target.Enemy => "Single", Target.AllEnemies => "All foes", Target.Ally => "Ally", Target.AllAllies => "All allies", _ => "Self" };
         static string CooldownText(int cd) => cd == 1 ? "1 turn" : $"{cd} turns";
 
@@ -1778,6 +1779,7 @@ namespace Sigilbound.Client
         void ShowResults(string title, ResultsSpec spec)
         {
             if (_fallSeen && _climb == null) { _fallSeen = false; StartCoroutine(ResultsAfterFall(title, spec, _b)); return; }
+            if (Ui.Landscape) { OpenEndScene(title, spec); return; }   // sideways the end is a scene (BattleController.EndScene.cs)
             float tap = Mathf.Max(44, Ui.Tap), maxW = UiLayout.ResultsMaxW(Ui.FullW, tap, Ui.Landscape);
             float w = UiLayout.ModalWidth(Ui.SafeContent().width, maxW) - 32;
             var foot = UiLayout.ResultsFooter(new Box(0, 0, w, 400), ToggleCount, spec.Buttons.Count, tap);
@@ -1849,7 +1851,7 @@ namespace Sigilbound.Client
             float tap = Mathf.Max(44, Ui.Tap);
             var foot = UiLayout.ResultsFooter(Ui.ToBox(r), ToggleCount, spec.Buttons.Count, tap);
             // Per-hero columns: damage dealt, damage taken, healing done.
-            float bottomH = foot.Height + 8 + (spec.Note != null ? 22 : 0), colH = r.yMax - bottomH - y;
+            float bottomH = _endTable ? 0 : foot.Height + 8 + (spec.Note != null ? 22 : 0), colH = r.yMax - bottomH - y;
             long maxDealt = System.Math.Max(1, allies.Max(u => u.DmgDealt));
             long maxTaken = System.Math.Max(1, allies.Max(u => _taken.TryGetValue(u, out var t) ? t : 0));
             long maxHeal = System.Math.Max(1, allies.Max(u => _healed.TryGetValue(u, out var h) ? h : 0));
@@ -1939,6 +1941,7 @@ namespace Sigilbound.Client
                 Stat(Icon.Heart, Palette.Good, "Healing", _healed.TryGetValue(u, out var hl) ? hl : 0, maxHeal);
             }
 
+            if (_endTable) return;   // the end scene behind it has the buttons
             // While Auto Climb counts down to the next fight: its line and a Stop button instead of the mode's buttons.
             if (ClimbBar(r)) return;
             // A note (runs left, practice) and the mode's buttons, centred; the Replay / Climb switches at the left.

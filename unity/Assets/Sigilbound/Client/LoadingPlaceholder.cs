@@ -3,6 +3,7 @@
 // is no portrait, faded, with a slow light sweep, at the hero's spot on screen, until HeroModels has revealed
 // the model (CharacterView.AwaitingModel). The block stand-in takes over if a load is slow or fails.
 using System.Collections.Generic;
+using Sigilbound.Core;
 using UnityEngine;
 
 namespace Sigilbound.Client
@@ -50,12 +51,12 @@ namespace Sigilbound.Client
         {
             var keep = GUI.color;
             GUI.color = keep * new Color(1, 1, 1, Alpha);   // keep: a page fading in (Motion.cs)
-            var tex = Portraits.Get(heroId);
+            var tex = Portraits.Get(heroId) ?? (heroId == GameData.Titan.Id ? Skin.Tex("mode_titan") : null);   // the Titan has a painting, no portrait
             if (tex != null)
             {
                 float ch = Mathf.Min(r.height, r.width * 4f / 3f), cw = ch * 0.75f;
                 var card = new Rect(r.center.x - cw / 2, r.yMax - ch, cw, ch);
-                Portraits.Card(card, heroId, element * new Color(1, 1, 1, 0.8f));
+                Portraits.Card(card, tex, element * new Color(1, 1, 1, 0.8f));
                 r = card;
             }
             else
@@ -84,7 +85,7 @@ namespace Sigilbound.Client
                 for (int y = 0; y < H; y++)
                     for (int x = 0; x < W; x++)
                     {
-                        float u = (x + 0.5f) / W - 0.5f, v = 1 - (y + 0.5f) / H; // v: 0 feet .. 1 top
+                        float u = (x + 0.5f) / W - 0.5f, v = (y + 0.5f) / H; // v: 0 feet .. 1 top (a texture's first row is its bottom)
                         float head = 1 - Mathf.Clamp01((Mathf.Sqrt(u * u + (v - 0.87f) * (v - 0.87f) / 0.9f) - 0.1f) / 0.02f);
                         float halfW = v > 0.76f ? 0 : v > 0.68f ? 0.30f : v > 0.42f ? Mathf.Lerp(0.2f, 0.3f, (v - 0.42f) / 0.26f) : v > 0.02f ? 0.17f : 0;
                         float body = 1 - Mathf.Clamp01((Mathf.Abs(u) - halfW) / 0.02f);
