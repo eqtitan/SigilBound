@@ -134,7 +134,7 @@ namespace Sigilbound.Client
         // anchor: the hit unit's upper body in the world (BattleController.NumberAnchor). Reduce motion: no rise, a fade only.
         sealed class Num
         {
-            public Transform T; public TextMesh Main, Shadow, Tag, TagShadow; public TextMesh[] OutMain, OutTag;
+            public bool Gone; public NumberInk.Line Main, Shadow, Tag, TagShadow; public NumberInk.Line[] OutMain, OutTag;
             public NumBox Box; public float Depth, Rise, Age, Life, Up, MainW, TagW, AX, AY, H, Th, Lift, UnitPx; public Color C, TagC;
             public bool Word;   // a status word: its own slot above the numbers (NumberLayout.WordLift)
             public Vector3 W;   // its anchor in the world: re-projected when its bar moves under it (KeepOffBars)
@@ -144,7 +144,7 @@ namespace Sigilbound.Client
         }
         const float HoldMax = 0.8f;   // seconds a held number waits for a spot (the crowd placed with it has ~0.64 s left) before it goes
         readonly List<Num> _nums = new List<Num>();
-        Material _numMat;
+        NumberInk _ink;   // draws them all as one mesh
         const float NumPx = 34f;           // a normal number's height at Ui.Scale 1 (pixels)
         const float TagK = 0.5f, TagGap = 0.25f;   // the tag's height and its gap from the number, in number heights
         // The units' bars in screen pixels (y up, like NumberLayout), set by BattleController each repaint: numbers never
@@ -162,14 +162,14 @@ namespace Sigilbound.Client
         // Removes every floating number now on screen (the shots tour, before a staged shot: only what it stages is measured).
         public void ClearNumbers()
         {
-            foreach (var n in _nums) if (n.T != null) Destroy(n.T.gameObject);
+            foreach (var n in _nums) Drop(n);
             _nums.Clear();
         }
         // Numbers on screen now that sit on a bar (SBPLATES, SBLAYOUT).
         public int NumbersOnPlates()
         {
             var live = new List<NumBox>(_nums.Count);
-            foreach (var n in _nums) if (n.T != null && !n.Held) live.Add(new NumBox(n.Box.X, n.Box.Y + n.Up, n.Box.W, n.Box.H));
+            foreach (var n in _nums) if (!n.Gone && !n.Held) live.Add(new NumBox(n.Box.X, n.Box.Y + n.Up, n.Box.W, n.Box.H));
             return Core.NumberLayout.OnPlates(live, Plates);
         }
         // Bars move after a number is placed (the camera backs off at a battle's start, a bar finds new room when a model
@@ -183,12 +183,12 @@ namespace Sigilbound.Client
             for (int i = _nums.Count - 1; i >= 0; i--)
             {
                 var n = _nums[i];
-                if (n.T == null) continue;
+                if (n.Gone) continue;
                 float k = n.Held ? 0 : Mathf.Clamp01(n.Age / n.Life);
                 if (!n.Held && !Core.NumberLayout.OnBars(new NumBox(n.Box.X, n.Box.Y + n.Rise * k, n.Box.W, n.Box.H), n.Rise * (1 - k), Plates)) continue;
                 var sp = _cam.WorldToScreenPoint(n.W);
                 if (sp.z > 0.1f) { n.AX = sp.x; n.AY = sp.y; }
-                _live.Clear(); foreach (var o in _nums) if (o != n && o.T != null && !o.Held) _live.Add(new NumBox(o.Box.X, o.Box.Y + o.Up, o.Box.W, o.Box.H));
+                _live.Clear(); foreach (var o in _nums) if (o != n && !o.Gone && !o.Held) _live.Add(new NumBox(o.Box.X, o.Box.Y + o.Up, o.Box.W, o.Box.H));
                 var box = n.Box; double rise = n.Rise;
                 if (n.Held)
                 {
@@ -221,7 +221,7 @@ namespace Sigilbound.Client
             _live.Clear();
             foreach (var n in _nums)
             {
-                if (n == except || n.T == null || n.Held) continue;
+                if (n == except || n.Gone || n.Held) continue;
                 var now = new NumBox(n.Box.X, n.Box.Y + n.Up, n.Box.W, n.Box.H);
                 _live.Add(n.Word == word ? now : Core.NumberLayout.Swept(now, n.Rise * (1 - Mathf.Clamp01(n.Age / n.Life))));
             }
@@ -232,7 +232,7 @@ namespace Sigilbound.Client
         {
             _otherKind.Clear();
             foreach (var n in _nums)
-                if (n != except && n.T != null && !n.Word && !n.Held)
+                if (n != except && !n.Gone && !n.Word && !n.Held)
                     _otherKind.Add(Core.NumberLayout.Swept(new NumBox(n.Box.X, n.Box.Y + n.Up, n.Box.W, n.Box.H), n.Rise * (1 - Mathf.Clamp01(n.Age / n.Life))));
             return Core.NumberLayout.OnBars(b, rise, _otherKind);
         }
@@ -251,7 +251,7 @@ namespace Sigilbound.Client
         public int NumbersOnStillBars()
         {
             var live = new List<NumBox>(_nums.Count);
-            foreach (var n in _nums) if (n.T != null && !n.Held) live.Add(new NumBox(n.Box.X, n.Box.Y + n.Up, n.Box.W, n.Box.H));
+            foreach (var n in _nums) if (!n.Gone && !n.Held) live.Add(new NumBox(n.Box.X, n.Box.Y + n.Up, n.Box.W, n.Box.H));
             return Core.NumberLayout.OnPlates(live, StillPlates);
         }
         // Numbers on screen now that sit far from the unit they belong to (SBLAYOUT; Core NumberLayout.Orphan). A status word
@@ -261,10 +261,10 @@ namespace Sigilbound.Client
         {
             int k = 0;
             foreach (var n in _nums)
-                if (n.T != null && !n.Held && Core.NumberLayout.Orphan(new NumBox(n.Box.X, n.Box.Y + n.Up, n.Box.W, n.Box.H), n.AX, n.AY + n.Lift, n.Box.H, n.UnitPx)) k++;
+                if (!n.Gone && !n.Held && Core.NumberLayout.Orphan(new NumBox(n.Box.X, n.Box.Y + n.Up, n.Box.W, n.Box.H), n.AX, n.AY + n.Lift, n.Box.H, n.UnitPx)) k++;
             return k;
         }
-        public int LiveHeals { get { int k = 0; foreach (var n in _nums) if (n.Main != null && n.Main.text.StartsWith("+")) k++; return k; } }
+        public int LiveHeals { get { int k = 0; foreach (var n in _nums) if (n.Main != null && n.Main.Text.StartsWith("+")) k++; return k; } }
 
         readonly Dictionary<string, (Num num, float t, List<Vector2> anchors)> _words = new Dictionary<string, (Num, float, List<Vector2>)>();
         readonly List<NumBox> _live = new List<NumBox>();
@@ -275,11 +275,7 @@ namespace Sigilbound.Client
             text = Loc.Show(text); if (tag != null) tag = Loc.Show(tag);   // floating words are text too (Core/Loc.cs; English unchanged)
             var sp = _cam.WorldToScreenPoint(anchor);
             if (sp.z <= 0.1f) return;
-            if (_numMat == null)
-            {
-                _numMat = new Material(_font.material) { name = "NumberOnTop" };
-                _numMat.SetFloat("unity_GUIZTestMode", (float)UnityEngine.Rendering.CompareFunction.Always); // never hidden behind a body
-            }
+            if (_ink == null) _ink = NumberInk.Create(transform, _font);
             if (tag != null) tag = tag.TrimEnd('!');
             float h = NumPx * Ui.ShortScale * size;   // the short side in both orientations (UI_LAYOUT.md rule 2)
             // Never much bigger than its unit: portrait units are small, so a number sized from the short side outgrew them and
@@ -293,7 +289,7 @@ namespace Sigilbound.Client
             float boxH = h * 1.3f; double w = (mainW + (th > 0 ? h * TagGap + tagW : 0)) * 1.08f;
             float top = TopBand;
             bool word = Core.NumberLayout.IsWord(text, tag);
-            if (word && _words.TryGetValue(text, out var g) && g.num.T != null && !g.num.Held && Time.time - g.t < Core.NumberLayout.MergeWindow)
+            if (word && _words.TryGetValue(text, out var g) && !g.num.Gone && !g.num.Held && Time.time - g.t < Core.NumberLayout.MergeWindow)
             {
                 // The same word again in one instant: one line, re-placed over the whole group.
                 g.anchors.Add(new Vector2(sp.x, sp.y));
@@ -328,15 +324,14 @@ namespace Sigilbound.Client
                     Trace($"SBNUM \"{text}{(string.IsNullOrEmpty(tag) ? "" : " " + tag)}\" show={show} at=({box.X:0},{box.Y:0}) {box.W:0}x{box.H:0} rise={riseUsed:0} scale={shrink:0.00} onBody={onBody} onBar={onBar} bodies={Bodies.Count}");
             }
 
-            var go = new GameObject("num");
-            var num = new Num { T = go.transform, Box = box, Depth = sp.z, Rise = (float)riseUsed, Life = 0.95f, C = color, TagC = tagColor ?? color,
+            var num = new Num { Box = box, Depth = sp.z, Rise = (float)riseUsed, Life = 0.95f, C = color, TagC = tagColor ?? color,
                                 MainW = mainW, TagW = tagW, AX = sp.x, AY = sp.y, H = h, Th = th, W = anchor, Word = word, Lift = lift, Rise0 = rise, UnitPx = upx };
-            num.OutMain = new TextMesh[4]; for (int i = 0; i < 4; i++) num.OutMain[i] = Line(go.transform, text, 99);
-            num.Shadow = Line(go.transform, text, 100); num.Main = Line(go.transform, text, 101);
+            num.OutMain = new NumberInk.Line[4]; for (int i = 0; i < 4; i++) num.OutMain[i] = _ink.Add(text, 0);
+            num.Shadow = _ink.Add(text, 1); num.Main = _ink.Add(text, 2);
             if (th > 0)
             {
-                num.OutTag = new TextMesh[4]; for (int i = 0; i < 4; i++) num.OutTag[i] = Line(go.transform, tag, 99);
-                num.TagShadow = Line(go.transform, tag, 100); num.Tag = Line(go.transform, tag, 101);
+                num.OutTag = new NumberInk.Line[4]; for (int i = 0; i < 4; i++) num.OutTag[i] = _ink.Add(tag, 0);
+                num.TagShadow = _ink.Add(tag, 1); num.Tag = _ink.Add(tag, 2);
             }
             num.Held = !show;
             _nums.Add(num);
@@ -345,15 +340,11 @@ namespace Sigilbound.Client
             StartCoroutine(Float(num, h, th));
         }
 
-        TextMesh Line(Transform parent, string text, int order)
+        static void Drop(Num n)
         {
-            var go = new GameObject(order == 101 ? "text" : "shadow"); go.transform.SetParent(parent, false);
-            var tm = go.AddComponent<TextMesh>();
-            tm.font = _font; tm.text = text; tm.fontSize = 64; tm.fontStyle = FontStyle.Bold;
-            tm.anchor = TextAnchor.MiddleCenter; tm.alignment = TextAlignment.Center;
-            var r = go.GetComponent<MeshRenderer>(); r.sharedMaterial = _numMat; r.sortingOrder = order;
-            r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; r.receiveShadows = false;
-            return tm;
+            n.Gone = true;
+            n.Main.Dead = n.Shadow.Dead = true; foreach (var o in n.OutMain) o.Dead = true;
+            if (n.Tag != null) { n.Tag.Dead = n.TagShadow.Dead = true; foreach (var o in n.OutTag) o.Dead = true; }
         }
 
         // Puts the number's lines at its box (plus the rise so far), sized to stay the same on screen: the number on the
@@ -364,15 +355,15 @@ namespace Sigilbound.Client
             float up = n.Up = n.Rise * Mathf.Clamp01(n.Age / n.Life); // a steady rise: numbers stacked together keep their gaps
             float cx = (float)n.Box.X, cy = (float)n.Box.Y + up, top = cy + (float)n.Box.H / 2;
             var rot = _cam.transform.rotation;
-            void Set(TextMesh tm, float px, float x, float y, bool shadow)
+            void Set(NumberInk.Line tm, float px, float x, float y, bool shadow)
             {
                 if (tm == null) return;
                 float off = shadow ? Mathf.Max(1.5f, px * 0.07f) : 0;
-                tm.transform.position = _cam.ScreenToWorldPoint(new Vector3(x + off, y - off, n.Depth));
-                tm.transform.rotation = rot;
-                tm.characterSize = px * worldPerPx * 10f / tm.fontSize / 0.92f; // TextMesh line height ~ fontSize x characterSize / 10
+                tm.Pos = _cam.ScreenToWorldPoint(new Vector3(x + off, y - off, n.Depth));
+                tm.Rot = rot;
+                tm.Size = px * worldPerPx / 64f / 0.92f;   // glyphs are drawn 64 px high (NumberInk)
             }
-            void Outline(TextMesh[] o, float px, float x, float y)
+            void Outline(NumberInk.Line[] o, float px, float x, float y)
             {
                 if (o == null) return;
                 float d = Mathf.Max(1.5f, px * 0.06f);
@@ -386,7 +377,7 @@ namespace Sigilbound.Client
 
         IEnumerator Float(Num n, float h, float th)
         {
-            for (n.Age = 0; n.Age < n.Life && n.T != null; n.Age += Time.deltaTime)
+            for (n.Age = 0; n.Age < n.Life && !n.Gone; n.Age += Time.deltaTime)
             {
                 if (n.Held) { n.Age = 0; n.Waited += Time.deltaTime; if (n.Waited > HoldMax) break; }   // waiting for a spot (KeepOffBars)
                 float k = n.Age / n.Life, a = n.Held ? 0 : k < 0.65f ? 1 : 1 - (k - 0.65f) / 0.35f;
@@ -394,14 +385,14 @@ namespace Sigilbound.Client
                 Place(n, n.H, n.Th);   // its own size: a held number placed later may be drawn smaller (KeepOffBars)
                 Color C(Color c, float alpha) => new Color(c.r, c.g, c.b, alpha);
                 var outline = new Color(0.03f, 0.02f, 0.05f, a * 0.95f);
-                n.Main.color = C(n.C, a); n.Shadow.color = new Color(0.04f, 0.02f, 0.06f, a * 0.85f);
-                if (n.Tag != null) { n.Tag.color = C(n.TagC, a); n.TagShadow.color = new Color(0.04f, 0.02f, 0.06f, a * 0.9f); }
-                if (n.OutMain != null) foreach (var o in n.OutMain) o.color = outline;
-                if (n.OutTag != null) foreach (var o in n.OutTag) o.color = outline;
+                n.Main.Color = C(n.C, a); n.Shadow.Color = new Color(0.04f, 0.02f, 0.06f, a * 0.85f);
+                if (n.Tag != null) { n.Tag.Color = C(n.TagC, a); n.TagShadow.Color = new Color(0.04f, 0.02f, 0.06f, a * 0.9f); }
+                if (n.OutMain != null) foreach (var o in n.OutMain) o.Color = outline;
+                if (n.OutTag != null) foreach (var o in n.OutTag) o.Color = outline;
                 yield return null;
             }
             _nums.Remove(n);
-            if (n.T != null) Destroy(n.T.gameObject);
+            Drop(n);
         }
 
         // Settings > Screen shake: full | reduced | off.

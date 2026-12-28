@@ -760,8 +760,8 @@ static class BattleLineTests
               "client: the battle places units, the camera and the bars from Core BattleLine / UnitBar and measures LayoutRules");
         check(bars.Contains("if (!IsTitan) Grow(ScreenBox(cam, feet + depth * near") && bars.Contains("BattleLine.FootDepth") && !bars.Contains("if (IsTitan && u.Ally && v.Model != null"),
               "client: the edge check (atEdge) uses every unit's real renderer bounds across and in depth, and the turn ring's footprint in landscape (stage 15 QA S3-1)");
-        check(vfx.Contains("n.Held = true; n.Waited = 0;") && vfx.Contains("if (n.Waited > HoldMax) break;") && vfx.Contains("n.T != null && !n.Held && Core.NumberLayout.Orphan(")
-              && vfx.Contains("if (n.T != null && !n.Held) live.Add(") && vfx.Contains("Place(n, n.H, n.Th);   // its own size"),
+        check(vfx.Contains("n.Held = true; n.Waited = 0;") && vfx.Contains("if (n.Waited > HoldMax) break;") && vfx.Contains("!n.Gone && !n.Held && Core.NumberLayout.Orphan(")
+              && vfx.Contains("if (!n.Gone && !n.Held) live.Add(") && vfx.Contains("Place(n, n.H, n.Th);   // its own size"),
               "client: a number with no spot is held back (hidden, not counted) and placed when one frees, for at most HoldMax, not dropped (stage 15 QA S4-3)");
         check(vfx.Contains("n.AX, n.AY + n.Lift, n.Box.H, n.UnitPx)) k++;"), "client: Vfx.Orphans measures a status word from its own slot (AY + Lift), as it was placed");
         check(vfx.Contains("NumberLayout.Orphan(") && vfx.Contains("NumberLayout.PlaceBattle(") && vfx.Contains("NumberLayout.IsWord(") && bc.Contains("NumberLayout.HealSize")
