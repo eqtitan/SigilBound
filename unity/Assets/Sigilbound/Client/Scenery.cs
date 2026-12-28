@@ -40,9 +40,10 @@ namespace Sigilbound.Client
         // FloorOff: the tour's "before" (ShotsMode, SBFRAMECOST arena-floor) - no floor and no clutter.
         public static bool FloorOff;
         static Mesh _floorMesh, _clutterMesh;
-        // A crystal land's crystals: lit facets (smooth, so the key's highlight shows), mote-coloured, with a glow under the
-        // bloom threshold (0.88).
-        static Material CrystalMat(Color mote) { var m = Materials.Glow(mote * 0.42f, mote, 0.12f); m = new Material(m) { name = "SceneryCrystal" }; if (m.HasProperty("_Smoothness")) m.SetFloat("_Smoothness", 0.78f); return Keep(m); }
+        // A crystal land's crystals: lit facets, mote-coloured, with a glow under the bloom threshold (0.88). Half smooth: at 0.78 a
+        // whole flat facet that faced the sun turned into one white slab with a halo (05-3, 06-6).
+        static Material CrystalMat(Color mote) => CrystalMat(mote * 0.42f, mote, 0.12f);
+        static Material CrystalMat(Color body, Color mote, float glow) { var m = Materials.Glow(body, mote, glow); m = new Material(m) { name = "SceneryCrystal" }; if (m.HasProperty("_Smoothness")) m.SetFloat("_Smoothness", 0.5f); return Keep(m); }
         static Material _groundMat, _clutterMat, _arenaFloorMat, _waterMat, _ramp, _farRamp, _glow, _cap, _fire, _ember; static Material[] _backMats; static Mesh[] _arcs;
         static Material _domeMat, _starMat; static Mesh _dome, _stars;   // the sky dome behind the painted arcs (SceneryPaint.Dome) and the night's stars
         static readonly Dictionary<string, Material> _glows = new Dictionary<string, Material>();
@@ -149,7 +150,7 @@ namespace Sigilbound.Client
                 }
                 else if (th.Water != null)
                 {
-                    var wt = Keep(SceneryPaint.Water(D(th.Water, 0.75f), Color.Lerp(D(th.Water, 1.25f), D(th.Worn, 0.6f), 0.25f), D("#e8f0f0", 0.75f), fog, seed));
+                    var wt = Keep(SceneryPaint.Water(D(th.Water, 0.75f), Color.Lerp(D(th.Water, 1.25f), D(th.Worn, 0.6f), 0.25f), D("#e8f0f0", layout != null && layout.Light.Night ? 0.42f : 0.7f), D(th.Worn, AG * 0.6f), fog, seed));
                     _waterMat = Keep(new Material(Materials.Lit(Color.white, 0, 0.25f)) { name = "WaterPaint", mainTexture = wt });
                     if (_waterMat.HasProperty("_BaseMap")) _waterMat.SetTexture("_BaseMap", wt);
                 }
@@ -197,7 +198,7 @@ namespace Sigilbound.Client
                 // The glass desert's crystals are glass, not lamps: a pale lilac body with a faint glow, so their facets read.
                 // Other crystal lands (gold ruins, amethyst badlands, burning ruins) the same way: a lit body in the mote colour
                 // with a soft glow. At 1.2 the bloom burned them to flat white cut-outs (real screenshots, build 182).
-                _glow = th.Name == "glass desert" ? Materials.Glow(Palette.Hex("#b4a6d6"), Palette.Hex("#d6c8ff"), 0.22f)
+                _glow = th.Name == "glass desert" ? CrystalMat(Palette.Hex("#b4a6d6") * 0.6f, Palette.Hex("#d6c8ff"), 0.14f)
                       // stages D/F (owner: "unshaded crystals"): under the brighter battle key the 0.7 body burned to a flat
                       // blob through the bloom. A darker, glossier body with a faint inner glow keeps each facet's own shade.
                       : th.Crystals && !th.Mushrooms ? CrystalMat(mote)
@@ -280,6 +281,7 @@ namespace Sigilbound.Client
                 w.transform.localPosition = new Vector3(0, titan ? 0.04f : 0.06f, waterZ + 8f);
                 w.transform.localScale = new Vector3(9, 1, 1.6f);
                 w.GetComponent<Renderer>().sharedMaterial = _waterMat;
+                if (!titan) { var sm = ShoreMesh((uint)(101 + chapter * 7)); w.GetComponent<MeshFilter>().sharedMesh = sm; w.AddComponent<SceneryMeshOwner>().Mesh = sm; }
                 w.GetComponent<Renderer>().receiveShadows = false; // tree shadows popping with the quality tier's shadow distance
                 w.AddComponent<SceneryWave>().Lava = titan;
                 if (!titan) Sound.RegisterWater(root, new Vector3(0, 0, waterZ), 45f);   // the shoreline laps where the camera is nearest (Sound.Scene.cs)
@@ -976,6 +978,26 @@ namespace Sigilbound.Client
                 if (z < -6.5f) continue;
                 MeshProp(root, LowPoly.Tuft((int)R(0, LowPoly.Variants - 0.01f)), new Vector3(x, 0, z), Vector3.one * R(0.22f, 0.32f), tuft, new Vector3(0, R(0, 360), 0));
             }
+        }
+
+        // The water's strip with a near edge that follows the painted waterline (SceneryPaint.Shore), so the real ground shows up to
+        // the foam. Unity's plane coordinates (10 x 10, scaled by the caller) and its uv: u falls with x, v = 1 at the shore.
+        static Mesh ShoreMesh(uint seed)
+        {
+            const int n = 256; var v = new Vector3[(n + 1) * 2]; var uv = new Vector2[v.Length]; var up = new Vector3[v.Length]; var t = new int[n * 6];
+            for (int i = 0; i <= n; i++)
+            {
+                float x = (i / (float)n * 2 - 1) * 45f, near = SceneryPaint.Shore(x, seed);
+                for (int k = 0; k < 2; k++)
+                {
+                    float d = k == 0 ? near : 16f; int o = i * 2 + k;
+                    v[o] = new Vector3(x / 9f, 0, (d - 8f) / 1.6f); uv[o] = new Vector2((1 - x / 45f) * 0.5f, 1 - d / 16f); up[o] = Vector3.up;
+                }
+                if (i < n) { int o = i * 2, q = i * 6; t[q] = o; t[q + 1] = o + 1; t[q + 2] = o + 2; t[q + 3] = o + 2; t[q + 4] = o + 1; t[q + 5] = o + 3; }
+            }
+            var m = new Mesh { name = "Shore", vertices = v, uv = uv, normals = up, triangles = t };
+            m.RecalculateTangents(); m.RecalculateBounds();
+            return m;
         }
 
         static void Prop(Transform root, PrimitiveType t, Vector3 pos, Vector3 scale, Material m, Vector3? euler = null)

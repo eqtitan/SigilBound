@@ -1,12 +1,12 @@
 # Story landmarks (the lair set-pieces) and the per-act story packs (docs/sigilbound/art/STORY_SCENES.md).
 # Landmarks here plus the route pieces in story_pieces.py build and bake like the prop kit (make_props.py:
-# material rows, baked shade, GLOW faces in submesh 1). Run:  python make_landmarks.py
+# material rows, baked shade, GLOW faces in submesh 1). Run:  python make_landmarks.py   (one piece: --only fallen_bell)
 # It reads unity/Assets/Sigilbound/Core/StoryScenes.cs, collects the meshes each act uses that the base
 # kit does not have, and writes Resources/Scenery/story_act1.bytes and story_act2.bytes (same format as
 # props.bytes), so a chapter only loads its act's pack.
 # Moving parts that the boss stage animates (water wheel, bell, lamp, flames) are separate meshes
 # with their pivot at the origin, named "<landmark>_<part>"; LANDMARKS lists where each one sits.
-import math, random, os, re, struct
+import math, random, os, re, struct, sys
 import make_props as mp  # imports bpy first (bmesh needs it)
 import bmesh
 from mathutils import Vector, Matrix, noise
@@ -265,9 +265,15 @@ LANDMARKS = {
 ALL = dict(LANDMARKS); ALL.update(SP.PIECES)
 
 
+# Old bronze: the gilded trim row, read from the dark half of its ramp.
+AGED = {"fallen_bell": (TRIM, 0.5)}
+
+
 def bake_one(name):
     bm = ALL[name]()
     verts, subs = mp.bake(bm, sum(map(ord, name)) % 997)
+    if name in AGED:
+        row, k = AGED[name]; verts = [(p, n, sh * k if r == row else sh, r) for (p, n, sh, r) in verts]
     bm.free()
     subs = [s for s in subs if s] if subs[1] else [subs[0]]
     return verts, subs
@@ -309,7 +315,27 @@ def write_pack(path, meshes):
     return len(data)
 
 
-if __name__ == "__main__":
+def replace_piece(path, name, verts, subs):
+    """Swaps one mesh in a pack and leaves every other byte alone (another Blender version shades the rest a little differently)."""
+    b = open(path, "rb").read(); o = 8; count, = struct.unpack_from("<i", b, 4); out = bytearray(b[:8]); hit = 0
+    tmp = path + ".one"; write_pack(tmp, {name: (verts, subs)}); new = open(tmp, "rb").read()[8:]; os.remove(tmp)
+    for _ in range(count):
+        s = o; ln = b[o]; nm = b[o + 1:o + 1 + ln].decode(); o += 1 + ln
+        vc, = struct.unpack_from("<i", b, o); k = b[o + 4]; o += 5
+        o += 4 * k + 24 + vc * 11 + 2 * sum(struct.unpack_from("<%di" % k, b, o))
+        if nm == name: out += new; hit += 1
+        else: out += b[s:o]
+    assert hit == 1 and o == len(b), (name, hit, o, len(b))
+    with open(path, "wb") as f: f.write(out)
+
+
+if __name__ == "__main__" and "--only" in sys.argv:   # python make_landmarks.py --only fallen_bell
+    for name in sys.argv[sys.argv.index("--only") + 1:]:
+        (verts, subs), = build_all([name]).values()
+        for act, names in act_meshes().items():
+            if name in names: replace_piece(os.path.join(ROOT, "Assets", "Resources", "Scenery", f"story_act{act}.bytes"), name, verts, subs)
+        print(name, "tris", sum(map(len, subs)) // 3)
+elif __name__ == "__main__":
     out_dir = os.path.join(ROOT, "Assets", "Resources", "Scenery")
     total = 0
     for act, names in act_meshes().items():

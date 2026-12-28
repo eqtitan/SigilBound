@@ -5,6 +5,11 @@
 # A merged branch's entry goes ON TOP with the merge date, never at the date it was written: the game only shows
 # entries above the last one a player saw (ChangelogTests checks this against Tests~/fixtures/changelog-released.txt).
 
+## 2026-12-28 | Out of the dark
+change: The Hollow look the part: black, glassy armor that catches the light, a deep red edge and more glowing cracks. You can tell their plates, wings and blades apart in the thick of a fight.
+change: Water in the campaign laps along a winding shore with thin foam.
+fix: Crystals no longer burn out to plain white in daylight, and the great bell in the Sunken Cathedral's reeds lies in the mud instead of balancing on its rim.
+
 ## 2026-12-28 | The burning tree
 new: The Ember Orchard is one great burning tree. Its fruits are the stages, they split open when you win them, and Ashmira steps out of the dark as her hundred seeds light up around her.
 new: The Hunt shows the hero you are after as a great painting, with the seven steps that lead to them beside it.

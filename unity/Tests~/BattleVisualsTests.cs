@@ -216,6 +216,8 @@ static class BattleVisualsTests
         check(BattleFx.OutlineGain(0) * BattleFx.HollowRed[0] < 1.0 + 1e-9 && BattleFx.OutlineGain(2) > 1, "the outline is HDR (bloom) on High and Ultra, plain on Low");
         // Dark enemies on dark ground (11-1, 10-6): 2.2 px at 1.12x a deep crimson faded, so the line stays near its old strength.
         check(BattleFx.OutlinePx(2) >= 2.6 && BattleFx.OutlineGain(2) * BattleFx.HollowRed[0] >= 1.4, "Hollow outline: wide and bright enough for dark ground on High");
+        // Red, never pink: neither the line nor the rim carries blue or green worth the name, and the glass only ever darkens the paint.
+        check(BattleFx.HollowRed[1] < 0.06 && BattleFx.HollowRed[2] < 0.06 && BattleFx.HollowGlass.All(c => c > 0.3 && c < 0.6) && BattleFx.HollowGlass[0] > BattleFx.HollowGlass[1], "Hollow enemies are black glass with a red edge, not violet paint with a pink one");
         // One stencil number per enemy: a line-up of five never shares one, a re-dressed enemy keeps its own, numbers stay in their bits.
         var slots = new int[BattleFx.StencilIds]; var got = new List<int>(); int next = 0;
         for (int e = 0; e < 5; e++) { int s = BattleFx.StencilSlot(slots, next); next = s + 1; slots[s] = 1; got.Add(s); }
@@ -228,7 +230,7 @@ static class BattleVisualsTests
         check(BattleFx.EyeFade(1) == 1 && BattleFx.EyeFade(0) > 0.7 && BattleFx.EyeFade(-0.4) == 0 && BattleFx.EyeGain(0) <= 1, "Hollow eyes: full from the front, still there in profile, gone from behind, never clipped on Low");
         // Crumbling away and taking shape: after the fall, over before the results screen, and a wave is up within a second.
         check(BattleFx.FadeAfter >= 0.8 && BattleFx.FadeAfter + BattleFx.FadeTime <= 2.0 && BattleFx.ArriveTime + BattleFx.ArriveStagger <= 0.8, "Hollow crumble: starts once the body is down, gone within 2 s; a wave takes shape within 0.8 s");
-        check(BattleFx.DissolveSpan > 1 && BattleFx.HollowVein(0) == 0 && BattleFx.HollowVein(2) == 1, "Hollow crumble ends with nothing left; the glowing veins cost nothing on Low");
+        check(BattleFx.DissolveSpan > 1 && BattleFx.HollowVein(0) == 0 && BattleFx.HollowVein(2) > BattleFx.HollowVein(1) && BattleFx.HollowVein(2) <= 2, "Hollow crumble ends with nothing left; the glowing veins cost nothing on Low");
     }
     static double[] Lin(string hex, double k)
     {

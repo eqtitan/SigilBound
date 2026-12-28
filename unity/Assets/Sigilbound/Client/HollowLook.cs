@@ -1,5 +1,5 @@
 // The Hollow enemies' look (art review M2, PMO P2-9; ART_DIRECTION 1.5): a clean, continuous red outline and two
-// glowing red eyes on a dark violet body, instead of the old scattered pink speckles (a normal-mapped fresnel rim
+// glowing red eyes on a black glass body, instead of the old scattered pink speckles (a normal-mapped fresnel rim
 // and the hero's own glow mask, both recoloured red, on a near-black albedo).
 //   - outline: Shaders/SigilHollowOutline.shader as TWO extra materials on each renderer: a stencil MASK of the enemy's own
 //     visible surface, then the inverted-hull OUTLINE, drawn only outside that mask. One line round the whole silhouette;
@@ -58,6 +58,19 @@ namespace Sigilbound.Client
             if (_outlineFor != key) { _outlineFor = key; foreach (var o in _outlines) if (o != null) Size(o, tier); }
             Size(m, tier);
             return m;
+        }
+
+        // A high-detail enemy's body: black glass. The paint is darkened, its folds and plates come back with the normal map, they catch
+        // the light like polished stone, and the rim is a deep red, not pink (it was flat violet paint without its normal map: at
+        // battle size every enemy was one matt shape in a pink line). Set again when the quality tier changes.
+        public static void Body(Material m, int tier, bool low)
+        {
+            if (m == null || !m.HasProperty("_Hollow")) return;
+            float t = low ? 1.35f : 1f; var tint = BattleFx.HollowGlass;   // Low has neither the normal map nor the reflection: the paint keeps more of its light there
+            m.SetColor("_Tint", new Color((float)tint[0] * t, (float)tint[1] * t, (float)tint[2] * t, 1));
+            m.SetFloat("_BumpScale", (float)BattleFx.HollowBump); m.SetFloat("_Smoothness", 1f); m.SetFloat("_EnvStrength", low ? 0f : (float)BattleFx.HollowShine);
+            m.SetColor("_RimColor", Palette.Hex(BattleFx.HollowRimHex)); m.SetFloat("_RimFrom", (float)BattleFx.HollowRimFrom); m.SetFloat("_Rim", (float)BattleFx.HollowRim);
+            m.SetFloat("_HollowVein", (float)BattleFx.HollowVein(tier));
         }
 
         static void Size(Material m, int tier)
@@ -164,7 +177,7 @@ namespace Sigilbound.Client
         static void Show(Renderer[] rends, float k)
         {
             _block ??= new MaterialPropertyBlock();
-            var edge = Red(1.7f); edge.b += 0.35f;   // a violet-red hot edge
+            var edge = new Color(2.1f, 0.42f, 0.07f, 1);   // embers: orange where it burns, red on the body
             foreach (var r in rends)
             {
                 if (r == null) continue;

@@ -40,7 +40,7 @@ namespace Sigilbound.Core
         public static double OutlineWidth(int tier, double screenH) => OutlinePx(tier) * Math.Max(0.5, screenH / 1080.0);
         // The outline's red (linear), HDR on High and Ultra so bloom catches it, plain on Low and Medium. Thinner and dimmer (2.2 px,
         // 1.12x a deep crimson) let dark enemies fade into dark ground (11-1, 10-6; review of proof 51221312043).
-        public static readonly double[] HollowRed = { 1.0, 0.09, 0.135 };
+        public static readonly double[] HollowRed = { 1.0, 0.035, 0.03 };
         public static double OutlineGain(int tier) => tier >= 2 ? 1.5 : 1.0;
         // Each enemy has its own stencil number, so where two overlap the front one's line still shows on the one behind.
         // Three bits (16, 32, 64): seven numbers, 0 = nobody. A line-up has at most five.
@@ -72,7 +72,12 @@ namespace Sigilbound.Core
         public const double FadeAfter = 1.0, FadeTime = 0.9, ArriveTime = 0.6, ArriveStagger = 0.18, HollowEmberCount = 40;
         public const double DissolveSpan = 1.05;   // _Dissolve x this passes the noise's whole range, so 1 = nothing left
         // Corruption veins on the living body (SigilCharacterPainted HollowVeins), by tier: none on Low.
-        public static double HollowVein(int tier) => new[] { 0.0, 0.8, 1.0, 1.0 }[Clamp(tier)];
+        public static double HollowVein(int tier) => new[] { 0.0, 1.6, 2.0, 2.0 }[Clamp(tier)];   // the shader's range ends at 2
+        // Black glass (HollowLook.Body): what the violet paint is multiplied by, how much of the normal map and the reflection it
+        // keeps, and its rim. HollowRed carries no blue: with 0.135 of it the line bloomed hot pink.
+        public static readonly double[] HollowGlass = { 0.46, 0.38, 0.42 };
+        public const double HollowBump = 0.7, HollowShine = 1.6, HollowRim = 0.9, HollowRimFrom = 0.56;
+        public const string HollowRimHex = "#d01018";
         // The body (SigilCharacterPainted HollowTint, the same numbers): half desaturated and pulled halfway to a dark violet,
         // after pale albedo is bent down (battle scenes review E1: white and pale dresses, 10-1, 06-6, 13-3, came out at about
         // 0.6 in gamma, a light pink wash under the red rim). Gamma values below HollowKnee are unchanged (the robed foes, the
