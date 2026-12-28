@@ -24,16 +24,16 @@ namespace Sigilbound.Core
         public static readonly TownPlace[] Places =
         {
             P("battle", 0.6f, 11.8f, 0f, 1.0f, 1.9f, 3.4f, 9.0f),
-            P("summon", -9.3f, 6.4f, 10f, 0.92f, 3.9f, 3.4f, 5.3f),
-            P("heroes", 9.8f, 9.0f, -8f, 0.95f, 3.4f, 3.7f, 6.4f),
-            P("trials", 14.7f, 2.8f, -14f, 0.80f, 2.6f, 1.9f, 9.2f),
-            P("news", -15.3f, 1.0f, 20f, 0.94f, 2.4f, 1.6f, 5.2f),
-            P("market", -8.7f, -2.4f, 8f, 0.95f, 2.6f, 3.1f, 3.1f),
-            P("achievements", 0.4f, 3.6f, 0f, 0.86f, 2.0f, 1.6f, 4.9f),
-            P("calendar", 6.2f, 4.1f, -12f, 0.95f, 1.8f, 1.4f, 3.4f),
-            P("titan", 8.9f, -1.8f, -8f, 0.96f, 2.4f, 2.5f, 4.7f),
-            P("quests", -4.2f, -4.8f, 10f, 1.1f, 1.1f, 1.7f, 3.2f),
-            P("help", -13.3f, -5.0f, 8f, 1.1f, 1.0f, 1.1f, 3.1f),
+            P("summon", -11.1f, 7.6f, 10f, 0.90f, 3.9f, 3.4f, 5.3f),
+            P("heroes", 11.9f, 9.7f, -8f, 0.95f, 3.4f, 3.7f, 6.4f),
+            P("trials", 18.4f, 2.6f, -14f, 0.80f, 2.6f, 1.9f, 9.2f),
+            P("news", -18.7f, 2.9f, 20f, 0.94f, 2.4f, 1.6f, 5.2f),
+            P("market", -11.8f, -3.1f, 8f, 0.92f, 2.6f, 3.1f, 3.1f),
+            P("achievements", 0.4f, 4.1f, 0f, 0.86f, 2.0f, 1.6f, 4.9f),
+            P("calendar", 6.0f, 3.6f, -12f, 0.92f, 1.8f, 1.4f, 3.4f),
+            P("titan", 10.5f, -3.0f, -8f, 0.93f, 2.4f, 2.5f, 4.7f),
+            P("quests", -5.5f, -5.6f, 10f, 1.1f, 1.1f, 1.7f, 3.2f),
+            P("help", -16.6f, -5.6f, 8f, 1.1f, 1.0f, 1.1f, 3.1f),
         };
         public static TownPlace Find(string id) => Array.Find(Places, p => p.Id == id);
 
@@ -43,7 +43,7 @@ namespace Sigilbound.Core
         public const float TanWide = 0.48f;   // half the picture's width, a metre from the lens
         // Half of what must be in view: across, News to Trials; down, the gate to the lowest name. The lens opens until both fit,
         // so a squarish window is filled by the town's width and a long phone by its height.
-        public const float NeedWide = 0.372f, NeedHigh = 0.200f;
+        public const float NeedWide = 0.426f, NeedHigh = 0.205f;
         public static float Wide(float aspect) => Math.Min(TanWide, Math.Max(NeedWide, NeedHigh * aspect));
         // The lens, degrees from top to bottom.
         public static float Fov(float aspect) => (float)(2 * Math.Atan(Wide(aspect) / Math.Max(0.5f, aspect)) * 180 / Math.PI);

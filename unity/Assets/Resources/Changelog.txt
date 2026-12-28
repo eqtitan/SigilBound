@@ -5,7 +5,8 @@
 # A merged branch's entry goes ON TOP with the merge date, never at the date it was written: the game only shows
 # entries above the last one a player saw (ChangelogTests checks this against Tests~/fixtures/changelog-released.txt).
 
-## 2026-12-28 | A darker night in town
+## 2026-12-28 | A darker, roomier town
+change: The town is spread out, with open streets between its buildings.
 change: Night in town is properly dark now: deep shadows, less haze, and lanterns, portal and lava that stand out.
 fix: Heroes in the town square no longer look pale and glassy after you visit a night stage.
 ## 2026-12-28 | Closer to town
