@@ -37,18 +37,18 @@ if os.path.exists(pp):
     x_, y_, z_ = P[..., 0], P[..., 1], P[..., 2]
     n = sum(nz(x_ + z_ * 0.6, y_ + z_ * 0.3, k, 0.12 * 2**k) * 0.55**k for k in range(5)) / 2.1
     edge = np.clip((np.maximum(abs(x_) / 16, np.where(y_ > 0, y_ / 10.0, -y_ / 11.0)) - 0.55) * 1.5, 0, 1)
-    mist = np.clip(edge * np.exp(-np.maximum(z_, 0) / 2.6) * np.clip(n * 2.2 - 0.55, 0, 1.2), 0, 0.62) + np.clip((y_ - 9) / 30, 0, 0.42)
-    mist = np.clip(mist, 0, 0.8)[..., None]
+    mist = np.clip(edge * np.exp(-np.maximum(z_, 0) / 2.2) * np.clip(n * 2.2 - 0.70, 0, 1.0), 0, 0.42) + np.clip((y_ - 11) / 40, 0, 0.30)
+    mist = np.clip(mist, 0, 0.6)[..., None]
     near = np.stack([gaussian_filter(np.minimum(a[..., c], 5), 28 * w / 1170) for c in range(3)], -1)
-    a = a * (1 - mist) + mist * (np.array([0.052, 0.075, 0.15]) + near * 0.55)
+    a = a * (1 - mist) + mist * (np.array([0.014, 0.024, 0.062]) + near * 0.30)
 br = np.maximum(a - 1.2, 0)
 br = np.minimum(br, 14)
 s = w / 1170
-bl = sum(k * np.stack([gaussian_filter(br[..., c], r * s) for c in range(3)], -1) for k, r in ((0.16, 2), (0.10, 7), (0.07, 22), (0.05, 60)))
+bl = sum(k * np.stack([gaussian_filter(br[..., c], r * s) for c in range(3)], -1) for k, r in ((0.14, 2), (0.07, 7), (0.030, 22), (0.010, 60)))
 a = a + bl
 yy = np.linspace(0, 1, h)[:, None, None]
-a = a + np.array([0.030, 0.042, 0.085]) * np.clip(1 - yy * 1.7, 0, 1) ** 1.6
-a = a * 1.5
+a = a + np.array([0.004, 0.007, 0.018]) * np.clip(1 - yy * 1.7, 0, 1) ** 1.6
+a = a * 1.18
 x = np.maximum(a, 0)
 pk = x.max(-1, keepdims=True) + 1e-6
 f = lambda v: (v * (2.51 * v + 0.03)) / (v * (2.43 * v + 0.59) + 0.14)
@@ -58,8 +58,11 @@ de = np.clip((pk - 2.5) / 16, 0, 0.75)
 keep = (hue * (1 - de) + de) * tp
 x = 0.72 * keep + 0.28 * f(x)
 l = x.mean(-1, keepdims=True)
-x = l + (x - l) * 1.12
+x = l + (x - l) * 1.18
 x = np.clip(x, 0, 1) ** (1 / 2.2)
+# Night needs real black: a toe under the mid tones, light left alone (owner, 2026-12-27: "washed out").
+l = x @ np.array([0.2126, 0.7152, 0.0722])
+x *= (0.68 + 0.32 * np.clip(l / 0.42, 0, 1) ** 1.2)[..., None]
 X, Y = np.meshgrid(np.linspace(-1, 1, w), np.linspace(-1, 1, h))
 x *= (1 - 0.32 * np.clip((X**2 * 0.8 + Y**2 * 0.7) - 0.35, 0, 1))[..., None]
 Image.fromarray((x * 255 + 0.5).astype(np.uint8)).save(sys.argv[2], quality=93)

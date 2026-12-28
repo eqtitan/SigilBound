@@ -20,8 +20,9 @@ namespace Sigilbound.Client
         public TownFx Fx => _fx;
         public TownView(Arena arena) { _arena = arena; arena.BeforeBuild += Hide; }
 
-        static readonly int FillColorId = Shader.PropertyToID("_SigilFillColor"), FillDirId = Shader.PropertyToID("_SigilFillDir"), EdgeId = Shader.PropertyToID("_SigilEdge");
-        Color _fillColWas; Vector4 _fillDirWas; float _edgeWas;
+        static readonly int FillColorId = Shader.PropertyToID("_SigilFillColor"), FillDirId = Shader.PropertyToID("_SigilFillDir"), EdgeId = Shader.PropertyToID("_SigilEdge"),
+            NightRimId = Shader.PropertyToID("_SigilNightRim"), EnvNightId = Shader.PropertyToID("_SigilEnvNight");
+        Color _fillColWas; Vector4 _fillDirWas; float _edgeWas, _nightRimWas, _envNightWas;
 
         public static Vector3 Eye => new Vector3(Town.EyeX, Town.EyeY, Town.EyeZ);
         public static Quaternion Look => Quaternion.Euler(Town.Pitch, 0, 0);
@@ -39,12 +40,15 @@ namespace Sigilbound.Client
             _sun = _arena.Sun; _fill = _arena.Fill;
             _sunWas = (_sun.color, _sun.intensity, _sun.transform.rotation); _fillWas = (_fill.color, _fill.intensity, _fill.transform.rotation);
             _fillColWas = Shader.GetGlobalColor(FillColorId); _fillDirWas = Shader.GetGlobalVector(FillDirId); _edgeWas = Shader.GetGlobalFloat(EdgeId);
-            RenderSettings.ambientLight = new Color(0.50f, 0.52f, 0.66f); RenderSettings.fog = false; _arena.Cam.backgroundColor = Night;
+            _nightRimWas = Shader.GetGlobalFloat(NightRimId); _envNightWas = Shader.GetGlobalFloat(EnvNightId);
+            RenderSettings.ambientLight = new Color(0.34f, 0.36f, 0.48f); RenderSettings.fog = false; _arena.Cam.backgroundColor = Night;
             // the picture's moon, from behind the left roofs, and the lava's warm light from the right
             _sun.color = new Color(0.80f, 0.88f, 1f); _sun.intensity = 1.0f; _sun.transform.rotation = Quaternion.LookRotation(new Vector3(0.6f, -0.72f, -0.35f));
             _fill.intensity = 0f; PostFx.Town(true);
-            Shader.SetGlobalVector(FillDirId, new Vector3(0.75f, 0.35f, -0.55f).normalized); Shader.SetGlobalColor(FillColorId, new Color(1f, 0.62f, 0.36f) * 0.95f);
+            Shader.SetGlobalVector(FillDirId, new Vector3(0.75f, 0.35f, -0.55f).normalized); Shader.SetGlobalColor(FillColorId, new Color(1f, 0.62f, 0.36f) * 0.80f);
             Shader.SetGlobalFloat(EdgeId, 0f);
+            // a night arena behind the town left its element glow on every hero: pale, glassy outlines (owner's phone, 2026-12-27)
+            Shader.SetGlobalFloat(NightRimId, 0f); Shader.SetGlobalFloat(EnvNightId, 1f);
         }
 
         public void Hide()
@@ -56,6 +60,7 @@ namespace Sigilbound.Client
             (_sun.color, _sun.intensity) = (_sunWas.c, _sunWas.i); _sun.transform.rotation = _sunWas.r;
             (_fill.color, _fill.intensity) = (_fillWas.c, _fillWas.i); _fill.transform.rotation = _fillWas.r;
             Shader.SetGlobalColor(FillColorId, _fillColWas); Shader.SetGlobalVector(FillDirId, _fillDirWas); Shader.SetGlobalFloat(EdgeId, _edgeWas);
+            Shader.SetGlobalFloat(NightRimId, _nightRimWas); Shader.SetGlobalFloat(EnvNightId, _envNightWas);
         }
 
         public void Tick() { if (Shown) _fx.Tick(); }

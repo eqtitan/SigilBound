@@ -64,9 +64,26 @@ static class TownTests
         float At(string id, float shape, bool across) { var p = Town.Find(id); var (x, y) = Town.OnScreen(p.X, 0, p.Z - p.Foot, shape); return across ? x : y; }
         check(At("news", 5 / 3f, true) < 0.10f && At("trials", 5 / 3f, true) > 0.88f && At("quests", 19.5f / 9, false) > 0.80f, $"Town: no unused space round it (news {At("news", 5 / 3f, true):0.00}, trials {At("trials", 5 / 3f, true):0.00} across a window; quests {At("quests", 19.5f / 9, false):0.00} down a phone)");
 
+        // Room between the buildings (owner, 2026-12-27: "very cramped"): on a phone no two places' fronts share a spot, side by side or one over the other.
+        var tight = new List<string>();
+        foreach (var a in Town.Places) foreach (var b in Town.Places)
+        {
+            if (string.CompareOrdinal(a.Id, b.Id) >= 0) continue;
+            var (ax, ay) = Town.OnScreen(a.X, 0, a.Z - a.Foot, 19.5f / 9); var (bx, by) = Town.OnScreen(b.X, 0, b.Z - b.Foot, 19.5f / 9);
+            if (Math.Abs(ax - bx) < 0.11f && Math.Abs(ay - by) < 0.19f) tight.Add($"{a.Id} by {b.Id} ({Math.Abs(ax - bx):0.00}, {Math.Abs(ay - by):0.00})");
+        }
+        check(tight.Count == 0, "Town: there is room between the buildings" + (tight.Count == 0 ? "" : " BROKEN " + string.Join(" | ", tight)));
+
         // The trail of light starts by the team and ends at the building's door.
         var lost = Town.Places.Where(p => { var t = Town.TrailTo(p); var (ax, az) = Town.Along(t, 0); var (bx, bz) = Town.Along(t, 1); return Math.Abs(ax - Town.SquareX) > 4 || Math.Abs(az - Town.SquareZ) > 4 || Math.Abs(bx - p.X) > p.HalfW + 1 || Math.Abs(bz - (p.Z - p.Foot)) > 1.5; }).Select(p => p.Id).ToList();
         check(lost.Count == 0, "Town: the trail of light runs from the team to the door" + (lost.Count == 0 ? "" : " BROKEN " + string.Join(", ", lost)));
+
+        // The arena behind the town leaves nothing on the heroes: a night stop's element glow made them pale and glassy at Home
+        // (owner's phone, 2026-12-27). Whatever NightLights turns on for heroes, the town sets for itself and hands back.
+        string view = File.ReadAllText(Path.Combine(Root, "Sigilbound/Client/TownView.cs"));
+        var left = new[] { ("NightRimId", "0f", "_nightRimWas"), ("EnvNightId", "1f", "_envNightWas"), ("EdgeId", "0f", "_edgeWas") }
+            .Where(g => !view.Contains($"SetGlobalFloat({g.Item1}, {g.Item2})") || !view.Contains($"SetGlobalFloat({g.Item1}, {g.Item3})")).Select(g => g.Item1).ToList();
+        check(left.Count == 0, "Town: the arena's night light is off the heroes and comes back after" + (left.Count == 0 ? "" : " BROKEN " + string.Join(", ", left)));
 
         // Both versions ship whole: the picture, what moves in it, and the shared effects.
         string dir = Path.Combine(Root, "Resources/Town/");
