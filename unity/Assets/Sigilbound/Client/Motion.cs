@@ -89,7 +89,7 @@ namespace Sigilbound.Client
             var m = GUI.matrix; var p = m.MultiplyPoint3x4(c);
             return Matrix4x4.TRS(p, Quaternion.identity, new Vector3(sx, sy, 1)) * Matrix4x4.Translate(-p) * m;
         }
-        static void Turned(Texture2D t, Vector2 c, float size, float degrees, Color col)
+        internal static void Turned(Texture2D t, Vector2 c, float size, float degrees, Color col)
         {
             var keep = GUI.matrix; var p = keep.MultiplyPoint3x4(c);
             GUI.matrix = Matrix4x4.TRS(p, Quaternion.Euler(0, 0, degrees), Vector3.one) * Matrix4x4.Translate(-p) * keep;

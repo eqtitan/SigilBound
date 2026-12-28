@@ -21,7 +21,7 @@ static class MenuLayoutTests
 
     public static void Run(Action<bool, string> check)
     {
-        List<string> tools = new(), grid = new(), summon = new(), titan = new(), hero = new(), lists = new(), trials = new(), more = new();
+        List<string> tools = new(), grid = new(), summon = new(), titan = new(), hero = new(), lists = new(), trials = new(), more = new(), seals = new();
         var shapes = DisplayShapes.Matrix.Where(s => s.Landscape).ToList();
         foreach (var s in shapes)
         {
@@ -128,6 +128,27 @@ static class MenuLayoutTests
                         .Concat(second ? new[] { ("second", RU.Second) } : new (string, Box)[0]).Concat(RU.Faces.Select((b, i) => ("face " + i, new Box(b.X, b.Y, b.W, b.H + MenuLayout.RankWordsH)))).ToArray());
                     if (RU.Faces[0].W < 40 || RU.Hero.H < 110) more.Add($"{s.Name}: rank up face {RU.Faces[0].W:0}, hero {RU.Hero.H:0}");
                 }
+            // Quests (4 a day, 7 a week, 6 a month), Achievements and Renown: every medallion clear of the next one and big enough to tap.
+            foreach (float st in new[] { Tap, 63f })
+            {
+                string at = $"{s.Name} tap {st:0}";
+                foreach (int quests in new[] { 4, 7, 6 })
+                {
+                    var Q = MenuLayout.Seals(area, st, 3, quests);
+                    Clear(seals, $"{at} {quests} quests", area, new[] { ("header", Q.Header), ("note", Q.Note), ("seal", Q.Seal), ("name", Q.Name), ("prize", Q.Prize) }.Concat(Q.Tabs.Select((b, i) => ("tab " + i, b))).Concat(Q.Nodes.Select((b, i) => ("quest " + i, b))).ToArray());
+                    for (int i = 0; i < quests; i++) Clear(seals, $"{at} quest {i} of {quests}", Q.Nodes[i], ("medal", Q.Medals[i]), ("words", Q.Words[i]));
+                    if (Q.Nodes.Any(b => b.H < 44) || Q.Medals.Any(b => b.W < 36) || Q.Words.Any(b => b.W < 104 || b.H < 40) || Q.Seal.W < 90 || Q.Tabs.Any(b => b.W < 96) || Q.Header.W < 220)
+                        seals.Add($"{at} {quests} quests: row {Q.Nodes.Min(b => b.H):0}, medal {Q.Medals[0].W:0}, words {Q.Words.Min(b => b.W):0}x{Q.Words[0].H:0}, seal {Q.Seal.W:0}, tab {Q.Tabs[0].W:0}, header {Q.Header.W:0}");
+                }
+                var A = MenuLayout.Medals(area, st, Game.Achievements.Length); float label = A.Cell >= MenuLayout.MedalNameMinW ? MenuLayout.MedalNameH : 0;
+                Clear(seals, at + " medals", area, new[] { ("header", A.Header), ("note", A.Note), ("plate", A.Plate) }.Concat(A.Medals.Select((b, i) => ("medal " + i, new Box(b.X, b.Y, b.W, b.H + label)))).ToArray());
+                Clear(seals, at + " medal plate", A.Plate, ("medal", A.Big), ("words", A.Words), ("reward", A.Prize), ("claim", A.Go));
+                if (A.Medals[0].W < 34 || A.Medals[0].H + label < 44 || A.Words.W < 150 || A.Prize.W < 80 || A.Go.W < 96) seals.Add($"{at}: medal {A.Medals[0].W:0}, words {A.Words.W:0}, reward {A.Prize.W:0}, claim {A.Go.W:0}");
+                var RR = MenuLayout.RenownRoad(area, st, 8);
+                Clear(seals, at + " renown", area, new[] { ("header", RR.Header), ("note", RR.Note), ("crest", RR.Crest), ("level", RR.Level), ("back", RR.Back), ("next", RR.Next), ("ways", RR.Ways) }.Concat(RR.Stops.Select((b, i) => ("stop " + i, new Box(b.X, b.Y, b.W, b.H + MenuLayout.StopWordsH)))).ToArray());
+                Clear(seals, at + " renown ways", RR.Ways, RR.Way.Select((b, i) => ("way " + i, b)).ToArray());
+                if (RR.Stops[0].W < 44 || RR.Step < 88 || RR.Crest.W < 100 || RR.Way[0].W < 140) seals.Add($"{at}: renown stop {RR.Stops[0].W:0}, step {RR.Step:0}, crest {RR.Crest.W:0}, way {RR.Way[0].W:0}");
+            }
             foreach (int sets in new[] { 0, 5 })
             {
                 var D = MenuLayout.Dungeon(area, Tap, 3, sets); var stops = Enumerable.Range(0, 10).Select(i => MenuLayout.DungeonStop(D, i, 10, i % 5 == 4)).ToArray();
@@ -147,6 +168,7 @@ static class MenuLayoutTests
         check(lists.Count == 0, $"menu layout: Quests and Achievements rows stay readable at all {n} shapes{First(lists)}");
         check(trials.Count == 0, $"menu layout: Trials' three cards fit all {n} shapes{First(trials)}");
 
+        check(seals.Count == 0, $"menu layout: the quest seal, the wall of medals and the Renown road fit all {n} shapes{First(seals)}");
         check(more.Count == 0, $"menu layout: News, Market, Events, Hunt, Dungeons, Arena and Rank Up fit all {n} shapes{First(more)}");
 
         var crops = new List<string>();

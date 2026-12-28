@@ -224,6 +224,7 @@ namespace Sigilbound.Client
 
         void DrawQuests(Rect area)
         {
+            if (Ui.Landscape) { DrawQuestsWide(area); return; }
             float tap = Mathf.Max(44, Ui.Tap);
             float rh = Mathf.Max(64, tap + 12);  // the button (48 dp) fits inside its row; the three text lines sit between the frame's bands
             int rows = _questsTab == 0 ? DailyQuests.Length : _questsTab == 1 ? Retention.Weekly.Length : Retention.Monthly.Length;
@@ -271,6 +272,7 @@ namespace Sigilbound.Client
         // ---------- achievements: their own screen and Home card (owner 2026-12-04) ----------
         void DrawAchievements(Rect area)
         {
+            if (Ui.Landscape) { DrawMedalsWide(area); return; }
             float tap = Mathf.Max(44, Ui.Tap);
             float rh = Mathf.Max(64, tap + 12) + DetailLineExtra;   // the description has its own line
             var cols = MenuLayout.Columns(Ui.W);

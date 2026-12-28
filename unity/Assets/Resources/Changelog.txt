@@ -9,6 +9,11 @@
 change: The town is spread out, with open streets between its buildings.
 change: Night in town is properly dark now: deep shadows, less haze, and lanterns, portal and lava that stand out.
 fix: Heroes in the town square no longer look pale and glassy after you visit a night stage.
+## 2026-12-28 | Seals, medals and renown
+new: Quests stand round a great seal. Every one you finish sends a line of light to it, and the prize for finishing them all waits in the middle.
+new: All your achievements hang on one wall as medals, dark until you earn them. Tap one to see what it asks and pays.
+new: Renown is a road: your level on a crest, the rewards ahead, and one light for every level on the way.
+change: Tap a quest you have not finished to go straight to where it is done.
 ## 2026-12-28 | Face the Titan
 new: The Titan stands on its own page, alive. Tap one of its moves and it shows you the move, with what it does to your team.
 change: The Titan's damage rewards are a track with your best of the day on it.
