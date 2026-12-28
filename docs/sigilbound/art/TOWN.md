@@ -19,7 +19,7 @@ The camera never moves, so the town is a picture, traced offline like a film fra
 and draws everything that moves on top: fire, lamps, portal, lava, mist, snow and the trail of light.
 
 - `Core/Town.cs` holds the places, the camera, the trail and the season. The renderer reads the places and camera from it.
-- `unity/Tools~/scenery/`: `town_layout.py` (where things stand), `town_pieces.py` (buildings), `town_dress.py` (Titan, ivy,
+- `unity/Tools~/scenery/`: `town_layout.py` (where things stand), `town_areas.py` (the ground of each place), `town_pieces.py` (buildings), `town_dress.py` (Titan, ivy,
   grass, leaves), `town_krampus.py` (December), `town_render.py`, `town_grade.py` (mist, glow, colour), `town_fx.py` (effects).
 - `Client/TownView.cs` draws the picture and lights the team; `Client/TownFx.cs` everything that moves, in two draw calls;
   `Client/App.Town.cs` the lettering and taps.
@@ -37,6 +37,10 @@ Later that day, on a phone: "spread this tiny little town out some very cramped"
 phone, there is open street between them, and few things stand in the streets (lamps, one tree, no baskets by the square).
 
 ## Rules
+- Areas read at a glance (owner, 2026-12-28: "more dimension and contrasting lines between the different areas"): every place
+  has a terrace in `town_areas.py` with a pale kerb, a step to the street and paving that sets it apart. Streets stay darker
+  than the terraces, snow stays off both, and `town_grade.py` darkens what lies behind an edge. A place that moves in
+  `Core/Town.cs` takes its terrace along.
 - Dark means dark (owner, 2026-12-27: "Does this look washed out to you?"): measured on a 2340x1080 shot, a tenth or more of
   the pixels stay under 0.10 brightness and the roofs' darkest 1% near 0.05. Mist and wide glow lift the blacks first.
 - The town sets every global light the hero shaders read and puts it back; what it misses, the last arena leaves on the team.

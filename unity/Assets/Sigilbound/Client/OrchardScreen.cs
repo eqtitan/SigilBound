@@ -106,33 +106,29 @@ namespace Sigilbound.Client
 
         void DrawOrchard(Rect area)
         {
+            if (Ui.Landscape) { DrawOrchardWide(area); return; }   // OrchardPage.cs
             const int groves = Game.OrchardStages / Game.OrchardBossEvery;
             var o = G.Orchard;
             float tap = Mathf.Max(48, Ui.Tap);
             int cur = OrchardLayout.CurrentGrove(o.cleared);   // the grove with the next stage
             int open = _groveOpen >= 0 ? _groveOpen : cur;
-            // Wide: her card and the story on the left, the groves beside them.
-            bool two = Ui.Landscape && Ui.W >= UiLayout.TwoColMin;
-            float lw = two ? Mathf.Min(400, (Ui.W - Pad * 2) * 0.38f) : Ui.W - Pad * 2;
-            float content = OrchardLayout.Content(tap, groves) - (two ? OrchardLayout.CardBottom(tap) - OrchardLayout.Top - tap : 0);
+            float lw = Ui.W - Pad * 2, content = OrchardLayout.Content(tap, groves);
             // On opening (a screen not drawn in the last frames), scroll only as far as needed to show the current grove below the
             // Seeds card, never past the card: the title, its Back button and the card stay in view (QA B5 build 628; B7 build 631,
             // where scrolling to the grove's top hid all three). With 100 Seeds ready it doesn't scroll at all: Awaken stays in view.
             if (Time.frameCount - _orchardDrawnAt > 2 && _groveOpen < 0)
-                _scroll.y = Ui.Landscape ? 0 : OrchardLayout.OpenScroll(tap, area.height, content, G.CanBuildMythical);   // landscape opens at the title (B7): the short view had scrolled it off
+                _scroll.y = OrchardLayout.OpenScroll(tap, area.height, content, G.CanBuildMythical);
             _orchardDrawnAt = Time.frameCount;
             _scroll = Scroller.Begin(area, _scroll, content);
             float y = 8;
             if (Ui.ScreenHeader(new Rect(Pad, y, Ui.W - Pad * 2, tap), "The Ember Orchard")) GoBack();
             y += tap + 10;
             // QA B4: on a dark plate, not straight over the 3D scene.
-            float y0 = y - 4;
             Ui.Round(new Rect(Pad, y - 4, lw, 64), new Color(0.07f, 0.05f, 0.09f, 0.9f), null, 10);
             Ui.Text(new Rect(Pad + 10, y, lw - 20, 56), Game.OrchardIntroText, 12, Palette.Text, FontStyle.Normal, TextAnchor.UpperLeft, true);
             y += 70;
 
             // Seeds and the awakening.
-            if (two) Column(Pad, lw);
             var card = Row(ref y, 92 + tap);   // OrchardLayout.CardBottom
             Ui.Row(card, new Color(0.14f, 0.05f, 0.07f, 0.96f), OrchardEmber);   // the shared painted card, ember rim (UI_STYLE_GUIDE 1, 3)
             var me = Hero(Game.MythicalId);
@@ -145,7 +141,6 @@ namespace Sigilbound.Client
             if (o.built || G.OwnsMythical) Ui.Text(btn, $"{me.ShortName} has joined you. The Orchard stays open for gold and XP.", 12, Palette.Good, FontStyle.Bold, TextAnchor.MiddleCenter, true);
             else if (Ui.Button(btn, G.CanBuildMythical ? "Awaken Ashmira" : $"{Game.SeedsToBuild - o.seeds} more Seeds to awaken her", Ui.Kind.Primary, 14, G.CanBuildMythical)) AwakenMythical();
 
-            if (two) { Column(Pad + lw + 14, Ui.W - Pad * 2 - lw - 14); y = y0; }
             // Ten groves of ten stages; every tenth is a boss. The current grove is drawn first, straight under the Seeds card
             // (QA B5/B7: no scrolling past the card to reach it), then the others in order.
             foreach (int gi in OrchardLayout.GroveOrder(cur, groves))
@@ -179,9 +174,7 @@ namespace Sigilbound.Client
                     if (best != null) Ui.Text(new Rect(b.x, b.yMax + 1, b.width, OrchardLayout.TileGap - 2), BestTimes.Clock(best.Seconds), 11, Palette.Hex("#d8ccb6"), FontStyle.Bold, TextAnchor.MiddleCenter);
                 }
             }
-            if (two) Column(0, 0);
             Scroller.End();
-            if (two && content > area.height + 1) ScrollFade(area, _scroll.y, content);
         }
 
         // 100 Seeds: she joins at 5 stars, with the Mythical fanfare (MYTHICAL.md: "MYTHICAL!" in crimson).

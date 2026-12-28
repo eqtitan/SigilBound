@@ -73,7 +73,8 @@ static class UxRulesTests
             ("TrialsScreens.cs", "void DrawDungeon(Rect area)"), ("TrialsScreens.cs", "void DrawArenaPvp(Rect area)"), ("ExtrasScreens.cs", "void DrawAchievements(Rect area)"),
             ("FriendsScreens.cs", "void DrawBlocked(Rect area)"), ("RankUpPanel.cs", "void DrawRankUpPanel(Rect area)"),
             ("HeroPage.cs", "void DrawHeroWide("), ("GearPage.cs", "void DrawGearWide("), ("ArenaPage.cs", "void DrawArenaWide("), ("DungeonPage.cs", "void DrawDungeonWide("), ("RankPage.cs", "void DrawRankWide("), ("TitanPage.cs", "void DrawTitanWide("),
-            ("QuestPage.cs", "void DrawQuestsWide("), ("MedalPage.cs", "void DrawMedalsWide("), ("RenownPage.cs", "void DrawRenownWide(") };
+            ("QuestPage.cs", "void DrawQuestsWide("), ("MedalPage.cs", "void DrawMedalsWide("), ("RenownPage.cs", "void DrawRenownWide("),
+            ("HuntPage.cs", "void DrawHuntWide("), ("OrchardPage.cs", "void DrawOrchardWide("), ("RankAllPage.cs", "void DrawRankAllWide(") };
         var noHeader = subScreens.Where(s => !Method(files[s.Item1], s.Item2).Contains("Ui.ScreenHeader(")).Select(s => s.Item2).ToList();
         check(noHeader.Count == 0, $"ux rule 2: every sub-screen draws Ui.ScreenHeader (Back + title){(noHeader.Count > 0 ? "; missing: " + string.Join(", ", noHeader) : "")}");
         check(prep.Contains("Ui.BackButton(Ui.ToRect(L.Back))") && Method(ui, "public static bool ScreenHeader(").Contains("BackButton(back)"),

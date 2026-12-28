@@ -18,7 +18,7 @@ namespace Sigilbound.Client
         {
             var e = id != null ? Hunts.Find(id) : G.CurrentHunt();
             if (e == null) { Toast(Loc.T("hunt.none", "No Hunt is running right now.")); return; }
-            _huntId = e.Id; _huntScroll = Vector2.zero;
+            _huntId = e.Id; _huntStep = _huntTask = -1; _huntScroll = Vector2.zero;
             // Opening the screen starts an open Hunt (RETENTION section 3: "by opening the Hunt screen once").
             if (G.PhaseOf(e) == HuntPhase.Open && G.StartHunt(e.Id)) { Save(); Debug.Log($"SBHUNT start {e.Id} day={G.EventDay}"); }
             Go(ScreenId.Hunt);
@@ -40,23 +40,19 @@ namespace Sigilbound.Client
 
         void DrawHunt(Rect area)
         {
-            var e = _huntId != null ? Hunts.Find(_huntId) : G.CurrentHunt();
+            var e = HuntShown();
             if (e == null) { GoBack(); return; }
             foreach (var o in G.UpdateHunts()) HuntOutcomeNote(o);
+            if (Ui.Landscape) { DrawHuntWide(area, e); return; }
             var t = Hero(e.Hero); var s = G.HuntState(e.Id); var phase = G.PhaseOf(e);
-            bool wide = Ui.Landscape;
-            var P = MenuLayout.TwoPanes(Ui.ToBox(area), Mathf.Max(48, Ui.Tap), 0.46f); var left = Ui.ToRect(P.Left); var view = wide ? Ui.ToRect(P.Right) : area;
-            var L = wide ? HuntLayout.Wide(P.Left.W, P.Right.W, Ui.Tap) : HuntLayout.Screen(Ui.ToBox(new Rect(0, 0, area.width, area.height)), Ui.Tap);
-            if (wide) { L.Header = P.Header; PaneFor("hunt" + e.Id); }
-            else _huntScroll = Scroller.Begin(area, _huntScroll, L.ContentH);
-            if (Ui.ScreenHeader(Ui.ToRect(L.Header), FirstFit(Ui.ToRect(L.Header).width - 70, 16, e.Name, $"Hunt: {t.ShortName}", "The Hunt"))) { GoBack(); if (wide) return; }
-            if (wide) _paneScroll = Scroller.Begin(left, _paneScroll, L.LeftH);
+            var L = HuntLayout.Screen(Ui.ToBox(new Rect(0, 0, area.width, area.height)), Ui.Tap);
+            _huntScroll = Scroller.Begin(area, _huntScroll, L.ContentH);
+            if (Ui.ScreenHeader(Ui.ToRect(L.Header), FirstFit(Ui.ToRect(L.Header).width - 70, 16, e.Name, $"Hunt: {t.ShortName}", "The Hunt"))) { GoBack(); }
 
             // Banner: the featured hero, rarity, element and role, and the hook.
             var ban = Ui.ToRect(L.Banner);
-            if (wide) Ui.Row(ban, new Color(0.06f, 0.06f, 0.09f, 0.95f), Palette.Rarity(t.Rarity)); else Ui.Card(ban, true);
-            var ci = Ui.CardInner(ban);
-            var banIn = wide ? new Rect(ci.x + 5, ci.y + 4, ci.width - 14, ci.height - 8) : Ui.CardContent(ban, true); // content inside the painted frame (UI_STYLE_GUIDE batch 1)
+            Ui.Card(ban, true);
+            var banIn = Ui.CardContent(ban, true); // content inside the painted frame (UI_STYLE_GUIDE batch 1)
             var pr = new Rect(banIn.x, banIn.y, banIn.height * 0.75f, banIn.height);
             if (!Portraits.Card(pr, t.Id, Palette.Rarity(t.Rarity))) Ui.ElementBadge(new Rect(pr.center.x - 18, pr.center.y - 18, 36, 36), t.Element);
             float tx = pr.xMax + 10, tw = banIn.xMax - tx;
@@ -120,13 +116,6 @@ namespace Sigilbound.Client
                 else DrawRewardParts(mid, Hunts.MusterRewards[i], 12, Palette.Text);
             }
 
-            if (wide)
-            {
-                Scroller.End();
-                if (L.LeftH > left.height + 1) ScrollFade(left, _paneScroll.y, L.LeftH);
-                _huntScroll = Scroller.Begin(view, _huntScroll, L.ContentH);
-            }
-
             // Trail.
             int pts = s?.points ?? 0;
             Plate(Span(L.TrailLabel, L.TrailLine));
@@ -170,13 +159,16 @@ namespace Sigilbound.Client
 
             // The rules for late players, always on screen (RETENTION 6.3 put them behind an "i"; here they are simply shown).
             var rules = Ui.ToRect(L.Rules);
-            if (wide) Ui.Row(rules, new Color(0.055f, 0.055f, 0.08f, 0.93f)); else Ui.Card(rules);
+            Ui.Card(rules);
             Ui.Text(new Rect(rules.x + 10, rules.y + 6, rules.width - 20, rules.height - 12),
-                $"Log in on {Hunts.LoginsNeeded} of the {Hunts.MusterDays} Muster days to earn {t.ShortName}. Short of {Hunts.LoginsNeeded}? {Hero(e.Understudy).ShortName} joins you instead, and you keep every Muster reward. Hunt Sigils and Hunt Tomes work only on {t.ShortName}; unused ones turn into essence when the Trail ends.",
+                HuntRulesText(e, t),
                 12, Palette.Dim, FontStyle.Normal, TextAnchor.UpperLeft, true);
             Scroller.End();
-            if (L.ContentH > view.height + 1) ScrollFade(view, _huntScroll.y, L.ContentH);
+            if (L.ContentH > area.height + 1) ScrollFade(area, _huntScroll.y, L.ContentH);
         }
+
+        static string HuntRulesText(LiveEvent e, HeroDef t) =>
+            $"Log in on {Hunts.LoginsNeeded} of the {Hunts.MusterDays} Muster days to earn {t.ShortName}. Short of {Hunts.LoginsNeeded}? {Hero(e.Understudy).ShortName} joins you instead, and you keep every Muster reward. Hunt Sigils and Hunt Tomes work only on {t.ShortName}; unused ones turn into essence when the Trail ends.";
 
         static string TrackText(Hunts.TrackStep st, HeroDef t)
         {

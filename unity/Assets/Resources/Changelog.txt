@@ -5,10 +5,21 @@
 # A merged branch's entry goes ON TOP with the merge date, never at the date it was written: the game only shows
 # entries above the last one a player saw (ChangelogTests checks this against Tests~/fixtures/changelog-released.txt).
 
+## 2026-12-28 | The burning tree
+new: The Ember Orchard is one great burning tree. Its fruits are the stages, they split open when you win them, and Ashmira steps out of the dark as her hundred seeds light up around her.
+new: The Hunt shows the hero you are after as a great painting, with the seven steps that lead to them beside it.
+new: Rank Up All shows everyone who would rise as a row of paintings, with the stars they gain and the heroes used up under each.
+change: The tools over your heroes are small lit marks now, so the paintings have the page.
+change: Tap a way to earn Trail points and the button takes you straight there.
+
+## 2026-12-28 | Every place stands out
+change: Each place in town has its own raised ground with a stone edge, and paving of its own colour, so you can tell them apart at a glance.
+change: The town has more depth: darker streets, stronger moonlight and deeper shadows round roofs and walls.
 ## 2026-12-28 | A darker, roomier town
 change: The town is spread out, with open streets between its buildings.
 change: Night in town is properly dark now: deep shadows, less haze, and lanterns, portal and lava that stand out.
 fix: Heroes in the town square no longer look pale and glassy after you visit a night stage.
+
 ## 2026-12-28 | Seals, medals and renown
 new: Quests stand round a great seal. Every one you finish sends a line of light to it, and the prize for finishing them all waits in the middle.
 new: All your achievements hang on one wall as medals, dark until you earn them. Tap one to see what it asks and pays.

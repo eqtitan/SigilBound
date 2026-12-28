@@ -1,6 +1,6 @@
 # Finishes a render of the home town: python town_grade.py IN.exr OUT.jpg [gain]
 # Mist from IN_pos.exr, glow round the lights, tone, colour and a vignette (docs/sigilbound/art/TOWN.md).
-import sys, os
+import sys, os, math
 
 os.environ["OPENCV_IO_ENABLE_OPENEXR"] = "1"
 import bpy, numpy as np
@@ -41,6 +41,12 @@ if os.path.exists(pp):
     mist = np.clip(mist, 0, 0.6)[..., None]
     near = np.stack([gaussian_filter(np.minimum(a[..., c], 5), 28 * w / 1170) for c in range(3)], -1)
     a = a * (1 - mist) + mist * (np.array([0.014, 0.024, 0.062]) + near * 0.30)
+if P is not None:  # what stands in front of something darkens it: a soft dark line round every roof, wall and kerb
+    pitch, eye = math.radians(41), np.array([-0.2, -35.060, 33.459])  # Core/Town.cs
+    d = (P - eye) @ np.array([0, math.cos(pitch), -math.sin(pitch)])
+    d = np.clip(d, 0, 90)
+    for r, k, most in ((3, 0.55, 0.42), (14, 0.10, 0.34)):
+        a = a * (1 - np.clip((d - gaussian_filter(d, r * w / 1170)) * k, 0, most))[..., None]
 br = np.maximum(a - 1.2, 0)
 br = np.minimum(br, 14)
 s = w / 1170

@@ -95,7 +95,7 @@ static class MenuLayoutTests
             var R = MenuLayout.Trials(area);
             Clear(trials, s.Name, area, new[] { ("ribbon", R.Title), ("footer", R.Foot) }.Concat(R.Cards.Select((b, i) => ("card " + i, b))).ToArray());
 
-            // Market, Events, Hunt, Dungeons, Arena.
+            // Market, Events, Dungeons, Arena.
             var M = MarketLayout.Wide(page, Tap);
             Clear(more, s.Name + " market", new Box(0, 0, w, M.ContentH), new[] { ("header", M.Header), ("timer", M.Timer), ("refresh", M.Refresh), ("note", M.Note) }.Concat(M.Cards.Select((b, i) => ("offer " + i, b))).ToArray());
             if (M.Cards.Any(c => c.W < MarketLayout.CardMinW) || M.Header.W < 220) more.Add($"{s.Name}: market card {M.Cards[0].W:0}, header {M.Header.W:0}");
@@ -108,10 +108,6 @@ static class MenuLayoutTests
                 Clear(more, $"{s.Name} event card", E.Cards[0], ("art", art), ("title", et), ("hook", eh), ("info", ei), ("button", eg));
                 if (text.W < 150 || eh.H < 45) more.Add($"{s.Name}: event text {text.W:0}x{eh.H:0}");
             }
-            var HP = MenuLayout.TwoPanes(area, Tap, 0.46f); var U = HuntLayout.Wide(HP.Left.W, HP.Right.W, Tap);
-            Clear(more, s.Name + " hunt left", new Box(0, 0, HP.Left.W, U.LeftH), new[] { ("banner", U.Banner), ("dates", U.Dates), ("action", U.Action), ("muster", U.MusterLabel), ("line", U.MusterLine) }.Concat(U.Muster.Select((b, i) => ("day " + i, b))).ToArray());
-            Clear(more, s.Name + " hunt right", new Box(0, 0, HP.Right.W, U.ContentH), new[] { ("trail", U.TrailLabel), ("line", U.TrailLine), ("bar", U.Bar), ("objectives", U.ObjLabel), ("rules", U.Rules) }.Concat(U.Track.Select((b, i) => ("step " + i, b))).Concat(U.Objectives.Select((b, i) => ("goal " + i, b))).ToArray());
-            if (U.Muster.Any(c => c.W < HuntLayout.CellMinW)) more.Add($"{s.Name}: Muster cells {U.Muster[0].W:0}");
             foreach (bool claim in new[] { false, true })
             {
             var AR = MenuLayout.ArenaPage(area, Tap, 3, claim);
@@ -148,6 +144,22 @@ static class MenuLayoutTests
                 Clear(seals, at + " renown", area, new[] { ("header", RR.Header), ("note", RR.Note), ("crest", RR.Crest), ("level", RR.Level), ("back", RR.Back), ("next", RR.Next), ("ways", RR.Ways) }.Concat(RR.Stops.Select((b, i) => ("stop " + i, new Box(b.X, b.Y, b.W, b.H + MenuLayout.StopWordsH)))).ToArray());
                 Clear(seals, at + " renown ways", RR.Ways, RR.Way.Select((b, i) => ("way " + i, b)).ToArray());
                 if (RR.Stops[0].W < 44 || RR.Step < 88 || RR.Crest.W < 100 || RR.Way[0].W < 140) seals.Add($"{at}: renown stop {RR.Stops[0].W:0}, step {RR.Step:0}, crest {RR.Crest.W:0}, way {RR.Way[0].W:0}");
+                // The Hunt: the poster beside seven steps and twelve stops. The Orchard: ten fruits, each with its number plate at its foot.
+                var HU = MenuLayout.HuntPage(area, st);
+                Clear(seals, at + " hunt", area, ("header", HU.Header), ("hero", HU.Hero), ("panel", HU.Panel));
+                Clear(seals, at + " hunt panel", HU.Panel, ("hook", HU.Hook), ("info", HU.Info), ("upper", HU.Upper), ("lower", HU.Lower), ("go", HU.Go));
+                if (HU.Upper.H < MenuLayout.HuntRowMinH || HU.Hero.H < 150 || HU.Upper.W / Hunts.Track.Length < 26) seals.Add($"{at}: hunt row {HU.Upper.W:0}x{HU.Upper.H:0}, hero {HU.Hero.H:0}");
+                var RK = MenuLayout.RankAllPage(area, st);
+                Clear(seals, at + " rank all", area, ("header", RK.Header), ("rank", RK.Modes[0]), ("train", RK.Modes[1]), ("side", RK.Side), ("stage", RK.Stage), ("plate", RK.Plate));
+                Clear(seals, at + " rank all side", RK.Side, RK.Stars.Select((b, i) => ("star " + i, b)).Concat(new[] { ("team", new Box(RK.Side.X, RK.Side.YMax - 2 * st, RK.Side.W, 2 * st)) }).ToArray());
+                Clear(seals, at + " rank all gold", RK.Side, RK.Marks.Select((b, i) => ("gold " + i, b)).ToArray());
+                Clear(seals, at + " rank all stage", RK.Stage, RK.Cards.Select((b, i) => ("card " + i, b)).ToArray()); Clear(seals, at + " rank all plate", RK.Plate, ("words", RK.Words), ("go", RK.Go));
+                if (RK.Cards.Length < 3 || RK.Cards[0].H < 130 || RK.Stars[0].H < 36 || RK.Words.W < 150 || RK.Header.W < 220) seals.Add($"{at}: rank all {RK.Cards.Length} cards {RK.Cards[0].W:0}x{RK.Cards[0].H:0}, star {RK.Stars[0].H:0}, words {RK.Words.W:0}, header {RK.Header.W:0}");
+                var OR = MenuLayout.OrchardPage(area, st);
+                Clear(seals, at + " orchard", area, new[] { ("header", OR.Header), ("info", OR.Info), ("poster", OR.Poster), ("count", OR.Count), ("back", OR.Prev), ("grove", OR.Grove), ("next", OR.Next), ("plate", OR.Plate) }
+                    .Concat(OR.Seeds.Select((b, i) => ("fruit " + i, new Box(b.X, b.Y, b.W, b.H + 7)))).ToArray());
+                Clear(seals, at + " orchard plate", OR.Plate, ("words", OR.Words), ("fight", OR.Go));
+                if (OR.Seeds[0].W < 36 || OR.Poster.W < 90 || OR.Words.W < 200 || OR.Grove.W < 110 || OR.Grove.H < 34 || OR.Count.W < 140) seals.Add($"{at}: orchard fruit {OR.Seeds[0].W:0}, poster {OR.Poster.W:0}, words {OR.Words.W:0}, grove {OR.Grove.W:0}x{OR.Grove.H:0}, count {OR.Count.W:0}");
             }
             foreach (int sets in new[] { 0, 5 })
             {
@@ -168,8 +180,8 @@ static class MenuLayoutTests
         check(lists.Count == 0, $"menu layout: Quests and Achievements rows stay readable at all {n} shapes{First(lists)}");
         check(trials.Count == 0, $"menu layout: Trials' three cards fit all {n} shapes{First(trials)}");
 
-        check(seals.Count == 0, $"menu layout: the quest seal, the wall of medals and the Renown road fit all {n} shapes{First(seals)}");
-        check(more.Count == 0, $"menu layout: News, Market, Events, Hunt, Dungeons, Arena and Rank Up fit all {n} shapes{First(more)}");
+        check(seals.Count == 0, $"menu layout: the quest seal, the wall of medals, the Renown road, the Hunt, Rank Up All and the Orchard fit all {n} shapes{First(seals)}");
+        check(more.Count == 0, $"menu layout: News, Market, Events, Dungeons, Arena and Rank Up fit all {n} shapes{First(more)}");
 
         var crops = new List<string>();
         foreach (var (rw, rh) in new[] { (100f, 300f), (300f, 300f), (900f, 120f), (1200f, 370f) })
