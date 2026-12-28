@@ -133,6 +133,8 @@ static class PerfPolicyTests
         check(!PerfPolicy.IntroHoldDone(0.4, 0.4, false) && PerfPolicy.IntroHoldDone(0.5, 0.5, false) && !PerfPolicy.IntroHoldDone(2, 3.9, true) && PerfPolicy.IntroHoldDone(0.5, 4.0, true)
               && PerfPolicy.IntroHoldDone(0.5, 6.0, true), "stand-ins: the opening beat is still 0.5 s with models in, and a lair or Titan intro uses up the 4 s hold");
         string cv = Src("CharacterView.cs"), hm = Src("HeroModels.cs"), bc = Src("BattleController.cs"), bars = Src("BattleController.Bars.cs");
+        // Each IMGUI box is a material switch of its own, whatever its texture (L288): the bars' boxes go through one mesh.
+        check(bars.Contains("BoxBatch.Flush();") && !bars.Contains("Ui.Bar(") && Src("BoxBatch.cs").Contains("Graphics.DrawMeshNow("), "battle bars: every bar's boxes are drawn as one mesh (BoxBatch), not one IMGUI draw each");
         int q0 = hm.IndexOf("Queue(id, +1);", StringComparison.Ordinal), gate = hm.IndexOf("PerfPolicy.GltfMayStart(", Math.Max(0, q0), StringComparison.Ordinal),
             q1 = hm.IndexOf("finally { Queue(id, -1); }", Math.Max(0, gate), StringComparison.Ordinal);
         check(q0 > 0 && gate > q0 && q1 > gate && hm.Contains("public static bool ImportQueued(Unit unit)"),

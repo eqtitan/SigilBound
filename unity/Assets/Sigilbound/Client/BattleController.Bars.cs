@@ -448,6 +448,12 @@ namespace Sigilbound.Client
             for (int i = 0; i < _barUnits.Count; i++) { var mv = _barUnits[i].v; _moving.Add((mv.transform.position - mv.Home).sqrMagnitude >= 0.01f); }
             UnitBar.Resolve(_bars, _bodies, _barBlocks, _bigBar, hudBottom, minX, maxX, _moving);
             if (Event.current.type == EventType.Repaint) Measure(cam, side, hudBottom);
+            // The boxes of every bar first, as one draw; the glyphs, numbers and icons go on top.
+            if (Event.current.type == EventType.Repaint)
+            {
+                for (int i = 0; i < _barUnits.Count; i++) DrawBarBoxes(_barUnits[i].u, Ui.ToRect(_bars[i]), manual && targets.Contains(_barUnits[i].u));
+                BoxBatch.Flush();
+            }
             for (int i = 0; i < _barUnits.Count; i++)
                 DrawBar(_barUnits[i].u, _barUnits[i].v, Ui.ToRect(_bars[i]), manual, manual && targets.Contains(_barUnits[i].u), cam);
         }
@@ -590,11 +596,50 @@ namespace Sigilbound.Client
             return n;
         }
 
+        // Where a bar's parts are: its dark backing, element badge, BOSS badge, HP and turn-meter strips. r: the whole bar.
+        static (Rect Back, Rect Badge, Rect Boss, Rect Hp, Rect Tm) BarParts(bool boss, Rect r)
+        {
+            float bS = UnitBar.BadgeS, by = r.y + (boss && Ui.Landscape ? UnitBar.BossPlateH : 0) + UnitBar.IconS + UnitBar.IconGap;
+            float bx = r.x + bS + 3, bw = r.width - bS - 5 - (boss ? UnitBar.BossBadgeW + 2 : 0);
+            var hp = new Rect(bx, by + 2, bw, UnitBar.HpH);
+            return (new Rect(r.x, by, r.width, bS), new Rect(r.x, by, bS, bS), new Rect(r.xMax - UnitBar.BossBadgeW, by, UnitBar.BossBadgeW, bS), hp, new Rect(bx, hp.yMax + 1.5f, bw, UnitBar.TmH));
+        }
+
+        // Badge, then HP over a thin turn-meter strip (and the break meter), on one dark backing.
+        void DrawBarBoxes(Unit u, Rect r, bool target)
+        {
+            bool boss = u.Boss && !u.Ally;
+            var (back, badge, bb, hp, tm) = BarParts(boss, r);
+            var ec = Palette.Element(u.El);
+            BoxBatch.Round(new Rect(back.x - 1, back.y - 1, back.width + 2, back.height + 2), new Color(0.04f, 0.03f, 0.06f, 0.82f), target ? (Color?)Palette.Gold : null, 4);
+            BoxBatch.Round(badge, new Color(ec.r * 0.45f, ec.g * 0.45f, ec.b * 0.45f, 1f), ec, 3);
+            if (boss) BoxBatch.Round(bb, Palette.Gold, Palette.Hex("#5a3a10"), 4);
+            float frac = u.Titan ? (float)TitanSpec.Health(_titanShown) : u.Hp / (float)u.MaxHp;
+            BoxBatch.Bar(hp, frac, u.Ally ? Palette.Good : Palette.Bad);
+            if (boss) _bossShield = 0;
+            var sh = u.Shield;
+            if (sh != null)
+            {
+                // Past the HP fill, sized by the shield's share of max HP; a shield bigger than the missing HP lies over the end of
+                // the fill (translucent, so the HP under it still shows), with a bright top edge so it reads as a layer.
+                float sw = hp.width * Mathf.Clamp01(sh.Val / (float)u.MaxHp), sx = Mathf.Min(hp.x + hp.width * Mathf.Clamp01(frac), hp.xMax - sw);
+                if (sw > 0.5f)
+                {
+                    BoxBatch.Fill(new Rect(sx, hp.y, sw, hp.height), Ui.Solid(ShieldFill));
+                    BoxBatch.Fill(new Rect(sx, hp.y, sw, Mathf.Max(1f, hp.height * 0.25f)), Ui.Solid(ShieldEdge));
+                    if (boss) _bossShield = sw;
+                }
+            }
+            BoxBatch.Bar(tm, (float)(u.Tm / Core.Battle.TmFull), TmGold);
+        }
+        float _bossShield;   // the shield's width on the boss's bar, for BossSeen
+
         public BossBarSeen BossSeen;   // tours only (MeasureEveryFrame): what the boss's bar showed on the last repaint
         void DrawBar(Unit u, CharacterView v, Rect r, bool manual, bool target, Camera cam)
         {
             bool boss = u.Boss && !u.Ally, seen = boss && MeasureEveryFrame && Event.current.type == EventType.Repaint;
             if (seen) BossSeen = new BossBarSeen { Frame = Time.frameCount };
+            var r0 = r;
             if (boss && Ui.Landscape)   // portrait: the BOSS badge only (its bar has no room for the plate, see UnitBars)
             {
                 // The boss reads as the boss: its name on a gold-rimmed crown plate above the bar, a BOSS badge on the bar.
@@ -606,7 +651,7 @@ namespace Sigilbound.Client
                 Ui.Text(new Rect(plate.x + 20, plate.y, plate.width - 24, plate.height), u.Name, 13, Palette.Hex("#ffe2a0"), FontStyle.Bold, TextAnchor.MiddleCenter);
                 r = new Rect(r.x, r.y + UnitBar.BossPlateH, r.width, r.height - UnitBar.BossPlateH);
             }
-            float bS = UnitBar.BadgeS, iS = UnitBar.IconS, iy = r.y, by = r.y + iS + UnitBar.IconGap;
+            float bS = UnitBar.BadgeS, iS = UnitBar.IconS, iy = r.y;
             float rightEnd = r.xMax;
             // Enemy intent: a small icon at the right end of the icon row (tap for the details).
             if (!u.Ally && u != _actor && !_b.Over && !_finished)
@@ -675,12 +720,9 @@ namespace Sigilbound.Client
                     shown++;
                 }
             }
-            // Badge, then HP over a thin turn-meter strip (and the break meter), on one dark backing.
-            var back = new Rect(r.x, by, r.width, bS);
-            Ui.Round(new Rect(back.x - 1, back.y - 1, back.width + 2, back.height + 2), new Color(0.04f, 0.03f, 0.06f, 0.82f), target ? (Color?)Palette.Gold : null, 4);
-            var badge = new Rect(r.x, by, bS, bS);
+            // On the boxes DrawBarBoxes drew: the level or skull, the element chip, the BOSS word and the break meter.
+            var (back, badge, bb, hp, tm) = BarParts(boss, r0);
             var ec = Palette.Element(u.El);
-            Ui.Round(badge, new Color(ec.r * 0.45f, ec.g * 0.45f, ec.b * 0.45f, 1f), ec, 3);
             if (boss)
             {
                 // A boss (the Titan too) shows a bone skull on its element badge instead of the level (owner, build 715 note 9;
@@ -699,32 +741,13 @@ namespace Sigilbound.Client
             // glyphs read faint at phone size at 72% and 45% white; now about 13:1 on every element).
             Chips.Draw(er, iS, new Color(ec.r * 0.2f, ec.g * 0.2f, ec.b * 0.2f, 0.95f), ec, Mathf.RoundToInt(iS / 2), Icons.ForElement(u.El), 0.86f, Color.Lerp(ec, Color.white, 0.75f));
             if (seen) BossSeen.Glyph = true;
-            float bx = r.x + bS + 3, bw = r.width - bS - 5 - (boss ? UnitBar.BossBadgeW + 2 : 0);
             if (boss)
             {
-                var bb = new Rect(r.xMax - UnitBar.BossBadgeW, by, UnitBar.BossBadgeW, bS);
                 Ui.Hint(bb, "Boss: the strongest foe of this fight");
-                Ui.Round(bb, Palette.Gold, Palette.Hex("#5a3a10"), 4);
                 Ui.Text(bb, "BOSS", 11, Palette.Hex("#2a1606"), FontStyle.Bold, TextAnchor.MiddleCenter);
             }
-            var hp = new Rect(bx, by + 2, bw, UnitBar.HpH);
-            float frac = u.Titan ? (float)TitanSpec.Health(_titanShown) : u.Hp / (float)u.MaxHp;
-            Ui.Bar(hp, frac, u.Ally ? Palette.Good : Palette.Bad);
-            var sh = u.Shield;
-            if (sh != null)
-            {
-                // Past the HP fill, sized by the shield's share of max HP; a shield bigger than the missing HP lies over the end of
-                // the fill (translucent, so the HP under it still shows), with a bright top edge so it reads as a layer.
-                float sw = hp.width * Mathf.Clamp01(sh.Val / (float)u.MaxHp), sx = Mathf.Min(hp.x + hp.width * Mathf.Clamp01(frac), hp.xMax - sw);
-                if (sw > 0.5f)
-                {
-                    GUI.DrawTexture(new Rect(sx, hp.y, sw, hp.height), Ui.Solid(ShieldFill));
-                    GUI.DrawTexture(new Rect(sx, hp.y, sw, Mathf.Max(1f, hp.height * 0.25f)), Ui.Solid(ShieldEdge));
-                    if (seen) BossSeen.Shield = sw;
-                }
-            }
-            Ui.Bar(new Rect(bx, hp.yMax + 1.5f, bw, UnitBar.TmH), (float)(u.Tm / Core.Battle.TmFull), TmGold);
-            if (u.Break > 0) BreakBar(new Rect(bx, hp.yMax + 1.5f + UnitBar.TmH + 0.5f, bw, 1.5f), u.Break);
+            if (seen) BossSeen.Shield = _bossShield;
+            if (u.Break > 0) BreakBar(new Rect(tm.x, tm.yMax + 0.5f, tm.width, 1.5f), u.Break);
             if (App.ModalOpen) return;
             if (target)
             {

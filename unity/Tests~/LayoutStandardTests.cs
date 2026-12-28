@@ -336,7 +336,7 @@ static class LayoutStandardTests
             "boss shot: a missing part, or no boss at all, is a line the matrix step fails on");
         string bars = Src("BattleController.Bars.cs"); int call = shots.IndexOf("yield return BossBarShot(n => Snap(n));"), namesAt = shots.IndexOf("Snap(\"battle-10-6-names\")");
         check(call > namesAt && namesAt > 0 && shots.Contains("held = (float)Battle.Layout.MinHero;") && shots.Contains("SBLAYOUT {name} sized smallest unit") && shots.IndexOf("ShotLog($\"DONE", call) > call && shots.Contains("seen.Verdict(Time.frameCount - seen.Frame <= 3)")
-              && bars.Contains("seen = boss && MeasureEveryFrame && Event.current.type == EventType.Repaint") && bars.Contains("if (seen) BossSeen.Shield = sw;"),
+              && bars.Contains("seen = boss && MeasureEveryFrame && Event.current.type == EventType.Repaint") && bars.Contains("if (boss) _bossShield = sw;") && bars.Contains("if (seen) BossSeen.Shield = _bossShield;"),
             "boss shot: every matrix shape ends on it (no earlier shot is renumbered), it reads what the bar drew, and it holds a frame measured at the size rule (the range seen is logged)");
         // L292: Thrain (body 0.88) as the 10-6 boss measured 17.1-17.9% / 1.35 on the wide phones over the whole idle (18% rule).
         // He stands 1.12x taller again as a boss (about 19% at his lowest frame); the measure still divides by the plain BossWidth,
