@@ -126,5 +126,5 @@ def layout(free, near):
     for k in range(34):
         x, z = r.uniform(-22, 22), r.uniform(-9, 12)
         if free(float(near(x, z)), z, 3.4) and (abs(x) > 14 or z > 8): add(drift(r.uniform(0.5, 1.2), 900 + k), at(x, z, r.uniform(0, 180)), True)
-    for (A, B, sag) in (((-2.7, 3.4, 9.7), (3.9, 3.4, 9.7), 0.7),): add(bell_rope(A, B, sag), Matrix.Identity(4))
+    for (A, B, sag) in (((-2.7, 3.4, 9.7), (3.9, 3.4, 9.7), 0.7),): add(bell_rope(A, B, sag), T(0, 0.5, 0))   # on the forecourt
     return items

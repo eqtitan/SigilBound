@@ -177,7 +177,7 @@ def grass(N, free, season):
     quads("grass", Q, leafmat(N, "grass", (0.018, 0.032, 0.012), (0.075, 0.085, 0.025)))
 
 
-def leaves(N, season):
+def leaves(N, season, height):
     rng = np.random.default_rng(6)
     n = 16000
     P = np.stack([rng.uniform(-27, 27, n), rng.uniform(-16, 16, n)], 1)
@@ -189,7 +189,7 @@ def leaves(N, season):
     t = rng.normal(0, 0.35, (n, 2))
     u = np.stack([np.cos(a), np.sin(a), t[:, 0]], 1) * s[:, None]
     v = np.stack([-np.sin(a), np.cos(a), t[:, 1]], 1) * s[:, None] * 0.6
-    c = np.c_[P, np.full(n, 0.09)]
+    c = np.c_[P, [0.09 + height(x, y) for x, y in P]]
     quads("leaves", np.stack([c - u, c - v, c + u, c + v], 1), leafmat(N, "leaf", (0.14, 0.045, 0.012), (0.33, 0.13, 0.02)))
 
 

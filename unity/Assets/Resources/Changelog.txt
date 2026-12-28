@@ -12,6 +12,9 @@ new: Rank Up All shows everyone who would rise as a row of paintings, with the s
 change: The tools over your heroes are small lit marks now, so the paintings have the page.
 change: Tap a way to earn Trail points and the button takes you straight there.
 
+## 2026-12-28 | Every place stands out
+change: Each place in town has its own raised ground with a stone edge, and paving of its own colour, so you can tell them apart at a glance.
+change: The town has more depth: darker streets, stronger moonlight and deeper shadows round roofs and walls.
 ## 2026-12-28 | A darker, roomier town
 change: The town is spread out, with open streets between its buildings.
 change: Night in town is properly dark now: deep shadows, less haze, and lanterns, portal and lava that stand out.
