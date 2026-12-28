@@ -6,6 +6,7 @@ HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import town_pieces as tp
 from town_pieces import *
 from mathutils import Vector, Matrix
+import town_areas
 import town_krampus
 
 SQUARE = (0.8, -3.0)
@@ -79,7 +80,7 @@ def layout():
         prev = None
         for z in np.arange(10.2, -11, -1.5):
             x = road_x(z) + side * 2.15
-            if math.hypot(x - 0.4, z - 3.9) < 3.0 or math.hypot(x - SQUARE[0], z - SQUARE[1]) < 5.2: prev = None; continue
+            if math.hypot(x - 0.4, z - 3.9) < 3.0 or math.hypot(x - SQUARE[0], z - SQUARE[1]) < 5.2 or any(town_areas.inside(a, x, z) > -0.7 for a in town_areas.AREAS.values()): prev = None; continue
             q = Piece(); q.lathe([(0.17, 0), (0.14, 0.5), (0.18, 0.55), (0.001, 0.72)], 6, DARKSTONE); c(q, x, z)
             if prev:
                 q = Piece(); A, B = Vector((prev[0], 0.46, prev[1])), Vector((x, 0.46, z)); m = A.lerp(B, 0.5); m.y = 0.24; q.beam(A, m, 0.045, IRON); q.beam(m, B, 0.045, IRON); items.append((q, Matrix.Identity(4), True))
@@ -90,6 +91,7 @@ def layout():
         a = r.uniform(0, math.tau); x, z = r.uniform(-19, 19), r.uniform(-10, 13)
         if road_mask(np.array([x]), np.array([z]))[0] > 0.05 or any(math.hypot(x - p[1], z - p[2]) < 3.6 for p in places()) or math.hypot(x - SQUARE[0], z - SQUARE[1]) < 5: continue
         q = Piece(); b = tp.mp.chiselled(r.uniform(0.14, 0.3), 700 + k, planes=8, subdiv=1); q.add(b, T(0, 0.06, 0) @ S(1, 0.7, 1), r.choice((ROCK, DARKSTONE, MOSS))); c(q, x, z)
+    items = [(p, T(0, town_areas.height(m.translation.x, m.translation.z) if m.translation.length else 0, 0) @ m, cl) for (p, m, cl) in items] + [(p, Matrix.Identity(4), False) for p in town_areas.kerbs()]
     # rows behind the wall: seen only on tablets, whose picture is taller
     r = random.Random(77)
     for z, n in ((27.5, 11), (32.5, 12), (38.5, 13), (45.5, 14)):

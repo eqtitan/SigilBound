@@ -11,7 +11,7 @@ SEA = sys.argv[5] if len(sys.argv) > 5 else ""
 sys.argv = [sys.argv[0]]
 import numpy as np, bpy, bmesh
 from mathutils import Vector, Matrix, noise
-import town_pieces as tp, town_layout as mt, town_dress as dress
+import town_pieces as tp, town_layout as mt, town_dress as dress, town_areas as areas
 from town_layout import *
 
 t0 = time.time()
@@ -354,6 +354,47 @@ stone = np.where(R < 4.75, np.where(inl, 0.012, slab), stone)
 dirt = f1 * 0.05 + f2 * 0.018
 hgt = np.where(R < 4.75, 1, road) * (stone + 0.02) + (1 - np.where(R < 4.75, 1, road)) * dirt
 hgt += f1 * 0.012 - 0.05
+# every place on paving of its own (town_areas.py), raised above darker streets
+own = np.zeros(X.shape)
+tint = np.zeros((*X.shape, 3))
+gap = np.where(R < 4.75, smooth(np.minimum(ring, rad), 0.0, 0.05), smooth(e1, 0.02, 0.2))
+ident = np.where(R < 4.75, 0.5 + 0.3 * np.sin(np.floor(A / math.tau * nseg) * 12.7 + nseg), i1)
+gold = inl & (R < 4.75)
+line = {k: np.zeros(X.shape) for k in ("violet", "blue", "lava")}
+def laid(u, v, w, d, seed):  # rows of stones w long and d deep: distance to the joint, a number per stone
+    row = np.floor(v / d)
+    q = u / w + 0.5 * (row % 2) + 0.23 * np.sin(row * 7.3)
+    j = np.minimum(np.minimum(q % 1, 1 - q % 1) * w, np.minimum(v / d % 1, 1 - v / d % 1) * d)
+    return j, np.abs(np.sin(np.floor(q) * 12.99 + row * 78.23 + seed) * 43758.5) % 1
+for k, ar in enumerate(areas.AREAS.values()):
+    dep = areas.inside(ar, X, Z)
+    on = dep > 0
+    u, v = areas.local(ar, X, Z)
+    kind = ar[7]
+    if kind == "rings":
+        q, t = np.hypot(u, v), np.arctan2(v, u) / math.tau
+        band = np.floor(q / 0.72)
+        ns = np.maximum(6, np.round(band * 3.4 + 3))
+        sg = t * ns + 0.5 * (band % 2)
+        j = np.minimum(np.minimum(q / 0.72 % 1, 1 - q / 0.72 % 1) * 0.72, np.minimum(sg % 1, 1 - sg % 1) / ns * math.tau * q)
+        n_ = np.abs(np.sin(np.floor(sg) * 12.99 + band * 78.23) * 43758.5) % 1
+    elif kind == "basalt":
+        j, n_ = e2 * 0.5, i2
+    else:
+        j, n_ = laid(u, v, *{"flags": (1.25, 0.85), "bricks": (0.62, 0.34), "planks": (3.2, 0.36)}[kind], k)
+    g_ = smooth(j, 0.012, 0.06)
+    hgt = np.where(on, ar[6] + g_ * (0.05 if kind != "basalt" else 0.12) + (n_ - 0.5) * 0.02 - 0.05, hgt)
+    gap, ident, own = np.where(on, g_, gap), np.where(on, n_, ident), np.where(on, 1, own)
+    tint[on] = ar[8]
+    if ar[9]:
+        l_ = on & (abs(dep - 0.62) < 0.055)
+        if ar[9] == "gold":
+            gold = np.where(on, l_, gold)
+        else:
+            line[ar[9]] = np.maximum(line[ar[9]], l_)
+        hgt = np.where(l_, ar[6] - 0.01, hgt)
+    if kind == "basalt":
+        line["lava"] = np.maximum(line["lava"], on * (1 - smooth(e2, 0.03, 0.09)) * smooth(dep, 0.1, 0.8) * (f2 > -0.2))
 V = np.stack([X, Z, hgt], -1).reshape(-1, 3).astype(np.float32)
 ny, nx = X.shape
 idx = np.arange(ny * nx).reshape(ny, nx)
@@ -369,7 +410,7 @@ me.update()
 me.shade_smooth()
 snow = np.zeros(X.shape)
 if SEA:
-    snow = np.clip(smooth(f1 + f2 * 0.5, -0.7, 0.5) * (1 - 0.75 * road) - np.where(R < 4.75, 0.5, 0), 0, 1)
+    snow = np.clip(smooth(f1 + f2 * 0.5, -0.7, 0.5) * (1 - 0.75 * road) - np.where(R < 4.75, 0.5, 0), 0, 1) * np.where(own > 0, 0.22, 0.2 + 0.8 * smooth(np.maximum(abs(X) / 19, abs(Z - 1) / 13), 0.6, 1.0))
 
 
 def attr(n, a):
@@ -377,11 +418,17 @@ def attr(n, a):
     x.data.foreach_set("value", a.astype(np.float32).ravel())
 
 
-attr("road", np.where(R < 4.75, 1, road))
-attr("id", np.where(R < 4.75, 0.5 + 0.3 * np.sin(np.floor(A / math.tau * nseg) * 12.7 + nseg), i1))
-attr("gap", np.where(R < 4.75, smooth(np.minimum(ring, rad), 0.0, 0.05), smooth(e1, 0.02, 0.2)))
-attr("gold", inl & (R < 4.75))
-attr("grass", np.clip(smooth(f2 + f1 * 0.6, -0.2, 0.8) * (1 - road), 0, 1))
+attr("road", np.where((R < 4.75) | (own > 0), 1, road))
+attr("id", ident)
+attr("gap", gap)
+attr("gold", gold)
+attr("own", own)
+attr("street", (R > 4.75) & (own == 0))
+for n_, l_ in line.items():
+    attr(n_, l_)
+for n_, c_ in zip("rgb", np.moveaxis(tint, -1, 0)):
+    attr("tint_" + n_, c_)
+attr("grass", np.clip(smooth(f2 + f1 * 0.6, -0.2, 0.8) * (1 - road) * (1 - own), 0, 1))
 attr("snow", snow)
 attr("wet", smooth(f1, -0.1, 0.9))
 m = bpy.data.materials.new("ground")
@@ -394,6 +441,11 @@ mid = g.noise(P, 4, 6)
 fine = g.noise(P, 22, 5)
 sto = g.mix(at("id"), (0.05, 0.048, 0.055), (0.19, 0.17, 0.165))
 sto = g.mix(g.ramp(mid, 0.4, 0.7), sto, (0.10, 0.085, 0.075))
+mine = g.new("ShaderNodeCombineXYZ", i={0: at("tint_r"), 1: at("tint_g"), 2: at("tint_b")}).outputs[0]
+mine = g.mix(1.0, mine, g.mix(at("id"), (0.62, 0.62, 0.62), (1.35, 1.35, 1.35)), "MULTIPLY")
+mine = g.mix(g.math("MULTIPLY", g.ramp(mid, 0.45, 0.7), 0.35), mine, (0.05, 0.045, 0.045))
+sto = g.mix(at("street"), sto, g.mix(1.0, sto, (0.42, 0.46, 0.56), "MULTIPLY"))  # the streets are the dark between the places
+sto = g.mix(at("own"), sto, mine)
 gap = at("gap")
 sto = g.mix(gap, (0.018, 0.02, 0.012), sto)
 di = g.mix(g.ramp(mid, 0.35, 0.65), (0.035, 0.024, 0.016), (0.085, 0.06, 0.04))
@@ -401,6 +453,12 @@ di = g.mix(g.math("MULTIPLY", at("grass"), g.ramp(fine, 0.3, 0.6)), di, (0.03, 0
 c = g.mix(at("road"), di, sto)
 c = g.mix(at("gold"), c, (0.8, 0.45, 0.13))
 g.set(b.inputs["Metallic"], at("gold"))
+glow = [((0.45, 0.16, 1.0), at("violet"), 2.2), ((0.14, 0.45, 1.0), at("blue"), 1.8), ((1.0, 0.16, 0.02), at("lava"), 5.0)]
+em = (0.0, 0.0, 0.0)
+for col, where, power in glow:
+    em = g.mix(where, em, tuple(x * power for x in col))
+g.set(b.inputs["Emission Color"], em)
+g.set(b.inputs["Emission Strength"], 1.0)
 c = g.mix(at("snow"), c, (0.62, 0.69, 0.84))
 wet = g.math("MULTIPLY", at("wet"), g.math("SUBTRACT", 1.0, at("snow")))
 r_ = g.math("SUBTRACT", g.math("ADD", 0.42, g.math("MULTIPLY", mid, 0.45)), g.math("MULTIPLY", wet, 0.42), clamp=True)
@@ -414,18 +472,20 @@ log("ground", len(F))
 free = (
     lambda x, z: np.clip((1 - paved(x, z)) * 1.1 - 0.1, 0, 1)
     * (np.hypot(x - SQUARE[0], z - SQUARE[1]) > 4.9)
+    * np.prod([areas.inside(a, x, z) < -0.5 for a in areas.AREAS.values()], axis=0)
     * np.clip(0.35 + np.array([noise.noise(Vector((a * 0.4, b * 0.4, 1))) for a, b in zip(x, z)]) * 1.6, 0, 1)
 )
 pieces = [o for o in sc.collection.objects if o.name.startswith("p")]
 dress.grass(N, free, SEA)
-dress.leaves(N, SEA)
+dress.leaves(N, SEA, areas.height)
 log("ivy", dress.ivy(N, pieces, (PLASTER, STONE, DARKSTONE), SEA))
 dress.titan(N, PIT[1], PIT[2] + 0.5, 1.36, -8)
 pp = [q for q in places() if q[0] == "summon"][0]
 yw = -math.radians(pp[3])
 f = Vector((math.sin(yw), -math.cos(yw), 0))
-SW = (pp[1] + f.x * 0.25, 2.95 * pp[4], pp[2] + f.y * 0.25, 1.74 * pp[4], math.degrees(yw))
-dress.swirl(N, Vector((pp[1], pp[2], 2.95 * pp[4])) + f * 0.12, 1.74 * pp[4], 0, yw)
+UP = areas.height(pp[1], pp[2])
+SW = (pp[1] + f.x * 0.25, UP + 2.95 * pp[4], pp[2] + f.y * 0.25, 1.74 * pp[4], math.degrees(yw))
+dress.swirl(N, Vector((pp[1], pp[2], UP + 2.95 * pp[4])) + f * 0.12, 1.74 * pp[4], 0, yw)
 # ---- light
 FIREC = (1.0, 0.36, 0.10) if not SEA else (1.0, 0.30, 0.09)
 for p, w, r in lights:
@@ -437,7 +497,7 @@ for p, w, r in lights:
     o.location = (p.x, p.z, p.y)
     sc.collection.objects.link(o)
 l = bpy.data.lights.new("moon", "SUN")
-l.energy = 2.6
+l.energy = 3.5
 l.color = (0.50, 0.64, 1.0)
 l.angle = math.radians(2.2)
 o = bpy.data.objects.new("moon", l)
@@ -448,7 +508,7 @@ w = bpy.data.worlds.new("w")
 sc.world = w
 w.use_nodes = True
 w.node_tree.nodes["Background"].inputs[0].default_value = (0.10, 0.15, 0.32, 1)
-w.node_tree.nodes["Background"].inputs[1].default_value = 0.42
+w.node_tree.nodes["Background"].inputs[1].default_value = 0.34
 cam = bpy.data.cameras.new("c")
 cam.sensor_fit = "VERTICAL"
 PT = TOWN["Pitch"]

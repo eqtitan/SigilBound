@@ -74,6 +74,13 @@ static class TownTests
         }
         check(tight.Count == 0, "Town: there is room between the buildings" + (tight.Count == 0 ? "" : " BROKEN " + string.Join(" | ", tight)));
 
+        // Every place stands on ground of its own (owner, 2026-12-28: "contrasting lines between the different areas"): a building
+        // moved without its terrace would stand in the street.
+        var ground = System.Text.RegularExpressions.Regex.Matches(File.ReadAllText(Path.Combine(Root, "../Tools~/scenery/town_areas.py")), @"""(\w+)"": \((-?[\d.]+), (-?[\d.]+), ([\d.]+), ([\d.]+),")
+            .ToDictionary(m => m.Groups[1].Value, m => Enumerable.Range(2, 4).Select(i => float.Parse(m.Groups[i].Value, System.Globalization.CultureInfo.InvariantCulture)).ToArray());
+        var adrift = Town.Places.Where(p => !ground.TryGetValue(p.Id, out var g) || Math.Abs(p.X - g[0]) > g[2] * 0.5f || Math.Abs(p.Z - g[1]) > g[3] * 0.7f).Select(p => p.Id).ToList();
+        check(adrift.Count == 0, "Town: every building stands on its own terrace" + (adrift.Count == 0 ? "" : " BROKEN " + string.Join(", ", adrift)));
+
         // The trail of light starts by the team and ends at the building's door.
         var lost = Town.Places.Where(p => { var t = Town.TrailTo(p); var (ax, az) = Town.Along(t, 0); var (bx, bz) = Town.Along(t, 1); return Math.Abs(ax - Town.SquareX) > 4 || Math.Abs(az - Town.SquareZ) > 4 || Math.Abs(bx - p.X) > p.HalfW + 1 || Math.Abs(bz - (p.Z - p.Foot)) > 1.5; }).Select(p => p.Id).ToList();
         check(lost.Count == 0, "Town: the trail of light runs from the team to the door" + (lost.Count == 0 ? "" : " BROKEN " + string.Join(", ", lost)));
