@@ -150,6 +150,52 @@ namespace Sigilbound.Client
         });
         public static float[] Burst(int n) => Mono(n, (u, v) => { float d = Len(u, v), a = MathF.Atan2(v, u); return C01(1 - d) * (0.4f + 0.6f * MathF.Pow(MathF.Abs(MathF.Cos(a * 6)), 8)); });
         public static float[] Streak(int n) => Mono(n, (u, v) => C01(1 - MathF.Abs(u)) * C01((v + 1) / 2) * (0.6f + 0.4f * MathF.Sin(u * 20)));
+        // A trail of light (SkillFx.Trails.cs), one per element: u runs from the head (-1) to the tail (1), v across. Without a
+        // picture a trail draws as a plain hard-edged bar. Every edge and the tail fade to nothing; the colour is the trail's own,
+        // and the red channel dims it away from the core, so a bright tint makes only the core hot.
+        public static readonly string[] TrailStyles = { "flame", "gale", "tide", "light", "shadow", "physical" };
+        public static float[] Trail(int n, string style)
+        {
+            var px = new float[n * n * 4];
+            for (int y = 0; y < n; y++) for (int x = 0; x < n; x++)
+            {
+                float t = x / (n - 1f), v = y / (n - 1f) * 2 - 1, core, body;
+                float nose = 0.35f + 0.65f * Sm(0, 0.16f, t), tip = Sm(0, 0.04f, t), fade = 1 - t; v /= nose;   // the head comes to a point
+                float Line(float at, float w) { float d = (v - at) / w; return MathF.Exp(-d * d); }
+                switch (style)
+                {
+                    case "flame":   // tongues that lick back and tear into holes
+                    {
+                        float bend = (Fbm(t * 5, 3, 11) - 0.5f) * 0.9f * t, w = 0.42f * (1 - 0.35f * t);
+                        float lick = Fbm(t * 6, v * 2.2f + 9, 23);
+                        body = Line(bend, w) * Sm(0.05f + 0.55f * t, 0.32f + 0.6f * t, lick + 0.25f * Line(bend, 0.3f)); core = Line(bend * 0.7f, 0.13f) * fade * fade; break;
+                    }
+                    case "gale":   // three ribbons of wind that part behind the head
+                    {
+                        float s1 = 0.42f * t * MathF.Sin(t * 7), s2 = -0.55f * t * MathF.Cos(t * 5 + 0.5f), s3 = 0.6f * t * MathF.Cos(t * 4 + 2.2f);
+                        core = Line(s1, 0.09f) * fade; body = core + 0.75f * Line(s2, 0.07f) + 0.6f * Line(s3, 0.055f) + 0.16f * Line(0, 0.45f); break;
+                    }
+                    case "tide":   // a clear stream with a foaming edge and drops that fall behind
+                    {
+                        float bend = 0.18f * MathF.Sin(t * 9) * t, w = 0.34f * (1 - 0.4f * t);
+                        float foam = Sm(0.55f, 0.75f, Fbm(t * 14, v * 5 + 4, 41)) * Line(bend, w * 1.6f);
+                        core = Line(bend - w * 0.5f, 0.07f) * fade; body = 0.5f * Line(bend, w) + 0.55f * Line(bend + w * 0.9f, 0.06f) + core + 0.7f * foam * Sm(0.1f, 0.5f, t); break;
+                    }
+                    case "shadow":   // smoke that curls and thins, hardly any core
+                    {
+                        float bend = 0.3f * MathF.Sin(t * 8 + 1) * t, smoke = Fbm(t * 5 + 2, v * 2.6f + 7, 67);
+                        body = Line(bend, 0.5f) * Sm(0.12f + 0.4f * t, 0.5f + 0.4f * t, smoke + 0.12f); core = 0.7f * Line(bend, 0.1f) * fade * fade; break;
+                    }
+                    case "physical":   // thin scratches of moving steel
+                        core = Line(0.05f, 0.07f) * fade; body = core + 0.5f * Line(-0.32f, 0.05f) * Sm(0.05f, 0.2f, t) + 0.4f * Line(0.4f, 0.04f) * Sm(0.12f, 0.3f, t) + 0.18f * Line(0, 0.42f); break;
+                    default:   // light: a needle in a wide, clean glow
+                        core = Line(0, 0.09f * (1 - 0.5f * t)) * fade; body = core + 0.34f * Line(0, 0.38f * (1 - 0.6f * t)); break;
+                }
+                float rim = 1 - Sm(0.72f, 0.98f, MathF.Abs(v * nose)), a = C01(body) * tip * rim * MathF.Pow(fade, 1.15f), hot = 0.42f + 0.58f * C01(core);
+                int i = (y * n + x) * 4; px[i] = px[i + 1] = px[i + 2] = hot; px[i + 3] = a;
+            }
+            return px;
+        }
         // Soft vertical wisps that tile both ways (every term is periodic over u, v in -1..1): the slow noise
         // scroll on effect pillars (Shaders/SigilFxPillar.shader); breathing light, no hard stripes.
         public static float[] Wisps(int n) => Mono(n, (u, v) =>

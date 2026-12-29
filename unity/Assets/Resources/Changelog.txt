@@ -5,6 +5,9 @@
 # A merged branch's entry goes ON TOP with the merge date, never at the date it was written: the game only shows
 # entries above the last one a player saw (ChangelogTests checks this against Tests~/fixtures/changelog-released.txt).
 
+## 2026-12-29 | Trails of light
+change: Thrown attacks and weapon swings leave trails that look like their element: licking fire, ribbons of wind, foaming water, clean light and curling shadow. They used to be flat bars.
+
 ## 2026-12-28 | Out of the dark
 change: The Hollow look the part: black, glassy armor that catches the light, a deep red edge and more glowing cracks. You can tell their plates, wings and blades apart in the thick of a fight.
 change: Water in the campaign laps along a winding shore with thin foam.
