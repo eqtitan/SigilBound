@@ -126,6 +126,7 @@ namespace Sigilbound.Client
                 bool arms = FxTextures.Arms(gs.Name);
                 _grounded[src] = T(gn, () => FxTextures.Grounded(paint(gn), gn, arms));
             }
+            MakeTrails();
             // Pillars and domes: the FxPillar shader (fresnel falloff, soft top, opacity cap); without it the old
             // additive particle shader, with the tube's vertex alpha giving it the same soft top.
             var pillar = Shader.Find("Sigilbound/FxPillar");
@@ -541,6 +542,7 @@ namespace Sigilbound.Client
             Release(d);
         }
 
+        static readonly AnimationCurve TrailTaper = AnimationCurve.Linear(0, 1, 1, 0);
         // Pooled trail: placed at `at` with its history cleared, then emitting.
         TrailRenderer TakeTrail(Vector3 at, float time, float width, Gradient g)
         {
@@ -550,10 +552,10 @@ namespace Sigilbound.Client
             {
                 var go = new GameObject("Trail"); go.transform.SetParent(transform, false); go.SetActive(false);
                 tr = go.AddComponent<TrailRenderer>(); tr.sharedMaterial = _add; tr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; tr.receiveShadows = false;
-                tr.widthCurve = AnimationCurve.Linear(0, 1, 1, 0); tr.minVertexDistance = 0.05f;
+                tr.minVertexDistance = 0.05f;
                 _trails.Add(tr);
             }
-            tr.transform.position = at; tr.Clear(); tr.time = time; tr.widthMultiplier = width; tr.colorGradient = g; tr.sharedMaterial = _add;
+            tr.transform.position = at; tr.Clear(); tr.time = time; tr.widthMultiplier = width; tr.widthCurve = TrailTaper; tr.colorGradient = g; tr.sharedMaterial = _add;
             tr.gameObject.SetActive(true); tr.emitting = true; FxBudget.Admit(tr, FxBudget.Kind.Path);
             return tr;
         }
@@ -581,7 +583,7 @@ namespace Sigilbound.Client
         {
             float a0 = Random.Range(0, Mathf.PI * 2);
             Vector3 At(float u) { float a = a0 + dir * u * Mathf.PI * 3.2f, r = radius * (0.6f + 0.6f * u); return p + new Vector3(Mathf.Cos(a) * r, height * u, Mathf.Sin(a) * r); }
-            var tr = TakeTrail(At(0), dur * 0.45f, 0.13f * Mathf.Max(0.6f, radius), Grad(Hdr(P.Core, 1.1f), Hdr(P.Main, 0.6f)));
+            var tr = LightTrail(At(0), dur * 0.45f, 0.32f * Mathf.Max(0.6f, radius), P);
             for (float t = 0; t < dur; t += Time.deltaTime) { tr.transform.position = At(t / dur); yield return null; }
             yield return ReleaseTrail(tr);
         }
@@ -709,7 +711,7 @@ namespace Sigilbound.Client
         {
             var P = Of(el);
             bool orb = kind == "orb", bolt = kind == "bolt", arrow = kind == "arrow";
-            var trail = TakeTrail(from, arrow ? 0.12f : bolt ? 0.2f : 0.25f, orb ? 0.3f : arrow ? 0.05f : bolt ? 0.12f : 0.16f, Grad(Hdr(P.Core, 1.2f), Hdr(P.Main, 0.9f)));
+            var trail = LightTrail(from, arrow ? 0.14f : bolt ? 0.24f : 0.28f, orb ? 0.75f : arrow ? 0.22f : bolt ? 0.42f : 0.5f, P);
             float dist = Vector3.Distance(from, to);
             float dur = (float)Sigilbound.Core.Impact.FlightTime(kind, dist), arc = (arrow ? 0.05f : bolt ? 0.03f : 0.14f) * dist; // speed-based; arc relative to distance
             float acc = 0, rate = arrow ? 14 : bolt ? 35 : 45; var prev = from;
@@ -1124,7 +1126,7 @@ namespace Sigilbound.Client
         public void WeaponTrail(Transform hand, Element el, float dur = 0.45f, bool ash = false) { if (hand != null) StartCoroutine(TrailRoutine(hand, ash ? ASH_FIRE : Of(el), dur, ash)); }
         IEnumerator TrailRoutine(Transform hand, Pal P, float dur, bool soft)
         {
-            var tr = soft ? AshTrail(hand.position, 0.16f, 0.08f, P) : TakeTrail(hand.position, 0.18f, 0.14f, Grad(Hdr(P.Core, 1.3f), Hdr(P.Main, 0.6f)));
+            var tr = soft ? AshTrail(hand.position, 0.16f, 0.08f, P) : LightTrail(hand.position, 0.2f, 0.4f, P);
             for (float t = 0; t < dur && hand != null; t += Time.deltaTime) { tr.transform.position = hand.position; yield return null; }
             yield return ReleaseTrail(tr);
         }
