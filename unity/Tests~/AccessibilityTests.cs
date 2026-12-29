@@ -228,7 +228,7 @@ static class AccessibilityTests
 
         // ---------- battle cues without colour (ACCESSIBILITY_AND_L10N.md A1/A2; L164, L165) ----------
         string bars = Src("BattleController.Bars.cs");
-        string badgeArea = Between(bars, "var badge = new Rect(r.x, by, bS, bS);", "float bx = r.x + bS + 3");
+        string badgeArea = Between(bars, "var (back, badge, bb, hp, tm) = BarParts(boss, r0);", "if (seen) BossSeen.Glyph = true;");
         check(badgeArea.Contains("Icons.ForElement(u.El)") && badgeArea.Contains("new Rect(badge.center.x - iS / 2, iy, iS, iS)") && bars.Contains("float iconsX = r.x + bS + 2;"),
             "a11y: every battle bar shows its element as a glyph above the level badge (the icon row's free cell), not by the badge colour alone");
         check(bars.Contains("isBuff ? Palette.BuffFrame : Palette.Bad, isBuff ? Mathf.RoundToInt(iS / 2) : 1") && pal.Contains("Accessibility.BuffFrame(Access.ColourMode)"),
