@@ -2837,7 +2837,13 @@ namespace Sigilbound.Client
         // UNRELIABLE (shown, never passed) when the A/A noise reaches half of either; "exempt forge" on the A1 forge floor
         // (the burning ruins and the Sigil Forge, flagstones meant to differ). tools/unity-smoke-check.sh fails the proof on
         // BROKEN and lists UNRELIABLE stops.
-        public const float FloorSeamMaxDL = 0.06f, FloorSeamMaxHue = 3f;
+        // A side's value is the mean of its middle half, not its median: the graded picture's darks come in steps as wide as the
+        // hue limit on the build machine's software renderer (green 13 or 21, nothing between), and the median jumped a whole step between
+        // runs (14-3: gap 0.4, then 7.3, L441). Points outside the edge must show the same ground in A and B; where they don't,
+        // a pebble, tuft or its shadow lies there, and both pictures skip them (skip=). Over a third skipped is BROKEN.
+        public const float FloorSeamMaxDL = 0.06f, FloorSeamMaxHue = 3f, FloorSeamMaxSkip = 1 / 3f;
+        const int SeamSame = 12;   // of 255, the largest channel: well over the A/A noise, well under a tuft
+        struct SeamPoint { public int Angle; public bool Inside; public Color32 C; }
         struct Seam { public double DL, Fl, Ol; public double[] Chi, Cho; public int N; }
         // Units and effects are switched off for the three seam pictures (L442; they come back before the next frame, so the
         // scene shot itself shows them): every enabled renderer outside the arena scenery (heroes and foes with their rings,
@@ -2858,46 +2864,56 @@ namespace Sigilbound.Client
             }
         }
         void RestoreAfterSeam() { foreach (var r in _seamHidden) if (r != null) r.enabled = true; _seamHidden.Clear(); }
-        Seam? FloorMeasure(Texture2D tex, out string why)
+        // The ground's colours at the floor's edge, inside and outside: the same points in the same order in every picture of a frame.
+        System.Collections.Generic.List<SeamPoint> SeamPoints(Texture2D tex, out string why)
         {
             why = null;
             var L = Arena != null ? Arena.Layout : null; var cam = Arena != null ? Arena.Cam : null;
             if (L == null || cam == null || L.Titan || Scenery.FloorOff) { why = "no floor"; return null; }
             bool forge = L.Biome != null && L.Biome.Forge;
             var px = tex.GetPixels32(); int W = tex.width, H = tex.height;
-            var ratios = new System.Collections.Generic.List<double>();
-            var inR = new System.Collections.Generic.List<double>[3]; var outR = new System.Collections.Generic.List<double>[3];
-            for (int i = 0; i < 3; i++) { inR[i] = new System.Collections.Generic.List<double>(); outR[i] = new System.Collections.Generic.List<double>(); }
-            var inL = new System.Collections.Generic.List<double>(); var outL = new System.Collections.Generic.List<double>();
-            bool Read(double ang, double ring, out Color32 c)
+            var pts = new System.Collections.Generic.List<SeamPoint>();
+            void Read(int a, double ang, double ring, bool inside)
             {
-                c = default;
                 var (x, z) = ArenaFloor.At(ang, ring);
                 var sp = cam.WorldToViewportPoint(new Vector3((float)x, L.Height((float)x, (float)z) + ArenaFloor.Lift, (float)z));
-                if (sp.z <= 0 || sp.x < 0.02f || sp.x > 0.98f || sp.y < 0.22f || sp.y > 0.9f) return false;   // HUD: skill bar below, turn bar above
-                c = px[Mathf.Clamp((int)(sp.y * H), 0, H - 1) * W + Mathf.Clamp((int)(sp.x * W), 0, W - 1)];
-                return true;
+                if (sp.z <= 0 || sp.x < 0.02f || sp.x > 0.98f || sp.y < 0.22f || sp.y > 0.9f) return;   // HUD: skill bar below, turn bar above
+                pts.Add(new SeamPoint { Angle = a, Inside = inside, C = px[Mathf.Clamp((int)(sp.y * H), 0, H - 1) * W + Mathf.Clamp((int)(sp.x * W), 0, W - 1)] });
             }
-            static double Lu(Color32 c) => 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
             for (int a = 0; a < 180; a++)
             {
                 double ang = a / 180.0 * System.Math.PI * 2, e = ArenaFloor.Edge(ang, L.Seed, forge);
-                double si = 0, so = 0; int ni = 0, no = 0;
-                foreach (double d in new[] { 0.08, 0.14, 0.2 })
-                {
-                    if (Read(ang, e - d, out var ci)) { si += Lu(ci); ni++; inL.Add(Lu(ci)); inR[0].Add(ci.r); inR[1].Add(ci.g); inR[2].Add(ci.b); }
-                    if (Read(ang, e + d, out var co)) { so += Lu(co); no++; outL.Add(Lu(co)); outR[0].Add(co.r); outR[1].Add(co.g); outR[2].Add(co.b); }
-                }
-                if (ni > 0 && no > 0 && so > 1) ratios.Add((si / ni) / (so / no));
+                foreach (double d in new[] { 0.08, 0.14, 0.2 }) { Read(a, ang, e - d, true); Read(a, ang, e + d, false); }
             }
-            double Med(System.Collections.Generic.List<double> l) { if (l.Count == 0) return 0; l.Sort(); return l[l.Count / 2]; }
-            if (ratios.Count < 24) { why = $"n={ratios.Count} too few edge angles on screen"; return null; }
-            double[] Chroma(System.Collections.Generic.List<double>[] r)
+            return pts;
+        }
+        static bool SeamDiffers(Color32 a, Color32 b) => Mathf.Max(Mathf.Abs(a.r - b.r), Mathf.Max(Mathf.Abs(a.g - b.g), Mathf.Abs(a.b - b.b))) > SeamSame;
+        static double MiddleHalf(System.Collections.Generic.List<double> l)
+        {
+            if (l.Count == 0) return 0;
+            l.Sort(); int cut = l.Count / 4; double sum = 0;
+            for (int i = cut; i < l.Count - cut; i++) sum += l[i];
+            return sum / (l.Count - 2 * cut);
+        }
+        static Seam? FloorMeasure(System.Collections.Generic.List<SeamPoint> pts, bool[] skip, out string why)
+        {
+            why = null;
+            static double Lu(Color32 c) => 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
+            var kept = pts.Where((p, i) => skip == null || !skip[i]).ToList();
+            var ratios = new System.Collections.Generic.List<double>();
+            foreach (var g in kept.GroupBy(p => p.Angle))
             {
-                double cr = Med(r[0]), cg = Med(r[1]), cb = Med(r[2]), t = System.Math.Max(1, cr + cg + cb);
+                var si = g.Where(p => p.Inside).Select(p => Lu(p.C)).ToList(); var so = g.Where(p => !p.Inside).Select(p => Lu(p.C)).ToList();
+                if (si.Count > 0 && so.Count > 0 && so.Sum() > 1) ratios.Add(si.Average() / so.Average());
+            }
+            if (ratios.Count < 24) { why = $"n={ratios.Count} too few edge angles on screen"; return null; }
+            double Side(bool inside, System.Func<Color32, double> v) => MiddleHalf(kept.Where(p => p.Inside == inside).Select(p => v(p.C)).ToList());
+            double[] Chroma(bool inside)
+            {
+                double cr = Side(inside, c => c.r), cg = Side(inside, c => c.g), cb = Side(inside, c => c.b), t = System.Math.Max(1, cr + cg + cb);
                 return new[] { cr / t, cg / t, cb / t };
             }
-            return new Seam { DL = Med(ratios) - 1, Fl = Med(inL), Ol = Med(outL), Chi = Chroma(inR), Cho = Chroma(outR), N = ratios.Count };
+            return new Seam { DL = MiddleHalf(ratios) - 1, Fl = Side(true, Lu), Ol = Side(false, Lu), Chi = Chroma(true), Cho = Chroma(false), N = ratios.Count };
         }
         // the largest per-channel chromaticity gap inside vs outside, in points of 100 (minus the baseline's own gap when given)
         static double HueGap(Seam s, Seam? b = null)
@@ -2921,10 +2937,10 @@ namespace Sigilbound.Client
             finally { cam.targetTexture = prevT; RenderTexture.active = prevA; RenderTexture.ReleaseTemporary(rt); }
             return tex;
         }
-        Seam? MeasurePicture(Camera cam, out string why)
+        System.Collections.Generic.List<SeamPoint> SeamPicture(Camera cam, out string why)
         {
             var tex = CameraPicture(cam);
-            try { return FloorMeasure(tex, out why); } finally { Destroy(tex); }
+            try { return SeamPoints(tex, out why); } finally { Destroy(tex); }
         }
         IEnumerator FloorSeam(string name)
         {
@@ -2942,21 +2958,30 @@ namespace Sigilbound.Client
             // one frame, three pictures: nothing in the battle advances between them (no Update runs between the renders)
             float keepScale = Time.timeScale; Time.timeScale = 0f;
             HideForSeam();   // units and effects off for A, A and B, back on after (L442)
-            Seam? a = null, a2 = null, b = null; string why = null, bwhy = "no floor renderer";
+            System.Collections.Generic.List<SeamPoint> pa = null, pa2 = null, pb = null; string why = null, bwhy = "no floor renderer";
             try
             {
-                a = MeasurePicture(cam, out why);
-                a2 = MeasurePicture(cam, out _);
+                pa = SeamPicture(cam, out why);
+                pa2 = SeamPicture(cam, out _);
                 if (field != null)
                 {
                     var mats = field.sharedMaterials;
                     field.sharedMaterials = new[] { mats[0] };   // a submesh with no material is not drawn: floor and clutter off
                     if (clutter != null) clutter.SetActive(false);
-                    try { b = MeasurePicture(cam, out bwhy); }
+                    try { pb = SeamPicture(cam, out bwhy); }
                     finally { field.sharedMaterials = mats; if (clutter != null) clutter.SetActive(true); }
                 }
             }
             finally { Time.timeScale = keepScale; RestoreAfterSeam(); }
+            bool[] skip = null; double skipped = 0;
+            if (pa != null && pb != null)
+            {
+                skip = pa.Select((p, i) => !p.Inside && SeamDiffers(p.C, pb[i].C)).ToArray();
+                skipped = skip.Count(k => k) / (double)System.Math.Max(1, pa.Count(p => !p.Inside));
+            }
+            // a skip that empties the ring is the floor's own fault: measure without it then, and fail below
+            bool covered = skipped > FloorSeamMaxSkip; if (covered) skip = null;
+            Seam? a = pa != null ? FloorMeasure(pa, skip, out why) : null, a2 = pa2 != null ? FloorMeasure(pa2, skip, out _) : null, b = pb != null ? FloorMeasure(pb, skip, out bwhy) : null;
             if (!a.HasValue) { ShotLog($"SBFLOOR {name} {why}"); yield break; }
             var s = a.Value;
             string head = $"SBFLOOR {name} floorL={s.Fl:0.0} fieldL={s.Ol:0.0} dL={s.DL * 100:+0.0;-0.0}% dHue={HueGap(s):0.0}";
@@ -2965,9 +2990,9 @@ namespace Sigilbound.Client
             double gL = (s.DL + 1) / (bv.DL + 1) - 1, gH = HueGap(s, bv);
             double nL = a2.HasValue ? (s.DL + 1) / (a2.Value.DL + 1) - 1 : 1, nH = a2.HasValue ? HueGap(s, a2.Value) : 100;
             bool unreliable = System.Math.Abs(nL) >= FloorSeamMaxDL / 2 || nH >= FloorSeamMaxHue / 2;
-            bool broken = !forge && !unreliable && (System.Math.Abs(gL) > FloorSeamMaxDL || gH > FloorSeamMaxHue);
-            string verdict = forge ? "exempt forge" : unreliable ? "UNRELIABLE" : broken ? "BROKEN" : "ok";
-            ShotLog($"{head} base dL={bv.DL * 100:+0.0;-0.0}% dHue={HueGap(bv):0.0} gap dL={gL * 100:+0.0;-0.0}% dHue={gH:0.0} noise dL={nL * 100:+0.0;-0.0}% dHue={nH:0.0} n={s.N} hidden=units:{_seamUnits} fx:{_seamFx} order=shot,seam,2frames,metrics {verdict}");
+            bool broken = !forge && (covered || !unreliable && (System.Math.Abs(gL) > FloorSeamMaxDL || gH > FloorSeamMaxHue));
+            string verdict = forge ? "exempt forge" : broken ? "BROKEN" : unreliable ? "UNRELIABLE" : "ok";
+            ShotLog($"{head} base dL={bv.DL * 100:+0.0;-0.0}% dHue={HueGap(bv):0.0} gap dL={gL * 100:+0.0;-0.0}% dHue={gH:0.0} noise dL={nL * 100:+0.0;-0.0}% dHue={nH:0.0} n={s.N} skip={skipped * 100:0}% hidden=units:{_seamUnits} fx:{_seamFx} order=shot,seam,2frames,metrics {verdict}");
         }
 
         IEnumerator HeroLuma(string name)
