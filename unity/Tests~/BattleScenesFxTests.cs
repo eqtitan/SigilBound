@@ -711,6 +711,7 @@ static class BattleScenesFxTests
         string C(string f) => File.ReadAllText(Path.Combine(root, "Assets", "Sigilbound", "Client", f));
         var fx = C("SkillFx.cs"); var arena = C("ArenaReact.cs"); var shader = C(Path.Combine("Shaders", "SigilCharacterPainted.shader"));
         var models = C("HeroModels.cs"); var vfx = C("Vfx.cs"); var bars = C("BattleController.Bars.cs");
+#if SB_FXTEX   // the sims job checks out Tests~ and Core alone (CoreTests.csproj)
         // Trails: a trail with no picture draws as a flat bar (owner, 2026-12-29). Every element has one that fades to nothing on
         // both long edges and at the tail, and only LightTrail and Ashmira's own trail take a trail from the pool.
         var bars2 = new List<string>(); const int tn = 128;
@@ -724,6 +725,7 @@ static class BattleScenesFxTests
         var trailSrc = string.Join("\n", Directory.GetFiles(Path.Combine(root, "Assets", "Sigilbound", "Client"), "SkillFx*.cs").Select(File.ReadAllText));
         check(bars2.Count == 0 && Regex.Matches(trailSrc, @"= TakeTrail\(").Count == 2 && trailSrc.Contains("tr.sharedMaterial = _trailMats[StyleOf(p)]") && Enum.GetNames(typeof(Element)).All(e => Sigilbound.Client.FxTextures.TrailStyles.Contains(e.ToLowerInvariant())),
             "trails: every element's trail has a picture with soft edges and a fading tail, and no trail is drawn as a bare strip" + (bars2.Count > 0 ? ": " + string.Join("; ", bars2) : ""));
+#endif
         check(!fx.Contains("GroundFx(_dot") && fx.Contains("_grounded.TryGetValue(tex, out var flat)") && fx.Contains("FxTextures.GroundSet")
               && Regex.Matches(fx, @"GroundFx\(_(\w+),").Cast<Match>().Select(m => m.Groups[1].Value).All(t => GroundNames.Contains(t)),
             "E2 ground decals: every texture GroundFx lays down has a grounded copy, used whenever it lies on the ground; no dot plates");
