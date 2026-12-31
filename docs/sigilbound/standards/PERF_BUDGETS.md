@@ -30,6 +30,10 @@ to three. On a software renderer a two-second capture of stage 5-1 costs about 1
 the PC build forced anisotropic filtering, L540). The cost on a phone is not measured. The 11 textures are estimated at 6.9 MB of APK.
 Low keeps the plain paint, so it is the fallback if a phone can't hold its frame rate.
 
+**Sky light and moving water (2026-12-31, Medium and up):** the sky light is three numbers per colour in the ambient probe: no texture, pass, draw or shader
+variant. The sea is the same one draw as before with a dearer pixel (three waves per vertex, a few noise reads, no texture reads for the
+waves) on a 193 x 15 grid. The cost on a phone is not measured. Low keeps the flat light and the painted sea, so it is the fallback.
+
 **Moving card paintings (Battle and Trials pages only):** each card is one quad drawn into its own texture, 30 times a second at most: six
 cards are about 1.3 million pixels on a 2340x1080 screen, with 2 to 6 texture reads and some arithmetic each (Low: 2 reads, lights
 only). The textures take about 5 MB while the page is open. The cost on a phone is not measured.

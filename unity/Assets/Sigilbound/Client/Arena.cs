@@ -117,6 +117,7 @@ namespace Sigilbound.Client
                 if (pitch > max) rot = Quaternion.AngleAxis((pitch - max) * _ovW, rot * Vector3.right) * rot;
             }
             SurfaceKit.Wind(!Access.ReduceMotion);
+            SkyAmbient.Refresh(Quality.I != null ? Quality.I.Tier : 2, TownStands);
             SurfaceKit.Clouds((float)ArenaLife.CloudShade(Layout?.Light, Layout == null || Layout.Titan, Access.ReduceMotion));
             Cam.transform.position = pos + Vfx.ShakeOffset * shakeK; Cam.transform.rotation = rot; Cam.fieldOfView = fov;
         }
@@ -499,6 +500,7 @@ namespace Sigilbound.Client
         static string MenuKey(int chapter, int tier, SceneLight li) =>
             $"{chapter}|{tier}|{Mathf.RoundToInt(li.SkyElevation / 3f)}|{Mathf.RoundToInt(li.SunYaw / 5f)}|{Mathf.RoundToInt(li.SunPitch / 3f)}|{li.Night}|{li.DiscMoon}";
 
+        public bool TownStands;   // the home town is up (TownView): its own flat light
         public System.Action BeforeBuild;   // the home town puts the arena's light back before a new arena reads or sets it (TownView)
         public void Build(int chapter, bool titan, bool interactive = false, int stage = -1, bool hard = false)
         {
@@ -586,6 +588,9 @@ namespace Sigilbound.Client
             bool lightOff = titan || !BattleLight.ShaderOn;
             Shader.SetGlobalFloat(EdgeId, lightOff ? 0f : (float)BattleLight.Edge(li.Mood, li.Night, li.WorldTint));
             Shader.SetGlobalFloat(LiftId, lightOff ? 0f : (float)BattleLight.Lift);
+            // The sky's light (Core/SkyLight): from the colours the sky and the ground are painted with, for the menus' kept arena too.
+            float sunYaw = li.DiscYaw * Mathf.Deg2Rad;
+            SkyAmbient.Scene(skyT != default ? skyT : top, skyH != default ? skyH : bottom, ground, new Vector3(Mathf.Sin(sunYaw), 0, Mathf.Cos(sunYaw)), titan);
             // The sky (painted clouds) and the distant ridges are painted arcs built with the scenery.
             if (reuse)
             {

@@ -239,6 +239,7 @@ static class Program
         LairRevealTests.Run(Check);
         SceneGenTests.Run(Check);
         SurfaceTests.Run(Check);
+        SkyWaterTests.Run(Check);
         SkyTests.Run(Check);
         SaveSafetyTests.Run(Check);
         RelicTests.Run(Check);
