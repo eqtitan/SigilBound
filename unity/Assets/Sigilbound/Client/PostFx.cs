@@ -17,21 +17,21 @@ namespace Sigilbound.Client
         sealed class Grade { public float Temp, Tint, Sat = 1, Contrast, ShHue = 220, ShAmt, HiHue = 40, HiAmt, Balance, Day = 0.25f; }
         static readonly Grade[] Themes =
         {
-            new Grade { Temp = 0.12f, ShHue = 235, ShAmt = 0.10f, HiHue = 32, HiAmt = 0.10f, Contrast = 0.10f, Sat = 1.03f },  // dusk forest
-            new Grade { Temp = -0.06f, ShHue = 195, ShAmt = 0.12f, HiHue = 35, HiAmt = 0.07f, Contrast = 0.08f },              // teal shore
-            new Grade { Temp = 0.10f, ShHue = 215, ShAmt = 0.09f, HiHue = 30, HiAmt = 0.10f, Contrast = 0.12f, Sat = 0.98f },  // red badlands
+            new Grade { Temp = 0.12f, ShHue = 235, ShAmt = 0.10f, HiHue = 32, HiAmt = 0.10f, Contrast = 0.10f, Sat = 1.03f, Day = 0.4f },  // dusk forest
+            new Grade { Temp = -0.06f, ShHue = 195, ShAmt = 0.12f, HiHue = 35, HiAmt = 0.07f, Contrast = 0.08f, Day = 0.4f },              // teal shore
+            new Grade { Temp = 0.10f, ShHue = 215, ShAmt = 0.09f, HiHue = 30, HiAmt = 0.10f, Contrast = 0.12f, Sat = 0.98f, Day = 0.55f },  // red badlands
             new Grade { Tint = -0.06f, ShHue = 165, ShAmt = 0.12f, HiHue = 58, HiAmt = 0.06f, Contrast = 0.06f, Sat = 0.94f }, // green marsh
             new Grade { Temp = 0.10f, ShHue = 260, ShAmt = 0.09f, HiHue = 45, HiAmt = 0.14f, Contrast = 0.10f },               // gold ruins
             new Grade { ShHue = 275, ShAmt = 0.09f, HiHue = 335, HiAmt = 0.06f, Contrast = 0.05f, Sat = 1.03f },               // blossom forest
             new Grade { Temp = -0.20f, ShHue = 225, ShAmt = 0.16f, HiHue = 200, HiAmt = 0.05f, Contrast = 0.09f, Sat = 0.88f },// moonlit shore
             new Grade { ShHue = 268, ShAmt = 0.14f, HiHue = 340, HiAmt = 0.07f, Contrast = 0.11f, Day = 0.4f },                            // amethyst badlands
             new Grade { ShHue = 182, ShAmt = 0.15f, HiHue = 175, HiAmt = 0.05f, Contrast = 0.09f, Sat = 0.96f, Day = 0.45f },               // glow marsh
-            new Grade { Temp = 0.18f, ShHue = 200, ShAmt = 0.07f, HiHue = 26, HiAmt = 0.16f, Contrast = 0.15f },               // burning ruins
+            new Grade { Temp = 0.18f, ShHue = 200, ShAmt = 0.07f, HiHue = 26, HiAmt = 0.16f, Contrast = 0.15f, Day = 0.5f },               // burning ruins
             // act 2
-            new Grade { Temp = 0.08f, ShHue = 210, ShAmt = 0.12f, HiHue = 36, HiAmt = 0.12f, Contrast = 0.1f },                // saltreach harbor
+            new Grade { Temp = 0.08f, ShHue = 210, ShAmt = 0.12f, HiHue = 36, HiAmt = 0.12f, Contrast = 0.1f, Day = 0.4f },                // saltreach harbor
             new Grade { Tint = -0.08f, ShHue = 150, ShAmt = 0.16f, HiHue = 80, HiAmt = 0.05f, Contrast = 0.12f, Sat = 0.85f, Day = 0.85f },  // black fens
             new Grade { Temp = -0.1f, ShHue = 230, ShAmt = 0.12f, HiHue = 210, HiAmt = 0.06f, Contrast = 0.08f, Sat = 0.8f, Day = 0.4f },   // wraithmoor barrows
-            new Grade { Temp = 0.22f, ShHue = 350, ShAmt = 0.1f, HiHue = 24, HiAmt = 0.18f, Contrast = 0.16f, Sat = 1.05f },   // ember groves
+            new Grade { Temp = 0.22f, ShHue = 350, ShAmt = 0.1f, HiHue = 24, HiAmt = 0.18f, Contrast = 0.16f, Sat = 1.05f, Day = 0.6f },   // ember groves
             new Grade { Temp = -0.18f, ShHue = 215, ShAmt = 0.16f, HiHue = 200, HiAmt = 0.08f, Contrast = 0.14f, Sat = 0.82f, Day = 0.75f }, // storm coast
             new Grade { Temp = 0.04f, ShHue = 205, ShAmt = 0.08f, HiHue = 45, HiAmt = 0.08f, Contrast = 0.06f, Sat = 0.9f },   // glass desert (theme 15)
             new Grade { Temp = -0.16f, ShHue = 222, ShAmt = 0.15f, HiHue = 205, HiAmt = 0.06f, Contrast = 0.12f, Sat = 0.84f }, // stormcrown crag (theme 16)
