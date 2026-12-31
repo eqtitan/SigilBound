@@ -241,7 +241,7 @@ namespace Sigilbound.Core
                 L.SunYaw = (float)SolarClock.Wrap180(L.DiscYaw + 180);
             }
             // the world darkens with the mood; the heroes' light keeps a floor so they read on every stage
-            L.WorldTint = mood switch { Mood.Late => 0.97f, Mood.Golden => 0.93f, Mood.Dusk => 0.86f, Mood.Night => 0.7f, _ => 1f };
+            L.WorldTint = mood switch { Mood.Late => 0.97f, Mood.Golden => 0.93f, Mood.Dusk => 0.92f, Mood.Night => 0.88f, _ => 1f };
             L.LaneTint = (float)Math.Pow(L.WorldTint, 0.4);      // the ring keeps more of its value (a lit arena)
             L.Sun = (b.Storm && !titan ? 0.97f : 1.15f) * Math.Max(0.88f, light);
             if (real && L.DiscMoon) L.Sun *= 0.9f;   // the real moon: a dimmer, cool light (Arena tints it)
@@ -249,9 +249,9 @@ namespace Sigilbound.Core
             if (real)
             {
                 // The band's own light (L060): day reads as day, dawn and dusk warm and low, night cool and dim. A stop that
-                // is night by design keeps its authored strength (its lair reveal was lit for it) and gains the front fill.
+                // is night by design keeps its authored key (its lair reveal was lit for it) and gains the night's ambient and front fill.
                 L.Look = SkyLook.Of(mood, L.SunPitch, L.DiscMoon, b.Storm); L.HasLook = true;
-                if (!designNight) { L.Sun = L.Look.Sun; L.Ambient = L.Look.Ambient; }
+                L.Ambient = L.Look.Ambient; if (!designNight) L.Sun = L.Look.Sun;
             }
             // a floor for the lit lane: L* 16 (Y about 0.022) under this light
             double lit = LaneAlbedo(b, L) * Light(L);

@@ -9,9 +9,16 @@ export const SHAPES = {
   tablet: { w: 2048, h: 1536, quick: 1 / 2, phone: true, dpi: 264 },
   desktop: { w: 1920, h: 1080, quick: 2 / 3, phone: false },
 };
+// The hour the sky is lit for (the player's game follows their real sun): New York on 29 November, sunset about 16:30.
+export const CLOCKS = { noon: '12:00', golden: '15:45', dusk: '16:40', night: '21:50' };
+export function clockOf(v) {
+  const t = CLOCKS[v] ?? v;
+  if (!/^([01]?\d|2[0-3]):[0-5]\d$/.test(t)) throw new Error(`--clock ${v}: use ${Object.keys(CLOCKS).join(', ')} or HH:MM`);
+  return t;
+}
 export function parseArgs(argv) {
   const o = { stops: [], out: 'look-out', player: 'preview', shape: 'owner', tier: 'High', save: 'mid', jobs: 1, timeout: 600 };
-  const flags = new Set(['full', 'models', 'help']), values = new Set(['out', 'src', 'player', 'playerCommit', 'shape', 'tier', 'save', 'team', 'settle', 'jobs', 'timeout']);
+  const flags = new Set(['full', 'models', 'help']), values = new Set(['out', 'src', 'player', 'playerCommit', 'shape', 'tier', 'save', 'team', 'settle', 'jobs', 'timeout', 'clock', 'chapter']);
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (!a.startsWith('--')) { o.stops.push(...a.split(';').filter(Boolean)); continue; }
@@ -20,6 +27,7 @@ export function parseArgs(argv) {
     else if (values.has(name)) { const v = inline ?? argv[++i]; if (v === undefined) throw new Error(`--${name} needs a value`); o[name] = v; }
     else throw new Error(`unknown option --${name}`);
   }
+  if (o.clock) o.clock = clockOf(o.clock);
   o.jobs = Math.max(1, Number(o.jobs) || 1);
   return o;
 }
