@@ -154,11 +154,12 @@ namespace Sigilbound.Client
 #endif
             SkillFx.I?.SetTier(Tier);
             PostFx.SetTier(Tier);
-            // Low: up to 10 high-detail heroes on screen, so skinning takes 2 bones per vertex and the hero
-            // materials drop their normal maps (PLAN step 58).
-#if UNITY_2019_3_OR_NEWER
-            QualitySettings.skinWeights = Tier == 0 ? SkinWeights.TwoBones : SkinWeights.FourBones;
-#endif
+            // Four bones per vertex on every tier, and never changed while the game runs. Low used to take two: a phone kept
+            // the weights of a model loaded on Low cut and scaled up for two bones, and when Auto went back to Medium as the
+            // fight ended it drew them with four, so the weights added up to 1.5 and the heroes on the victory screen burst
+            // into shards (owner's phone, 2026-12-31, L545).
+            QualitySettings.skinWeights = SkinWeights.FourBones;
+            // Low: up to 10 high-detail heroes on screen, so the hero materials drop their normal maps (PLAN step 58).
             HeroModels.SetLowDetail(Tier == 0);
             _settle = 3f; _pending = -1;
             Auto.Applied(Time.unscaledTime, Tier);

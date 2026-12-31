@@ -18,7 +18,7 @@ export function clockOf(v) {
 }
 export function parseArgs(argv) {
   const o = { stops: [], out: 'look-out', player: 'preview', shape: 'owner', tier: 'High', save: 'mid', jobs: 1, timeout: 600 };
-  const flags = new Set(['full', 'models', 'help']), values = new Set(['out', 'src', 'player', 'playerCommit', 'shape', 'tier', 'save', 'team', 'settle', 'jobs', 'timeout', 'clock', 'chapter']);
+  const flags = new Set(['full', 'models', 'help']), values = new Set(['out', 'src', 'player', 'playerCommit', 'shape', 'tier', 'endTier', 'save', 'team', 'settle', 'jobs', 'timeout', 'clock', 'chapter']);
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (!a.startsWith('--')) { o.stops.push(...a.split(';').filter(Boolean)); continue; }

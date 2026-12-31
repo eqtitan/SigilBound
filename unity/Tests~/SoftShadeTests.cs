@@ -63,8 +63,10 @@ static class SoftShadeTests
               && sh.Contains("atten = lerp(atten, 1.0, _SoftShade * inSoft * i.color.a);") && Regex.Matches(sh, @"\binSoft\b").Count == 2,
             "soft shade: the painted shader declares the rect off the texture and share 0, and uses them on the shadow term alone");
         string models = File.ReadAllText(Path.Combine(client, "HeroModels.cs"));
-        check(models.Contains("FourBonesOnLow = new HashSet<string> { \"ansel\" }") && models.Contains("FourBonesOnLow.Contains(id)) smr.quality = SkinQuality.Bone4"),
-            "low quality: Ansel's robe keeps four bones a point (L525), every other hero two");
+        // A model loaded for two bones a point and later drawn with four bursts into shards on the phone (L545), so nothing may change the count
+        var bones = Directory.GetFiles(client, "*.cs", SearchOption.AllDirectories).SelectMany(f => Regex.Matches(Regex.Replace(File.ReadAllText(f), "//[^\n]*", ""), @"(skinWeights\s*=[^;]*|SkinWeights\.\w+|SkinQuality\.\w+|SetQualityLevel\s*\()").Cast<Match>().Select(m => m.Value)).Distinct().ToList();
+        check(bones.Count == 1 && bones[0] == "skinWeights = SkinWeights.FourBones",
+            $"skinning: four bones a point on every quality level, set in one place and never changed while the game runs (L545; found: {string.Join(" | ", bones)})");
         // Dark cloth (L487): 1 at the default, so no other hero changes; only marked cloth of the listed heroes keeps less of the two lifts
         check(sh.Contains("Range(0, 1)) = 1\n        // Soft face shadow, per hero".Replace("\n", sh.Contains("\r\n") ? "\r\n" : "\n")) && sh.Contains("            float _ClothLift;") && Regex.Matches(sh, @"float cloth = lerp\(_ClothLift, 1\.0, i\.color\.g\);").Count == 2
               && Regex.Matches(sh, @"cloth \* _SigilLift \* saturate").Count == 2 && sh.Contains("float darkness = cloth * (1.0 - smoothstep(kDarkLo, kDarkHi, lumG));")
