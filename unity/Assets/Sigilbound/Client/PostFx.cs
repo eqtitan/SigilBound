@@ -139,10 +139,10 @@ namespace Sigilbound.Client
 #if SB_URP
             Ensure();
             var g = !battle ? Neutral : titan ? Titan : Themes[Mathf.Clamp(Sigilbound.Core.GameData.ThemeOf(chapter), 0, Themes.Length - 1)];
-            float temp = g.Temp - (night ? 0.14f : 0), sat = g.Sat * (night ? 0.9f : 1), contrast = g.Contrast + (night ? 0.04f : 0);
+            float temp = g.Temp - (night ? 0.06f : 0), sat = g.Sat * (night ? 0.94f : 1), contrast = g.Contrast + (night ? 0.04f : 0);
             _wb.temperature.Override(temp * 60f); _wb.tint.Override(g.Tint * 60f);
             _color.saturation.Override((sat - 1) * 100f); _color.contrast.Override(contrast * 100f);
-            _split.shadows.Override(night ? Toned(228, g.ShAmt + 0.05f) : Toned(g.ShHue, g.ShAmt)); _split.highlights.Override(Toned(g.HiHue, g.HiAmt)); _split.balance.Override(g.Balance * 100f);
+            _split.shadows.Override(night ? Toned(228, g.ShAmt) : Toned(g.ShHue, g.ShAmt)); _split.highlights.Override(Toned(g.HiHue, g.HiAmt)); _split.balance.Override(g.Balance * 100f);
 #endif
         }
         // SplitToning colours: grey is neutral; push toward the hue by the preset's amount.

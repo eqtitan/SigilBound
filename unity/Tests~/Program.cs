@@ -143,6 +143,7 @@ static class Program
         if (args.Length > 0 && args[0] == "menus") { UxRulesTests.Run(Check); MenuLayoutTests.Run(Check); ComingNextTests.Run(Check); UiMotionTests.Run(Check); TownTests.Run(Check); Console.WriteLine(failures == 0 ? "All checks passed." : $"{failures} FAILED"); return failures == 0 ? 0 : 1; }
         if (args.Length > 0 && args[0] == "l10n") { L10nTests.Run(Check); Console.WriteLine(failures == 0 ? "All checks passed." : $"{failures} FAILED"); return failures == 0 ? 0 : 1; }
         if (args.Length > 0 && args[0] == "strings") { L10nTests.PrintInventory(); return 0; }
+        if (args.Length > 0 && args[0] == "skylight") { SkyTests.Run(Check); BattleLightTests.Run(Check); Console.WriteLine(failures == 0 ? "All checks passed." : $"{failures} FAILED"); return failures == 0 ? 0 : 1; }
         if (args.Length > 0 && args[0] == "scenetests") { SceneGenTests.Run(Check); Console.WriteLine(failures == 0 ? "All checks passed." : $"{failures} FAILED"); return failures == 0 ? 0 : 1; }
         // `dotnet run --project Tests~ -- balance id...`: just the roster balance sims (docs/sigilbound/newheroes.py tunes with it).
         if (args.Length > 0 && args[0] == "balance")
