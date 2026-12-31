@@ -5575,14 +5575,14 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Evidence: unity/Tools~/blenderforge/hair_crop_ansel.py; commit 61941b6ec
 
 ## L525 - A plate that showed only on Low was the skinning, not the thinned model
-- Status: open
+- Status: solved
 - Systems: hero-models, character-td
 - Symptom: proof 50862357931, Low hero screen: a pale plate between Ansel's right hand and his stole. The same Low model looked whole in the offline preview.
 - Cause: Low moves each point with its two strongest bones (Quality.cs). His robe's hip hangs on pelvis, both thighs and the arm, so with two the fold jumps up to 15 cm. The preview used all four.
-- Fix: HeroModels.FourBonesOnLow (ansel) sets SkinQuality.Bone4 on his mesh. Refitting the weights to two bones was tried and dropped: it moved his High cloth by up to 6.7 cm.
+- Fix: four bones on Low, first for Ansel alone, since L545 for every hero. Refitting the weights to two bones was tried and dropped: it moved his High cloth by up to 6.7 cm.
 - Prevention: look at a Low model with `shadow_view.mjs --bones 2`. If a fault shows only on Low, list everything Low changes (mesh, bones a point, springs, maps, shadows) before editing the mesh.
-- Related: L486, L474
-- Evidence: unity/Tools~/models/shadow_view.mjs --bones; unity/Assets/Sigilbound/Client/HeroModels.cs FourBonesOnLow
+- Related: L486, L474, L545
+- Evidence: unity/Tools~/models/shadow_view.mjs --bones; unity/Assets/Sigilbound/Client/Quality.cs skinWeights
 
 ## L526 - A long robe added over a hero's legs: cutting the hidden legs opens holes and leaves the feet loose
 - Status: solved
@@ -5779,3 +5779,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: `node tuck_under.mjs measure HERO` for a new hero with a gown or loose trousers: over about 100 px of covered layer shows in a fight. Moving the skin patches inwards did not work: they share their vertices with the cloth, so the patch only gets smaller. Slivers on the men's kit trousers are cut-out tears in the cloth with their own 16-triangle patches; they were left alone.
 - Related: L245, L004
 - Evidence: unity/Tools~/models/tuck_under.mjs, cloth_patches.mjs; pictures of all 161 heroes standing, striking and falling, 2026-12-26
+
+## L545 - Heroes burst into shards on the victory screen when Auto graphics stepped up from Low
+- Status: solved
+- Systems: hero-models, runtime
+- Symptom: owner's phone, 2026-12-31, first win after an update (15-6): Ulfgar, Morwenna, Azura and Ashmira as jagged shards pointing up and out. Horns, orb, pomegranate and faces were right.
+- Cause: Low skinned with two bones a point, Medium with four, and Auto waits for the end of a fight to change. The phone's copy of a model loaded on Low held its two largest weights scaled up to 1 with the other two still behind them; drawn with four, the weights added up to as much as 1.5 and pushed the point away from the feet. Points on one bone stayed right.
+- Fix: Quality.cs keeps four bones on every tier and never changes it.
+- Prevention: SoftShadeTests fails if anything in Client sets another bone count. A desktop player does not show it: OpenGL and Vulkan on a software renderer both drew the same change of tier cleanly. What named the cause was the picture: which parts were right (one bone), which tier the scenery and the shadows belonged to, and the committed weights scaled the same wrong way, which gave the same silhouettes. Test a setting that Auto changes across the change, not only on each tier (tools/look `--tier Low --endTier Medium`).
+- Related: L525, L076, L486
+- Evidence: owner's screenshot 2026-12-31; unity/Assets/Sigilbound/Client/Quality.cs

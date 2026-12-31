@@ -1077,9 +1077,6 @@ namespace Sigilbound.Client
         // Augustin's cape (cape_calm.py): marked like Bastian's, for the same edge light on cloth that lies flat.
         // Clemence's bob: the hair ends beside her jaw and the back of her head filled with cream edge light (build 51394024944).
         internal static readonly Dictionary<string, float> CalmMarkOf = new Dictionary<string, float> { ["bastian"] = 0.15f, ["clemence"] = 0.25f, ["vorgrim"] = 0f, ["ansel"] = 0.15f, ["augustin"] = 0.15f };
-        // Heroes who keep four bones a point on Low, where everyone else is moved by two (Quality.cs): a robe hung between the hips, both
-        // thighs and an arm folds out of itself with two, and Ansel's hip showed a pale plate beside his hand (L525).
-        internal static readonly HashSet<string> FourBonesOnLow = new HashSet<string> { "ansel" };
 
         static Material HdMaterial(string id, Texture2D alb, Texture2D nrm, Texture2D maskTex, Element el, bool hollow, bool titan = false, Texture2D aoTex = null)
         {
@@ -1644,7 +1641,6 @@ namespace Sigilbound.Client
                 if (r is SkinnedMeshRenderer smr)
                 {
                     smr.updateWhenOffscreen = true;
-                    if (!titan && FourBonesOnLow.Contains(id)) smr.quality = SkinQuality.Bone4;
                     if (bk.Lod != null && smr.sharedMesh == bk.Full) // LOD1: same bones, fewer triangles
                     {
                         // glTFast gives a skinned mesh its bind poses only when the scene is instantiated (they come from the

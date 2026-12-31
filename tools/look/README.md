@@ -26,7 +26,8 @@ Every stop starts from the same made-up save, so the order never changes a pictu
 
 ## Options
 - `--shape owner` (default) `flipped` `16x9` `21x9` `tablet` `desktop`; `--full` for every pixel (default is two thirds).
-- `--save mid` (default) `new` `late`; `--team ulfgar,vex`; `--tier High|Medium|Low`; `--settle SECONDS`.
+- `--save mid` (default) `new` `late`; `--team ulfgar,vex`; `--tier High|Medium|Low`; `--endTier Medium` (the quality changes as
+  the fight ends, as Auto does; several with commas); `--settle SECONDS`.
 - `--jobs 2` splits the stops over two players. Films and fights are slow: 20 to 80 s each. `--timeout` is per player (600 s).
 - `--src DIR` looks at another checkout (a `git worktree` of main gives you the "before").
 - `--player preview` (main's last build, default), `proof` (the last proof run of any branch) or a folder with `--playerCommit SHA`.

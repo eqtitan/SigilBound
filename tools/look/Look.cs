@@ -184,6 +184,7 @@ namespace Sigilbound.Client
             ShotLog($"SBLOOK end result={core.Result}");
             while (!ModalOpen && Time.realtimeSinceStartup < until) yield return null;   // the last blows, still at the fight's pace
             G.S.settings.speed = 1; Time.timeScale = 1;
+            foreach (var tier in (LookOpt("EndTier") ?? "").Split(',').Where(x => x.Length > 0)) { PinTier(tier, "look, as the fight ends"); for (int i = 0; i < 5; i++) yield return null; }   // what Auto does with a step it decided mid-fight
             if (stats) Battle.SendMessage("ShowEndStats", UnityEngine.SendMessageOptions.DontRequireReceiver);
             if (timed) { Time.captureFramerate = LookFps; yield break; }   // second 0 = the results open
             yield return new WaitForSecondsRealtime(2.5f);

@@ -5,6 +5,9 @@
 # A merged branch's entry goes ON TOP with the merge date, never at the date it was written: the game only shows
 # entries above the last one a player saw (ChangelogTests checks this against Tests~/fixtures/changelog-released.txt).
 
+## 2026-12-31 | Whole again
+fix: Heroes no longer burst into jagged shards on the victory screen when the graphics quality steps up by itself after a fight.
+
 ## 2026-12-29 | Trails of light
 change: Thrown attacks and weapon swings leave trails that look like their element: licking fire, ribbons of wind, foaming water, clean light and curling shadow. They used to be flat bars.
 
