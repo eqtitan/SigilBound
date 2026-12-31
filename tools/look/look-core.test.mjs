@@ -2,13 +2,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { HOOK, SHAPES, commitOf, hookSource, parseArgs, resourceRewrite, split } from './look-core.mjs';
+import { CLOCKS, HOOK, SHAPES, commitOf, hookSource, parseArgs, resourceRewrite, split } from './look-core.mjs';
 
 test('stops and options', () => {
   const o = parseArgs(['home;heroes', 'victory@0.5,1', '--shape=tablet', '--jobs', '2', '--full']);
   assert.deepEqual(o.stops, ['home', 'heroes', 'victory@0.5,1']);
   assert.equal(o.shape, 'tablet'); assert.equal(o.jobs, 2); assert.equal(o.full, true);
   assert.equal(parseArgs(['home']).shape, 'owner');
+  assert.equal(parseArgs(['home', '--clock', 'night']).clock, CLOCKS.night); assert.equal(parseArgs(['home', '--clock=6:30']).clock, '6:30');
+  assert.throws(() => parseArgs(['home', '--clock', 'late']), /HH:MM/);
   assert.throws(() => parseArgs(['--shpe', 'x']), /unknown option/);
   assert.throws(() => parseArgs(['home', '--out']), /needs a value/);
 });

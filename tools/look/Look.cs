@@ -32,6 +32,7 @@ namespace Sigilbound.Client
             PinTier(LookOpt("Tier", "High"), "look");
             BattleController.ActionCamOn = true;   // what the player sees, unlike the measuring tours
             FixLookSky();
+            if (LookOpt("Clock") != null && TimeSpan.TryParse(LookOpt("Clock"), out var hour)) { SkySun.FixedUtc = SkySun.FixedUtc.Value.Date + hour + TimeSpan.FromHours(5); SkySun.FixedName = "look " + LookOpt("Clock"); }
             float t0 = Time.realtimeSinceStartup;
             ShotLog($"SBLOOK-TOUR units={Ui.FullW:0}x{Ui.H:0} scale={Ui.Scale:0.00} tap={Ui.Tap:0} safe={Ui.Safe}");
             foreach (var raw in LookOpt("Stops", "home").Split(';').Select(x => x.Trim()).Where(x => x.Length > 0))
@@ -96,6 +97,8 @@ namespace Sigilbound.Client
             }
             g.S.settings.auto = true; g.S.settings.speed = 1;
             G = g; G.MigrateRetention();
+            if (LookOpt("Chapter") != null) G.S.cleared = Mathf.Clamp((int)LookF(LookOpt("Chapter"), 1) - 1, 0, GameData.Chapters.Length - 1) * GameData.StagesPerChapter;
+            Arena.Build(Mathf.Min(GameData.Chapters.Length - 1, G.S.cleared / GameData.StagesPerChapter), false);   // the scene behind the menus: this save's chapter, at this clock
             _codex = false; _act = 0; _chapterOpen = -1; _questsTab = 0; _lineupKey = "";
             Go(ScreenId.Home);
         }
@@ -120,6 +123,7 @@ namespace Sigilbound.Client
                 case "map": Go(ScreenId.Campaign); if (arg == "hard") _hardTab = true; else if (arg.Length > 0) { int c = int.Parse(arg); _act = c > 10 ? 2 : 1; _chapterOpen = c - 1; _scrollToOpen = true; } return LookNothing();
                 case "prep": OpenPrep(Mathf.Max(0, StageOf(arg)), false, ScreenId.Campaign); return LookNothing();
                 case "prep-arena": { var rv = G.CurrentRivals(); if (rv.Count > 0) OpenArenaPrep(rv[0]); return LookNothing(); }
+                case "prep-dungeon": OpenDungeonPrep((DungeonKey)Enum.Parse(typeof(DungeonKey), arg.Length > 0 ? arg : "Forge", true), 0); return LookNothing();
                 case "tutorial": Tutorial.Step = int.Parse(arg); return LookNothing();
                 case "summoned": Go(ScreenId.Summon); return LookSummoned(arg);
                 case "battle": return LookBattle(BattleSpec.ForStage(Mathf.Max(0, StageOf(arg))), timed);

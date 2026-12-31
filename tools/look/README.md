@@ -15,7 +15,7 @@ renown modes achievements`), and:
 | Stop | Shows |
 |---|---|
 | `hero:vex` `equip:vex` `codex` `rankup` `release` | the hero pages |
-| `map:3` `map:hard` `prep:03-2` `prep-arena` `arena` | a chapter's stages, the map in Hard, team setup, the arena |
+| `map:3` `map:hard` `prep:03-2` `prep-arena` `prep-dungeon[:forge]` `arena` | a chapter's stages, the map in Hard, team setup, the arena |
 | `battle:03-2` `hard:03-2` `dungeonfight[:forge]` `titanfight` | a fight, 4 seconds in |
 | `victory[:03-2]` `defeat[:08-6]` | the real end of a real fight; also `:next` (a first clear), `:hard`, `:dungeon`, `:stats` (the table behind Stats), `defeat:titan` (a Titan run always ends this way) |
 | `settings` `whatsnew` `news` `summoned:Mystic[,10]` `tutorial:1` | the rest |
@@ -28,6 +28,8 @@ Every stop starts from the same made-up save, so the order never changes a pictu
 - `--shape owner` (default) `flipped` `16x9` `21x9` `tablet` `desktop`; `--full` for every pixel (default is two thirds).
 - `--save mid` (default) `new` `late`; `--team ulfgar,vex`; `--tier High|Medium|Low`; `--endTier Medium` (the quality changes as
   the fight ends, as Auto does; several with commas); `--settle SECONDS`.
+- `--clock night` (`noon` default, `golden`, `dusk`, `21:50`): the hour the sky is lit for. The player's game follows their real sun,
+  so look at `night` too. `--chapter 15`: how far the save is, which picks the scene behind the menus.
 - `--jobs 2` splits the stops over two players. Films and fights are slow: 20 to 80 s each. `--timeout` is per player (600 s).
 - `--src DIR` looks at another checkout (a `git worktree` of main gives you the "before").
 - `--player preview` (main's last build, default), `proof` (the last proof run of any branch) or a folder with `--playerCommit SHA`.

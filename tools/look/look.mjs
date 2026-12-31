@@ -100,7 +100,7 @@ async function job(stops, i) {
     fs.chmodSync(path.join(run, 'Sigilbound.x86_64'), 0o755);
     const args = ['-a', '-s', `-screen 0 ${W}x${H}x24`, path.join(run, 'Sigilbound.x86_64'), '-screen-fullscreen', '0', '-screen-width', `${W}`, '-screen-height', `${H}`, '-force-glcore', '-logFile', path.join(run, 'player.log'),
       `-sbShots=${sub}`, `-lookStops=${stops.join(';')}`, `-lookTier=${o.tier}`, `-lookSave=${o.save}`, `-lookPhone=${shape.phone ? 1 : 0}`, `-lookInsetL=${(shape.insetL ?? 0) * k}`, `-lookInsetR=${(shape.insetR ?? 0) * k}`, `-lookDpi=${(shape.dpi ?? 0) * k}`,
-      ...(o.team ? [`-lookTeam=${o.team}`] : []), ...(o.endTier ? [`-lookEndTier=${o.endTier}`] : []), ...(o.settle ? [`-lookSettle=${o.settle}`] : []), ...(res.dir ? [`-lookRes=${res.dir}`] : [])];
+      ...(o.team ? [`-lookTeam=${o.team}`] : []), ...(o.endTier ? [`-lookEndTier=${o.endTier}`] : []), ...(o.clock ? [`-lookClock=${o.clock}`] : []), ...(o.chapter ? [`-lookChapter=${o.chapter}`] : []), ...(o.settle ? [`-lookSettle=${o.settle}`] : []), ...(res.dir ? [`-lookRes=${res.dir}`] : [])];
     const code = await new Promise(r => {
       const c = spawn('timeout', ['-k', '5', `${o.timeout}`, 'xvfb-run', ...args], { stdio: 'ignore', env: { ...process.env, HOME: path.join(run, 'home'), XDG_CONFIG_HOME: path.join(run, 'home/.config'), LIBGL_ALWAYS_SOFTWARE: '1', MESA_SHADER_CACHE_DIR: path.join(cache, 'mesa') } });
       c.on('exit', r);

@@ -16,7 +16,7 @@ objects that were once big bulky buttons/chips."
 
 ## How it is made
 The camera never moves, so the town is a picture, traced offline like a film frame. The game draws it behind the live heroes
-and draws everything that moves on top: fire, lamps, portal, lava, mist, snow and the trail of light.
+and draws everything that moves on top: fire, lamps, portal, lava, mist, snow and the arrows to the next step.
 
 - `Core/Town.cs` holds the places, the camera, the trail and the season. The renderer reads the places and camera from it.
 - `unity/Tools~/scenery/`: `town_layout.py` (where things stand), `town_areas.py` (the ground of each place), `town_pieces.py` (buildings), `town_dress.py` (Titan, ivy,
@@ -45,8 +45,13 @@ phone, there is open street between them, and few things stand in the streets (l
   the pixels stay under 0.10 brightness and the roofs' darkest 1% near 0.05. Mist and wide glow lift the blacks first.
 - The town sets every global light the hero shaders read and puts it back; what it misses, the last arena leaves on the team.
 - Moving a building or the camera in `Core/Town.cs` means rendering both seasons again, or taps and fires miss their places.
-- No boxes: names are lettering, and light shows what to do next. The trail runs to `HomeNext.Best`; a ringing bell, a shining
-  statue or a shining notice board means a reward waits there.
+- No boxes: names are lettering, and light shows what to do next. Ice-blue arrows in the
+  stones run from the team to `HomeNext.Best`, and its name says "Next" (owner, 2026-12-31, about the gold glow before them:
+  "I thought it was a misplaced light feature").
+- Gold means a reward, ice blue means where to go. An open chest (`Town.Chest`, `chest_icon.py`) stands wherever something can
+  be collected, from the one list in `Core/Waiting.cs`. A new kind of reward goes into that list.
+- What gets finished away from Home says so (owner, 2026-12-31: "completed quest how can the user see that?"):
+  `App.Waiting.cs` shows a chest and the quest's name, after a fight beside the Stats button, on pages in the bottom bar.
 - Lettering keeps a readable size on every screen and moves apart when it would touch. The tours print `SBTOWN`; a sign
   missing, off the edge or on another says BROKEN and fails the display matrix.
 - Taps: the next step's gold line, then the lettering, then the buildings, then the goal line at the bottom.

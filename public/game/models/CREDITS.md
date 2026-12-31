@@ -300,6 +300,7 @@ they carry the licence of the hero they were made from.
 
 The town on the Home page and its December dress (`unity/Assets/Resources/Town/`) are modelled, lit and painted in code by the
 project (`unity/Tools~/scenery/town_*.py`), with Blender Cycles. No outside models, photos or AI images.
+The treasure chest (`Skin/icons/chest.png`, 2026-12-31) is made the same way by `unity/Tools~/scenery/chest_icon.py`.
 
 ## Coverage (checked by `Tests~/CreditsTests.cs`)
 

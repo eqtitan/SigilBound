@@ -552,14 +552,14 @@ namespace Sigilbound.Client
             // the mood darkens the world's albedo (SceneLight.WorldTint, painted into the ground and the ramps) and the sky.
             // Under the real sky (SceneLight.Look, Core/SkyLook) the band sets the strengths and tints: daylight at noon, warm
             // and low at dawn and dusk, cool and dim by moonlight (L060). The stage palette still shows through a little.
-            bool band = li.HasLook && !li.DesignNight && !titan;
+            bool band = li.HasLook && !titan, bandSun = band && !li.DesignNight;
             var lk = li.Look;
             RenderSettings.ambientLight = (band ? Color.Lerp(Color.Lerp(bottom, Color.white, 0.35f), new Color(lk.AmbR, lk.AmbG, lk.AmbB), 0.55f) : Color.Lerp(bottom, Color.white, 0.35f)) * li.Ambient;
             if (Sun != null)
             {
                 Sun.color = Color.Lerp(Color.white, Color.Lerp(bottom, Color.white, 0.4f), 0.35f);
                 Sun.intensity = li.Sun;
-                if (band) Sun.color = Color.Lerp(new Color(lk.SunR, lk.SunG, lk.SunB), Sun.color, 0.25f);
+                if (bandSun) Sun.color = Color.Lerp(new Color(lk.SunR, lk.SunG, lk.SunB), Sun.color, 0.25f);
                 else if (night) Sun.color = Color.Lerp(Sun.color, new Color(0.7f, 0.8f, 1f), 0.5f); // moonlight
                 // time of day: the real sun's (or moon's) direction, or the authored drop along the route; the Titan keeps
                 // its fixed sun (its cinematics and caldera sky were lit for it).

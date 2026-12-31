@@ -8,6 +8,15 @@
 ## 2026-12-31 | Whole again
 fix: Heroes no longer burst into jagged shards on the victory screen when the graphics quality steps up by itself after a fight.
 
+## 2026-12-31 | Brighter nights
+change: Nights are easier to see. When it's dark where you are, heroes, ground and sky are brighter, and reds stay red instead of turning purple.
+change: Your team stands in its own light on the team screen, day or night.
+
+## 2026-12-31 | Treasure in town
+new: A treasure chest stands in town wherever a reward waits for you: Quests, Achievements, the Login Calendar and the Trials. Tap it to collect.
+new: Finish a quest or an achievement and the game tells you right away, after a fight and on every page.
+change: Ice-blue arrows in the town square point to the next thing to do. They replace the faint gold light.
+
 ## 2026-12-29 | Trails of light
 change: Thrown attacks and weapon swings leave trails that look like their element: licking fire, ribbons of wind, foaming water, clean light and curling shadow. They used to be flat bars.
 

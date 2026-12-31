@@ -265,7 +265,10 @@ namespace Sigilbound.Core
             float st = storm ? 0.85f : 1f;
             Look k;
             if (moon || band == Mood.Night)
-                k = new Look { Sun = 0.7f, Ambient = 0.5f, Fill = 0.3f, SunR = 0.62f, SunG = 0.72f, SunB = 1f, AmbR = 0.5f, AmbG = 0.6f, AmbB = 1f, FillR = 0.7f, FillG = 0.8f, FillB = 1f };
+                // Night reads as night by its sky and hue, not by hiding the heroes (owner, 2026-12-31: "Game might be to dark", played at
+                // 21:49 on their real sun; every test picture was taken at noon). These are display colours: the old ambient
+                // (0.5, 0.6, 1) x 0.5 was a pure blue once decoded, and turned red cloth and skin purple.
+                k = new Look { Sun = 0.85f, Ambient = 0.66f, Fill = 0.5f, SunR = 0.76f, SunG = 0.84f, SunB = 1f, AmbR = 0.74f, AmbG = 0.8f, AmbB = 1f, FillR = 1f, FillG = 0.95f, FillB = 0.93f };
             else switch (band)
             {
                 case Mood.Dusk: k = new Look { Sun = 1.05f, Ambient = 0.55f, Fill = 0.74f, SunR = 1f, SunG = 0.6f, SunB = 0.38f, AmbR = 0.95f, AmbG = 0.68f, AmbB = 0.7f, FillR = 1f, FillG = 0.82f, FillB = 0.72f }; break;
@@ -310,7 +313,7 @@ namespace Sigilbound.Core
         static double Smooth(double a, double b, double v) { double t = Math.Max(0, Math.Min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); }
 
         // Night: deep blue at the horizon, indigo and darker at the zenith.
-        public static readonly Rgb NightHorizon = new Rgb(0.10, 0.14, 0.30), NightZenith = new Rgb(0.03, 0.035, 0.11);
+        public static readonly Rgb NightHorizon = new Rgb(0.135, 0.18, 0.375), NightZenith = new Rgb(0.055, 0.075, 0.18);
         // Twilight keys (by the sun's elevation): blue hour with a violet horizon, the warm horizon around sunrise and
         // sunset, and the gold of the first degrees.
         static readonly Rgb BlueHorizon = new Rgb(0.30, 0.22, 0.38), BlueZenith = new Rgb(0.06, 0.07, 0.19);
