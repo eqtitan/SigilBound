@@ -40,14 +40,15 @@ namespace Sigilbound.Client
 
         static Rect Cell(float x, float y, float w, float h) => new Rect(x / 1024f + 0.001f, 1f - (y + h) / 1024f + 0.001f, w / 1024f - 0.002f, h / 1024f - 0.002f);
         static readonly Rect Glow = Cell(0, 256, 128, 128), Spark = Cell(128, 256, 128, 128), Smoke = Cell(384, 256, 128, 128), Flake = Cell(768, 256, 128, 128), Ring = Cell(640, 256, 128, 128),
+                             Beam = Cell(0, 384, 128, 128), Arrow = Cell(128, 384, 128, 128),
                              Swirl = Cell(0, 512, 512, 512), Mist = Cell(512, 512, 512, 512);
-        static readonly Color Fire = new Color(1f, 0.46f, 0.14f), Gold = new Color(1f, 0.66f, 0.24f), Violet = new Color(0.62f, 0.34f, 1f), Cold = new Color(0.40f, 0.66f, 1f);
+        static readonly Color Fire = new Color(1f, 0.46f, 0.14f), Gold = new Color(1f, 0.66f, 0.24f), Way = new Color(0.46f, 0.84f, 1f), Violet = new Color(0.62f, 0.34f, 1f), Cold = new Color(0.40f, 0.66f, 1f);
 
         struct Spot { public string Kind; public Vector3 At; public float Size, Yaw, Seed; }
         readonly List<Spot> _spots = new List<Spot>(); readonly Sheet _light, _cover; readonly Texture2D _atlas; readonly Material _add, _alpha; readonly bool _krampus;
         public int Tier = 2;
         // What Home wants to point at, set each frame by App.Town.cs.
-        public string Goal = ""; public bool BellRings, StatueShines, QuestsShine; public int Heroes;
+        public string Goal = ""; public readonly List<Vector3> Chests = new List<Vector3>(); public int Heroes;
 
         public TownFx(Transform root, string spots, byte[] atlas, string season)
         {
@@ -125,35 +126,37 @@ namespace Sigilbound.Client
 
         delegate void Light(Vector3 at, float size, Rect uv, Color c, float a);
 
-        // The town points the way: wisps run from the team to the next thing to do, and what holds a reward calls out.
+        // The town points the way: arrows of cold light set in the stones march from the team to the next thing to do. Gold is
+        // kept for rewards: a beam stands over every chest that waits (owner, 2026-12-31: the old gold trail looked like
+        // "a misplaced light feature").
         void Guide(float t, bool still, Light Lit)
         {
             var g = Town.Find(Goal);
             if (g != null)
             {
-                var path = Town.TrailTo(g); int n = Tier == 0 ? 34 : 64;
-                Vector3 At(float s) { var (x, z) = Town.Along(path, s); return new Vector3(x, 0.35f + 0.12f * Mathf.Sin(s * 15f - t), z); }
-                for (int i = 0; i < 26; i++)   // a ribbon of light on the stones, with a brighter wave running along it
+                var path = Town.TrailTo(g); float len = 0; var (px, pz) = path[0];
+                for (int i = 1; i <= 24; i++) { var (x, z) = Town.Along(path, i / 24f); len += Mathf.Sqrt((x - px) * (x - px) + (z - pz) * (z - pz)); (px, pz) = (x, z); }
+                const float step = 1.2f; int n = Mathf.Max(3, Mathf.RoundToInt(len / step)); float walk = still ? 0 : Mathf.Repeat(t * 0.55f, 1f);
+                for (int i = 0; i < n; i++)
                 {
-                    float s = i / 25f, run = Mathf.Pow(Mathf.Repeat(s * 1.2f - t * 0.42f, 1f), 3f); Vector3 a = At(Mathf.Max(0, s - 0.04f)), b = At(Mathf.Min(1, s + 0.04f)), along = b - a; along.y = 0;
-                    var mid = (a + b) / 2; mid.y = 0.08f; _light.Add(mid, along * 0.9f, Vector3.Cross(Vector3.up, along.normalized) * 0.70f, Glow, A(Gold, (0.60f + 0.75f * run) * Mathf.Clamp01(s * 6f) * Mathf.Clamp01((1.04f - s) * 6f)));
+                    float s = (i + walk) / n; var (x, z) = Town.Along(path, s); var (ax, az) = Town.Along(path, Mathf.Min(1, s + 0.02f)); var (bx, bz) = Town.Along(path, Mathf.Max(0, s - 0.02f));
+                    var on = new Vector3(ax - bx, 0, az - bz).normalized; var across = new Vector3(on.z, 0, -on.x); var at = new Vector3(x, 0.10f, z);
+                    float ends = Mathf.Clamp01(s * n * 0.9f) * Mathf.Clamp01((1 - s) * n * 0.9f), wave = still ? 0.6f : 0.35f + 0.65f * Mathf.Pow(Mathf.Repeat(s - t * 0.45f, 1f), 3f);
+                    _cover.Add(at - on * 0.06f, across * 0.80f, on * 0.76f, Arrow, new Color(0.01f, 0.03f, 0.07f, 0.9f * ends));   // cut into the stones, so it reads on bright ones too
+                    _cover.Add(at, across * 0.64f, on * 0.60f, Arrow, A(Color.Lerp(Way * 0.62f, new Color(0.86f, 0.97f, 1f), wave), ends)); _light.Add(at, across * 1.5f, on * 1.3f, Glow, A(Way, ends * wave * 0.45f));
                 }
-                for (int i = 0; i < n; i++) { float s = i / (n - 1f), run = Mathf.Repeat(s * 1.6f - t * 0.42f, 1f), k = 0.20f + 0.80f * Mathf.Pow(run, 5f); Lit(At(s), 0.15f + 0.20f * k, Spark, Gold, k * Mathf.Clamp01(s * 9f) * Mathf.Clamp01((1.02f - s) * 9f)); }
-                for (int i = 0; i < 9; i++) { float h = Hash(i + 300), s = Mathf.Repeat(t * 0.16f + i / 9f, 1f); var q = At(s) + new Vector3(Mathf.Sin(t * 1.1f + i) * 0.3f, 0.35f + 0.4f * h, Mathf.Cos(t * 0.9f + i * 2f) * 0.25f); Lit(q, 0.26f + 0.12f * h, Spark, Gold, Mathf.Sin(s * Mathf.PI)); }
-                Halo(t, new Vector3(g.X, 0, g.Z - g.Foot * 0.4f), Mathf.Max(2f, g.HalfW), 14, Lit);
+                Halo(t, new Vector3(g.X, 0, g.Z - g.Foot * 0.4f), Mathf.Max(2f, g.HalfW), 14, Way, Lit);
             }
-            if (BellRings)
+            foreach (var c in Chests)
             {
-                var b = Town.Find("calendar"); var at = new Vector3(b.X, 1.9f, b.Z - 0.6f);
-                for (int i = 0; i < 3; i++) { float p = still ? 0.3f + 0.25f * i : Mathf.Repeat(t * 0.45f + i / 3f, 1f); Lit(at, 0.7f + 2.6f * p, Ring, Gold, 0.75f * (1 - p) * Mathf.Clamp01(p * 6f)); }
-                Lit(at, 1.7f, Glow, Gold, 0.35f + 0.15f * Mathf.Sin(t * 2.8f));
+                float beat = still ? 0.8f : 0.8f + 0.2f * Mathf.Sin(t * 2.4f + c.x);
+                _light.Add(c + Vector3.up * 3.6f, Vector3.right * 1.7f, Vector3.up * 4.0f, Beam, A(Gold, beat)); _light.Add(c + Vector3.up * 3.6f, Vector3.right * 1.1f, Vector3.up * 4.0f, Beam, A(Gold, beat)); _light.Add(c + Vector3.up * 3.2f, Vector3.right * 0.75f, Vector3.up * 3.6f, Beam, A(Color.white, 0.7f * beat));
+                Lit(c + Vector3.up * 0.7f, 2.5f, Glow, Gold, 0.42f * beat); Halo(t, c, 1.0f, 10, Gold, Lit);
             }
-            if (StatueShines) { var b = Town.Find("achievements"); Halo(t, new Vector3(b.X, 0.8f, b.Z), 1.5f, 12, Lit); Lit(new Vector3(b.X, 3.3f, b.Z - 0.5f), 1.9f, Glow, Gold, 0.22f + 0.10f * Mathf.Sin(t * 1.9f)); }
-            if (QuestsShine) { var b = Town.Find("quests"); Halo(t, new Vector3(b.X, 0.4f, b.Z - 0.6f), 1.5f, 12, Lit); Lit(new Vector3(b.X, 1.1f, b.Z - 0.7f), 1.6f, Glow, Gold, 0.24f + 0.10f * Mathf.Sin(t * 2.2f)); }
         }
-        static void Halo(float t, Vector3 at, float r, int n, Light Lit)
+        static void Halo(float t, Vector3 at, float r, int n, Color c, Light Lit)
         {
-            for (int i = 0; i < n; i++) { float h = Hash(i + r * 31f), p = Mathf.Repeat(t * (0.14f + 0.10f * h) + h * 3f, 1f), a = h * 44f + t * 0.3f; Lit(at + new Vector3(Mathf.Cos(a) * r * (0.7f + 0.4f * h), p * 4.4f, Mathf.Sin(a) * r * 0.7f), 0.10f + 0.10f * h, Spark, Gold, Mathf.Sin(p * Mathf.PI) * 0.9f); }
+            for (int i = 0; i < n; i++) { float h = Hash(i + r * 31f), p = Mathf.Repeat(t * (0.14f + 0.10f * h) + h * 3f, 1f), a = h * 44f + t * 0.3f; Lit(at + new Vector3(Mathf.Cos(a) * r * (0.7f + 0.4f * h), p * 4.4f, Mathf.Sin(a) * r * 0.7f), 0.10f + 0.10f * h, Spark, c, Mathf.Sin(p * Mathf.PI) * 0.9f); }
         }
 
         // Krampus month: slow flakes at every depth between the camera and the roofs.

@@ -85,6 +85,18 @@ static class TownTests
         var lost = Town.Places.Where(p => { var t = Town.TrailTo(p); var (ax, az) = Town.Along(t, 0); var (bx, bz) = Town.Along(t, 1); return Math.Abs(ax - Town.SquareX) > 4 || Math.Abs(az - Town.SquareZ) > 4 || Math.Abs(bx - p.X) > p.HalfW + 1 || Math.Abs(bz - (p.Z - p.Foot)) > 1.5; }).Select(p => p.Id).ToList();
         check(lost.Count == 0, "Town: the trail of light runs from the team to the door" + (lost.Count == 0 ? "" : " BROKEN " + string.Join(", ", lost)));
 
+        // Whatever waits to be collected has a chest at its place (owner, 2026-12-31: "completed quest how can the user see that?"):
+        // on the place's own terrace.
+        var g0 = new Game(null, 5);
+        var held = Waiting.For(g0).Select(w => w.Place).Concat(new[] { "quests", "achievements", "calendar", "trials" }).Distinct().ToList();
+        var chestless = held.Where(id => { var c = Town.Chest(id); var p = Town.Find(id); return c == (0f, 0f, 0f) || p == null || !ground.TryGetValue(id, out var g) || Math.Pow((c.x - g[0]) / g[2], 2) + Math.Pow((c.z - g[1]) / g[3], 2) > 1; }).ToList();
+        check(chestless.Count == 0, "Town: a chest stands at every place that holds a reward" + (chestless.Count == 0 ? "" : " BROKEN " + string.Join(", ", chestless)));
+        var daily = GameData.DailyQuests.Where(q => q.Id != "all").ToList();   // "all" fills up as the others are collected
+        foreach (var q in daily) g0.BumpQuest(q.Id, q.Goal);
+        var ready = Waiting.For(g0).Where(w => w.Quest).Select(w => w.Id).ToList();
+        var unseen = daily.Where(q => !ready.Contains("day:" + q.Id)).Select(q => q.Id).ToList();
+        check(unseen.Count == 0 && ready.Distinct().Count() == ready.Count, $"Town: every finished quest waits in the list once ({ready.Count})" + (unseen.Count == 0 ? "" : " BROKEN " + string.Join(", ", unseen)));
+
         // The arena behind the town leaves nothing on the heroes: a night stop's element glow made them pale and glassy at Home
         // (owner's phone, 2026-12-27). Whatever NightLights turns on for heroes, the town sets for itself and hands back.
         string view = File.ReadAllText(Path.Combine(Root, "Sigilbound/Client/TownView.cs"));

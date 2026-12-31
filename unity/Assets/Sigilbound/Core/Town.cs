@@ -59,8 +59,9 @@ namespace Sigilbound.Core
         {
             float ex = p.X, ez = p.Z - p.Foot - 0.4f; bool up = ez > SquareZ + 2; float side = Math.Sign(ex - SquareX);
             if (up && Math.Abs(ex - SquareX) < 4) { float bow = 3.4f; return new[] { (SquareX + 1.6f, SquareZ + 1.6f), (SquareX + bow, SquareZ + 4f), (SquareX + bow, ez - 2.5f), (ex + 0.6f, ez) }; }   // round the statue
-            return up ? new[] { (SquareX + side * 2.4f, SquareZ + 1.4f), (SquareX + side * 5f, SquareZ + 2.6f), (ex - side * 3f, ez - 1.6f), (ex, ez) }
-                      : new[] { (SquareX + side * 2.2f, SquareZ - 3.2f), (SquareX + side * 4.2f, SquareZ - 5.0f), (ex - side * 3f, ez - 2.4f), (ex - side * 0.6f, ez + 0.3f) };
+            // beside or below the square: round the front of the team, in plain sight, to the side of the name
+            if (!up) { float to = ex - side * (p.HalfW + 0.4f); return new[] { (SquareX - side * 1.4f, SquareZ - 3.7f), (SquareX + side * 1.6f, SquareZ - 5.0f), (to - side * 2.2f, ez - 2.0f), (to, ez - 0.5f) }; }
+            return new[] { (SquareX + side * 2.4f, SquareZ + 1.4f), (SquareX + side * 5f, SquareZ + 2.6f), (ex - side * 3f, ez - 1.6f), (ex, ez) };
         }
         public static (float x, float z) Along((float x, float z)[] c, float t)
         {
@@ -75,6 +76,12 @@ namespace Sigilbound.Core
             float mid = (count - 1) / 2f;
             return (SquareX + 0.35f + (i - mid) * 1.85f, SquareZ - 1.5f - (i % 2) * 0.8f);
         }
+
+        // Where a place's chest stands while a reward waits there: on its terrace, clear of its name.
+        public static (float x, float y, float z) Chest(string id) => id switch
+        {
+            "quests" => (-5.75f, 0.32f, -6.75f), "achievements" => (-1.25f, 0.25f, 3.0f), "calendar" => (7.75f, 0.25f, 2.5f), "trials" => (16.4f, 0.5f, 0.6f), _ => (0, 0, 0),
+        };
 
         // Which clothes the town wears: Krampus walks all December.
         public static string Season(DateTime now) => now.Month == 12 ? "krampus" : "";
