@@ -125,4 +125,5 @@
 - unity/Assets/Sigilbound/Core/Town.cs
 - unity/Assets/Sigilbound/Core/UiLayout.cs
 - unity/Assets/Sigilbound/Core/UnitFrame.cs
+- unity/Assets/Sigilbound/Core/Waiting.cs
 - unity/Assets/Sigilbound/Core/UpdateCheck.cs

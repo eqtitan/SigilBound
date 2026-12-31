@@ -25,8 +25,8 @@ namespace Sigilbound.Client
             _town.Show(Quality.I == null ? 2 : Mathf.Clamp(Quality.I.Tier, 0, 3), TownSeason ?? Town.Season(System.DateTime.Now));
             if (!_town.Shown) return false;
             Arena.TeamView = (TownView.Eye, TownView.Eye + TownView.Look * Vector3.forward * 40f, Town.Fov(Arena.Cam.aspect)); _teamFitKey = "";
-            var fx = _town.Fx; fx.Goal = GoalPlace(HomeNext.Best(G).kind); fx.BellRings = G.LoginAvailable; fx.StatueShines = G.AchReadyCount > 0; fx.Heroes = _lineup.Count;
-            fx.QuestsShine = false; foreach (var q in GameData.DailyQuests) if (!G.QuestClaimed(q.Id) && G.QuestProgress(q.Id) >= q.Goal) fx.QuestsShine = true;
+            var fx = _town.Fx; fx.Goal = GoalPlace(HomeNext.Best(G).kind); fx.Heroes = _lineup.Count;
+            fx.Chests.Clear(); foreach (var id in _chestSince.Keys) { var (x, y, z) = Town.Chest(id); fx.Chests.Add(new Vector3(x, y, z)); }
             _town.Tick();
             return true;
         }
@@ -50,7 +50,7 @@ namespace Sigilbound.Client
                 case "battle": return new TownSign { Name = Nav(ScreenId.Modes, "Battle"), Go = () => NavGo(ScreenId.Modes) };
                 case "heroes": return new TownSign { Name = Nav(ScreenId.Heroes, "Heroes"), Go = () => NavGo(ScreenId.Heroes) };
                 case "summon": return new TownSign { Name = Nav(ScreenId.Summon, "Summon"), Go = () => NavGo(ScreenId.Summon) };
-                case "trials": return new TownSign { Name = Nav(ScreenId.Trials, "Trials"), Badge = NavBadge(ScreenId.Trials), Go = () => NavGo(ScreenId.Trials) };
+                case "trials": return new TownSign { Name = Nav(ScreenId.Trials, "Trials"), Note = HomeNext.TrialsClaimable(G) > 0 ? Loc.T("town.arena", "Arena prize") : null, Lit = HomeNext.TrialsClaimable(G) > 0, Go = () => NavGo(ScreenId.Trials) };
 #if !SB_STORE
                 case "news": return new TownSign { Name = NewsShown ? Loc.T("nav.news", "News") : Nav(ScreenId.Friends, "News"), Badge = NavBadge(ScreenId.Friends), Go = () => NavGo(ScreenId.Friends) };
 #endif
@@ -60,7 +60,7 @@ namespace Sigilbound.Client
                 case "calendar": return new TownSign { Name = "Login Calendar", Note = G.LoginAvailable ? $"Day {G.CalendarShownDay} reward" : "Tomorrow in " + Clock(HomeNext.ResetIn(G.Now())), Lit = G.LoginAvailable, Go = OpenCalendar };
                 case "titan":
                     int tries = G.S.daily.titanTries;
-                    return new TownSign { Name = "The Titan", Note = tries == 0 ? "Back in " + Clock(HomeNext.ResetIn(G.Now())) : tries == 1 ? "1 try left" : $"{tries} tries left", Lit = tries > 0, Go = () => Go(ScreenId.Titan) };
+                    return new TownSign { Name = "The Titan", Note = tries == 0 ? "Back in " + Clock(HomeNext.ResetIn(G.Now())) : tries == 1 ? "1 try left" : $"{tries} tries left", Go = () => Go(ScreenId.Titan) };
                 case "quests":
                     int done = 0, ready = PeriodQuestsReady;
                     foreach (var q in GameData.DailyQuests) { if (G.QuestClaimed(q.Id)) done++; else if (G.QuestProgress(q.Id) >= q.Goal) ready++; }
@@ -92,6 +92,7 @@ namespace Sigilbound.Client
 
         static float SignPx => Ui.W / Ui.H < 1.5f ? 14 : 16;   // on a squarish screen the same town is smaller and its names sit closer
         static float NotePx => Ui.W / Ui.H < 1.5f ? 12 : 13;
+        static readonly Color WayInk = new Color(0.62f, 0.90f, 1f);   // the arrows' colour (TownFx.Way): where to go next. Gold means a reward.
         void DrawTown(Rect area)
         {
             _townArea = new Rect(area.x + 4, area.y + 2, area.width - 8, area.height - 4);
@@ -101,7 +102,7 @@ namespace Sigilbound.Client
             foreach (var p in Town.Places)
             {
                 var s = SignOf(p.Id); if (s.Name == null) continue;
-                s.Id = p.Id; if (p.Id == goal) { s.Lit = true; if (kind != NextKind.Titan) s.Note = label; }
+                s.Id = p.Id; if (p.Id == goal) s.Note = kind == NextKind.Titan ? Loc.F("town.next", "Next: {what}", ("what", s.Note)) : label;
                 var foot = TownPoint(p.X, 0, p.Z - p.Foot - 0.5f); var l = TownPoint(p.X - p.HalfW, 0, p.Z); var r = TownPoint(p.X + p.HalfW, 0, p.Z); var top = TownPoint(p.X, p.Top, p.Z);
                 // the gate's name stays clear of the statue; on a squarish screen the statue's stays clear of the team
                 float w = SerifW(s.Name, SignPx) + 14, h = 23; if (s.Note != null) { w = Mathf.Max(w, (float)Ui.MeasureText(s.Note, (int)NotePx) + 14); h += 16; }
@@ -118,6 +119,7 @@ namespace Sigilbound.Client
                     if (Ui.Button(hit, "", Ui.Kind.Ghost)) GoNext();
                 }
             foreach (var (r, _, s) in signs) if (Ui.Button(Tall(r, tap, 0.5f), "", Ui.Kind.Ghost)) s.Go();
+            foreach (var (r, _, s) in signs) if (_chestSince.ContainsKey(s.Id) && Ui.Button(ChestRect(s.Id), "", Ui.Kind.Ghost)) { s.Go(); break; }
             for (int i = signs.Count - 1; i >= 0; i--) if (signs[i].body.height > 8 && Ui.Button(signs[i].body, "", Ui.Kind.Ghost)) signs[i].s.Go();
             if (next.kind != GoalKind.None)
             {
@@ -125,11 +127,12 @@ namespace Sigilbound.Client
                 foreach (var (r, _, _) in signs) if (r.Overlaps(line)) free = false;
                 if (free) { Lettering(line, next.text, 13, Palette.Text, false); if (Ui.Button(line, "", Ui.Kind.Ghost)) GoGoal(next.kind, next.heroUid); }
             }
+            DrawChests();
             foreach (var (r, _, s) in signs)
             {
                 float beat = s.Id == goal && !Access.ReduceMotion ? 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 2.4f) : 0.5f;
-                Lettering(new Rect(r.x, r.y, r.width, 23), s.Name, (int)SignPx, s.Id == goal ? Color.Lerp(Palette.Gold, new Color(1f, 0.93f, 0.72f), beat) : new Color(1f, 0.95f, 0.85f), true);
-                if (s.Note != null) Lettering(new Rect(r.x, r.y + 21, r.width, 17), s.Note, (int)NotePx, s.Lit ? Palette.Gold : new Color(0.80f, 0.79f, 0.84f), false);
+                Lettering(new Rect(r.x, r.y, r.width, 23), s.Name, (int)SignPx, s.Id == goal ? Color.Lerp(WayInk, Color.white, beat * 0.6f) : new Color(1f, 0.95f, 0.85f), true);
+                if (s.Note != null) Lettering(new Rect(r.x, r.y + 21, r.width, 17), s.Note, (int)NotePx, s.Lit ? Palette.Gold : s.Id == goal ? WayInk : new Color(0.80f, 0.79f, 0.84f), false);
                 if (s.Badge > 0) Ui.Badge(new Vector2(r.xMax + 2, r.y + 4), s.Badge);
             }
         }
@@ -138,7 +141,15 @@ namespace Sigilbound.Client
 
         // Letters straight on the picture: a soft dark cloud behind them and a hard edge under them, so they read over fire and snow.
         static Texture2D _cloud;
-        static void Lettering(Rect r, string text, int px, Color c, bool serif)
+        static void Lettering(Rect r, string text, int px, Color c, bool serif, bool cloud = true, TextAnchor side = TextAnchor.MiddleCenter)
+        {
+            if (Event.current.type != EventType.Repaint) return;
+            if (cloud) Cloud(new Rect(r.x - 12, r.y - 5, r.width + 24, r.height + 10), 0.74f);
+            var ink = new Color(0.03f, 0.015f, 0.03f, 0.9f);
+            foreach (var (dx, dy) in Edge) Ui.Text(new Rect(r.x + dx, r.y + dy, r.width, r.height), text, px, ink, FontStyle.Bold, side, false, serif);
+            Ui.Text(r, text, px, c, FontStyle.Bold, side, false, serif);
+        }
+        static void Cloud(Rect r, float alpha)
         {
             if (Event.current.type != EventType.Repaint) return;
             if (_cloud == null)
@@ -147,10 +158,7 @@ namespace Sigilbound.Client
                 for (int y = 0; y < n; y++) for (int x = 0; x < n; x++) { float dx = (x + 0.5f) / n * 2 - 1, dy = (y + 0.5f) / n * 2 - 1; _cloud.SetPixel(x, y, new Color(0.02f, 0.015f, 0.04f, Mathf.Pow(Mathf.Clamp01(1 - dx * dx), 1.5f) * Mathf.Pow(Mathf.Clamp01(1 - dy * dy), 1.5f))); }
                 _cloud.Apply();
             }
-            var was = GUI.color; GUI.color = new Color(1, 1, 1, was.a * 0.74f); GUI.DrawTexture(new Rect(r.x - 12, r.y - 5, r.width + 24, r.height + 10), _cloud); GUI.color = was;
-            var ink = new Color(0.03f, 0.015f, 0.03f, 0.9f);
-            foreach (var (dx, dy) in Edge) Ui.Text(new Rect(r.x + dx, r.y + dy, r.width, r.height), text, px, ink, FontStyle.Bold, TextAnchor.MiddleCenter, false, serif);
-            Ui.Text(r, text, px, c, FontStyle.Bold, TextAnchor.MiddleCenter, false, serif);
+            var was = GUI.color; GUI.color = new Color(1, 1, 1, was.a * alpha); GUI.DrawTexture(r, _cloud); GUI.color = was;
         }
         static readonly (float, float)[] Edge = { (0, 1.4f), (0.9f, 0.6f), (-0.9f, 0.6f) };
 

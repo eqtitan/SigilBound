@@ -1,4 +1,5 @@
-# The town's live effects atlas (1024 x 1024, colour with alpha): 16 flame frames, glow, spark, smoke, flake, ring, swirl. python town_fx.py out.png
+# The town's live effects atlas (1024 x 1024, colour with alpha): 16 flame frames, glow, spark, smoke, flake, ring, swirl,
+# a beam that stands over a waiting reward and the arrow of the way to the next step. python town_fx.py out.png
 import sys, numpy as np
 from PIL import Image
 from scipy.ndimage import gaussian_filter, map_coordinates
@@ -53,6 +54,9 @@ for i in (0, 1):
 put(512, 256, np.dstack([W, np.clip((1 - R * 1.25) * 2.2, 0, 1)]))
 put(640, 256, np.dstack([W, np.exp(-(((R - 0.82) / 0.045) ** 2))]))
 put(768, 256, np.dstack([W, np.clip(np.exp(-(R**2) * 3.0) - 0.045, 0, 1)]))
+put(0, 384, np.dstack([W, np.exp(-((u / (0.30 + 0.25 * v)) ** 2)) * np.clip(v * 9, 0, 1) * (1 - v) ** 1.3 * np.clip((1 - abs(u)) * 5, 0, 1)]))
+arrow = np.maximum(abs(u) * 0.62 + abs(v * 2 - 1.22 + abs(u) * 0.95) * 1.55, abs(u) * 1.02)  # a chevron that points up, with soft edges
+put(128, 384, np.dstack([W, np.clip((0.80 - arrow) * 3.6, 0, 1) * 0.86 + 0.14 * np.clip(1 - R, 0, 1)]))
 m = 512
 y, x = (np.mgrid[0:m, 0:m] + 0.5) / m * 2 - 1
 r = np.hypot(x, y)

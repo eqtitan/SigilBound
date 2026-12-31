@@ -17,6 +17,7 @@ namespace Sigilbound.Client
         Transform _endRays, _endGlow;
         // The scene is up: the battle's own buttons and bars step aside.
         public bool EndSceneUp => _end != null && _finished && App.ModalBare;
+        public bool EndSettled => _end != null && EndT > EndScene.Done(Mathf.Max(1, _endLine.Count), RewardItems(_end).Count) + 0.3f;   // the rewards are in
         // Seconds into the scene. Still pictures and Replay or Climb (the next fight is seconds away) show it finished.
         float EndT => !Motion.On || _climbPending || G.S.settings.autoReplay ? 99 : Motion.Now - _endT0;
         static readonly Color Cold = new Color(0.62f, 0.72f, 0.86f);

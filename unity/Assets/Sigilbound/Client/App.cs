@@ -867,6 +867,7 @@ namespace Sigilbound.Client
                 ModalSettled();
             }
             DrawRewards(safe);
+            DrawDone();   // something was finished: a chest waits (App.Waiting.cs)
             _toasts.RemoveAll(t => t.until < Time.unscaledTime);
             float y = Ui.Safe.yMax - 120;
             for (int i = _toasts.Count - 1; i >= 0; i--)

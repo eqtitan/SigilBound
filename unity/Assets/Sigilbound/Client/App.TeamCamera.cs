@@ -41,6 +41,7 @@ namespace Sigilbound.Client
         {
             if (Arena == null) return;
             if (Screen != ScreenId.Dungeon) _dungeonOpenKey = "";   // the floor list opens at the highest floor again next time
+            UpdateWaiting();                  // what can be collected (App.Waiting.cs)
             if (UpdateTown()) return;         // Home is the town (App.Town.cs)
             if (UpdatePrepCamera()) return;   // team setup (TeamPage.cs)
             if (UpdateHeroCamera()) return;   // the hero page frames its own hero (App.HeroCamera.cs)
