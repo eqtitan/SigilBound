@@ -466,7 +466,7 @@ namespace Sigilbound.Client
             }
             // Re-fit when the screen changes shape (rotation, split screen, foldables).
             if (_framedBattle && Mathf.Abs(Cam.aspect - _framedAspect) > 0.01f) FrameBattle(_camKey, _framedTitan);
-            ComposeCamera();
+            ComposeCamera(); PostFx.Tick();
             if (Sky != null) Sky.Follow(Cam);   // the sun stays "at infinity" wherever the camera went this frame
         }
 

@@ -5,6 +5,10 @@
 # A merged branch's entry goes ON TOP with the merge date, never at the date it was written: the game only shows
 # entries above the last one a player saw (ChangelogTests checks this against Tests~/fixtures/changelog-released.txt).
 
+## 2026-12-31 | Hard hits
+new: Hard hits land harder: fighters squash and spring back, big blows drain the color for an instant, and cracks stay on the ground.
+change: Tap a foe a moment before your hero's turn and the attack still counts.
+
 ## 2026-12-31 | Sky and sea
 new: Heroes and battlefields are lit by the sky above them. Shade is cooler, and light bounces up from the ground.
 new: The sea moves. Waves roll in, foam washes the shore, and the sun and moon glitter on the water.
