@@ -15,15 +15,34 @@ namespace Sigilbound.Client
         Vector2 _pickScroll;
         Vector4? _prepBox; string _prepFitKey = "";
         (int uid, float t0) _prepNew;                       // who was picked last (light rises at their feet)
-        const float PrepStep = 1.5f, PrepHalfW = 0.76f, PrepTop = 2.2f, PrepZ = 0.4f, PrepNewSecs = 0.8f, PrepSlide = 7f;
+        const float PrepStep = 1.5f, PrepHalfW = 0.76f, PrepTop = 2.2f, PrepZ = 0.4f, PrepNewSecs = 0.8f, PrepSlide = 7f, PrepStudio = 0.85f;
 
         bool PrepStage => Screen == ScreenId.Prep && Ui.Landscape && _shotLineup == null && !_shotNoUi;
         static Vector3 PrepSpot(int i) => new Vector3((i - 1.5f) * PrepStep, 0, PrepZ);
 
+        // A soft light behind the team and on the ground at their feet, so dark outfits stand out from a night sky (L104).
+        GameObject _prepHalo, _prepPool;
+        void PrepGlow(bool on)
+        {
+            if (!on) { if (_prepHalo) _prepHalo.SetActive(false); if (_prepPool) _prepPool.SetActive(false); return; }
+            if (!_prepHalo) { _prepHalo = BackdropQuad("PrepHalo", RadialTexture(false, HaloGroundV)); }
+            bool dark = Arena.Light != null && BattleLight.NightLook(Arena.Light.Night, Arena.Layout?.Biome?.DarkSky ?? false);   // by day the scene is light enough: a hint only
+            Materials.SetBase(_prepHalo.GetComponent<Renderer>().sharedMaterial, new Color(0.42f, 0.5f, 0.68f, dark ? 0.75f : 0.25f));
+            if (!_prepPool) { _prepPool = BackdropQuad("PrepPool", RadialTexture(true, -1f)); Materials.SetBase(_prepPool.GetComponent<Renderer>().sharedMaterial, new Color(1f, 0.86f, 0.62f, 0.5f)); }
+            _prepHalo.SetActive(true); _prepPool.SetActive(true);
+            var mid = new Vector3(0, 0, PrepZ); var away = Vector3.ProjectOnPlane(mid - Arena.Cam.transform.position, Vector3.up).normalized;
+            _prepHalo.transform.SetPositionAndRotation(mid + Vector3.up * 1.3f + away * 2.2f, Quaternion.LookRotation(away));
+            _prepHalo.transform.localScale = new Vector3(4 * PrepStep + 6f, 6f, 1f);
+            _prepPool.transform.SetPositionAndRotation(mid + Vector3.up * 0.015f, Quaternion.Euler(90, 0, 0));
+            _prepPool.transform.localScale = new Vector3(4 * PrepStep + 2f, 3.2f, 1f);
+        }
+
         // Every frame: the view that holds four places, whoever stands on them, so it never moves when the team changes.
         bool UpdatePrepCamera()
         {
-            if (!PrepStage || _prepBox == null) { _prepFitKey = ""; return false; }
+            if (!PrepStage || _prepBox == null) { _prepFitKey = ""; PrepGlow(false); return false; }
+            // Picking heroes is a presentation screen: they stand in the hero page's studio light, not in the hour outside (L316).
+            UpdateStudioLight(PrepStudio); UpdateBackdrop(false); PrepGlow(true);
             var b = _prepBox.Value; float aspect = Arena.Cam.aspect; string key = $"{b.x:0.000}|{b.y:0.000}|{b.z:0.000}|{b.w:0.000}|{aspect:0.000}";
             if (key != _prepFitKey || !Arena.TeamView.HasValue)
             {

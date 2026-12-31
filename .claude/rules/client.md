@@ -7,7 +7,7 @@ Standards: `UI_STANDARD.md`, `ANIMATION_STANDARD.md`, `AUDIO_STANDARD.md`, `PERF
 `docs/sigilbound/standards/`.
 
 - Screens: use the shared components in `Ui.cs`; lay text out inside the frame's content box, not its edge (L017, L028, L172).
-- See a change in the real game in a minute: `node tools/look/look.mjs PAGE...`; how to polish: the `polish-look` skill.
+- See a change in the real game in a minute: `node tools/look/look.mjs PAGE...`, and again with `--clock night` (players see their own hour, L387); how to polish: the `polish-look` skill.
 - Check a layout on every shape of the display matrix and at phone scale, never only 16:9 on a desktop (L083, L109).
 - Every text box goes through `Ui.Field` or `Ui.Typed`; picture typing screens with `-sbKeyboard=0.55` (L542).
 - A layout number the owner approved becomes a Core rule with a test, shared by the placement and its check (L142).

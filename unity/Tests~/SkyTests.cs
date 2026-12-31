@@ -246,6 +246,9 @@ static class SkyTests
         check(Face(bare) < fA * 0.4, $"sky look: without the front fill a noon face gets {Face(bare) / fA:0%} of the authored light (build 1's dark heroes)");
         check(fN >= fA * 0.9 && fN <= fA * 1.2, $"sky look: a face at NY noon matches build 214's battle ({fN / fA:0%})");
         check(fNi >= fA * 0.55 && fNi < fN && fD >= fA * 0.55, $"sky look: faces stay readable at dawn ({fD / fA:0%}) and night ({fNi / fA:0%}), dimmer than noon");
+        // Owner's phone, 2026-12-31 21:49: "Game might be to dark". Faces had 51% of the authored light and an ambient that was pure blue once decoded.
+        double blue = Rgb.ToLinear(night.Look.AmbB * night.Ambient) / Rgb.ToLinear(night.Look.AmbR * night.Ambient);
+        check(fNi >= fA * 0.7 && blue < 2.2 && night.WorldTint >= 0.85f, $"sky look: at night a face keeps {fNi / fA:0%} of the authored light, the ambient is {blue:0.0}x as blue as red (it was 4x: red cloth turned purple) and the ground keeps {night.WorldTint:0%} of its paint");
         var lair = SceneGen.LightOf(6, 5, false, false, SkyState.At(day.AddHours(17), 40.7, -74));
         check(lair.DesignNight && lair.HasLook && Math.Abs(lair.Sun - SceneGen.LightOf(6, 5, false, false, null).Sun * 0.9) < 1e-4, "sky look: a night-by-design lair keeps its authored strength and gains the front fill");
     }

@@ -5,6 +5,10 @@
 # A merged branch's entry goes ON TOP with the merge date, never at the date it was written: the game only shows
 # entries above the last one a player saw (ChangelogTests checks this against Tests~/fixtures/changelog-released.txt).
 
+## 2026-12-31 | Brighter nights
+change: Nights are easier to see. When it's dark where you are, heroes, ground and sky are brighter, and reds stay red instead of turning purple.
+change: Your team stands in its own light on the team screen, day or night.
+
 ## 2026-12-31 | Treasure in town
 new: A treasure chest stands in town wherever a reward waits for you: Quests, Achievements, the Login Calendar and the Trials. Tap it to collect.
 new: Finish a quest or an achievement and the game tells you right away, after a fight and on every page.

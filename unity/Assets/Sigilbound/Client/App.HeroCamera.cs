@@ -71,7 +71,7 @@ namespace Sigilbound.Client
         bool UpdateHeroCamera()
         {
             bool on = HeroPage && Arena != null && !Arena.Covered;
-            UpdateStudioLight(on);
+            UpdateStudioLight(on ? 1f : 0f);
             UpdateBackdrop(on);
             if (!on || _heroStage == null) { _heroFitKey = ""; if (!on) _heroClose = false; PostFx.SetHeroFocus(null); if (Arena != null) Arena.ClearStage(null, default, 0, 0); return false; }
             if (_lineupStay && Arena.TeamView.HasValue) return true;   // changing gear: the view holds still
@@ -188,9 +188,11 @@ namespace Sigilbound.Client
             return d[Mathf.Clamp((int)(d.Count * share), 0, d.Count - 1)];
         }
 
-        void UpdateStudioLight(bool on)
+        // share: 1 on the hero page, PrepStudio on team setup (TeamPage.cs), 0 elsewhere.
+        void UpdateStudioLight(float share)
         {
-            _studio = Access.ReduceMotion ? (on ? 1f : 0f) : Mathf.MoveTowards(_studio, on ? 1f : 0f, Time.unscaledDeltaTime * 3f);
+            bool on = share > 0f;
+            _studio = Access.ReduceMotion ? share : Mathf.MoveTowards(_studio, share, Time.unscaledDeltaTime * 3f);
             Shader.SetGlobalFloat(StudioId, _studio);
             _closeLight = Access.ReduceMotion || InShots ? (on && _heroClose ? 1f : 0f) : Mathf.MoveTowards(_closeLight, on && _heroClose ? 1f : 0f, Time.unscaledDeltaTime * 3f);
             Shader.SetGlobalFloat(CloseId, _closeLight);

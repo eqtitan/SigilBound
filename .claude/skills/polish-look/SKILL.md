@@ -14,6 +14,7 @@ description: How to polish anything the player sees in Sigilbound - a page, a me
 ## The loop
 1. **Look at today's game first**, at the owner's phone (2340x1080, camera hole on the left):
    `node tools/look/look.mjs home prep:03-2 "victory@0.5,1.5,4" --out /tmp/before` (`--help` lists every stop).
+   Look with `--clock night` too: the game follows the player's real sun, and the default pictures are all at noon (L387).
 2. Name the one thing that falls furthest short, as a player would say it. Fix that, not everything at once.
 3. Change, then the same stops again. A compile and three pages take about a minute, so look after every step.
 4. Look at the picture at full size (`--full`) and at phone size. Then `--shape tablet`, `16x9` and `flipped`: a fix for one shape
