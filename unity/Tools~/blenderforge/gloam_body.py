@@ -184,17 +184,20 @@ def gauntlet(P, M):
     fold = .010 * (1 - np.abs(np.sin(t * 9 + 1.4 * np.sin(th + .6) + 2.2 * noise(P, 5, 3)))) ** 3 + .003 * fbm(P, 22, 5); M.add(smax(r - R + fold, np.maximum((.30 + jag - t) * FL, (t - 1.20) * FL), .012) * .75, LINEN)
 
 
+# the claw: (towards the knuckles, share of MF, height of its back edge, radius). Its back edge carries on the line of the hand.
+# The owner's pick of three (2027-01-01), measured on his pictures: about as long as the fist is deep, a bit under half as thick.
+CLAW_ = [(.08, 1, .128, .060), (.20, 1, .132, .071), (.33, 1, .129, .071), (.46, 1, .106, .060), (.58, .95, .050, .038), (.685, .9, -.038, .003)]
 FS = 1.46; MF = .032          # his fist's size; how far to the thumb side his middle finger sits
 def fist(P, M):
     q = (P - W) / FS; k, b, t = q @ HK, q @ HB, q @ HT; Q = np.stack([k, t, b], 1); h = box(Q, (.125, .0, .0), (.115, .148, .098), .080)
     for yk, s in ((.126, 1.), (-.062, 1.), (-.134, .90)):        # pointing, ring and little finger curl into the palm
         L = [(.160, yk, .060), (.268, yk * 1.03, .030), (.283, yk * 1.03, -.066), (.180, yk, -.108)]
         f = np.minimum(np.minimum(seg(Q, L[0], L[1], .046 * s, .055 * s), seg(Q, L[1], L[2], .054 * s, .047 * s)), seg(Q, L[2], L[3], .048 * s, .042 * s)); h = smin(h, f, .010)
-    h = smin(h, seg(Q, (-.06, .018, .038), (.150, MF, .066), .050, .074), .035)        # the middle finger's bone over the back of the hand, and its knuckle
+    h = smin(h, seg(Q, (-.10, .018, .060), (.170, MF, .060), .062, .068), .035)        # the middle finger's bone over the back of the hand, and its knuckle
     th = np.minimum(seg(Q, (.02, .115, -.045), (.135, .190, -.075), .064, .058), seg(Q, (.135, .190, -.075), (.245, .118, -.118), .056, .044)); h = smin(h, th, .014)
     fo = sum(bump(np.sin(38 * k + 6 * t + p) , .22) * bump(b - bb, .05) for p, bb in ((0, .08), (1.5, -.08))) * ss(.17, .10, k); h = h + FINE[0] * .006 * fo - FINE[0] * .003 * fbm(Q * A(1.6, 1, 1), 24, 11); M.add(h * FS * .85, HIDE, .050)
     # the claw IS his middle finger: it leaves the hand at the knuckle, between the curled fingers, and runs on straight to the point
-    C = path([(.10, MF, .052, .058), (.19, MF, .072, .083), (.30, MF, .088, .090), (.43, MF, .084, .077), (.57, MF * .9, .042, .050), (.69, MF * .8, -.035, .003)]); e, tt, R, c = curve(Q, C); v = Q - c; sq = np.sqrt((v[:, 1] / .84) ** 2 + v[:, 0] ** 2 + v[:, 2] ** 2); chip = .0022 * np.abs(noise(Q, 18, 21)); ridge = .006 * bump(v[:, 1], .012) * ss(.3, .5, tt)
+    C = path([(k_, MF * f_, top - r_, r_) for k_, f_, top, r_ in CLAW_]); e, tt, R, c = curve(Q, C); v = Q - c; sq = np.sqrt((v[:, 1] / .84) ** 2 + v[:, 0] ** 2 + v[:, 2] ** 2); chip = .0022 * np.abs(noise(Q, 18, 21)); ridge = .006 * bump(v[:, 1], .012) * ss(.3, .5, tt)
     M.add((sq - R + FINE[0] * chip * ss(.98, .8, tt) - ridge) * .70 * FS, CLAW, .045)
 
 
@@ -208,4 +211,5 @@ def chart(C, N):
     r[m == SKIN] = 1; arm = (m == SKIN) & (P[:, 0] > .30) & (P[:, 2] > .62) & (P[:, 1] > -.55); leg = (m == SKIN) & (P[:, 2] < .80) & (P[:, 1] > -.45)
     r[arm] = np.where(N[arm] @ N_(out + uf * .25) > 0, 2, 3); r[leg] = np.where(N[leg] @ A(.55, -.8, .1) > 0, 4, 5)
     r[m == TUNIC] = np.where(V[m == TUNIC] > -.02, 6, 7); g = m == LINEN; gl = g & (P[:, 2] < .50) & (P[:, 1] > -.50) & (P[:, 0] < .56); r[g] = np.where(N[g] @ N_(out + ff_ * .3) > 0, 8, 9); r[gl] = np.where(N[gl] @ BO > 0, 10, 11); r[gl & (N[:, 2] < -.6) & (P[:, 2] < .06)] = 12
-    f = m == HIDE; r[f] = np.where(N[f] @ N_(HB * .9 + HK * .45) > .0, 13, 14); c = (m == CLAW) | (m == VEIN); r[c] = np.where(N[c] @ HT > 0, 15, 16); return r
+    f = m == HIDE; r[f] = np.where(N[f] @ N_(HB * .9 + HK * .45) > .0, 13, 14); k_, t_ = (q @ HK) / FS, (q @ HT) / FS; i = f & (t_ > .092) & (k_ > .13); r[i] = np.where(N[i] @ N_(HB + HK) > 0, 17, 18)      # the pointing finger has patches of its own, or the sheet folds over itself
+    c = (m == CLAW) | (m == VEIN); r[c] = np.where(N[c] @ HT > 0, 15, 16); return r
