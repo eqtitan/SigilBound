@@ -2,7 +2,7 @@
   python hair_long.py SRC.glb[.gz] OUT.glb [--battle] [--no-cape]     model: OUT is plain floats, run quantize-glb.mjs on it (build_ashmira_hair.sh)
   python hair_long.py --paint ALBEDO.jpg QUALITY                     colour sheet, in place
 Locks start at the parting, go over the skull and fall: the front ones over the shoulder onto her chest, the rest behind her, outside the cloak.
---no-cape leaves her cloak out (the clasps and chain stay, as a necklace) and lets the hair fall on her bare back. Needs numpy, scipy, pillow; about 20 seconds; no Blender.
+--no-cape leaves her cloak out (the clasps and chain stay, as a necklace) and lets the hair fall on her bare back; the cape's own joints (sb_20..24) go too. Needs numpy, scipy, pillow; about 20 seconds; no Blender.
 Running it again on its own result gives the same hair (it drops every triangle on the hair sheet first). Six chains sb_40..45 of five joints."""
 import sys,gzip,json,struct,numpy as np
 from scipy.spatial import cKDTree;from scipy.interpolate import CubicSpline;from scipy.ndimage import gaussian_filter,gaussian_filter1d,distance_transform_edt;from scipy.spatial.transform import Rotation as Ro
@@ -36,7 +36,7 @@ bind=lambda n:np.linalg.inv(IB[jn.index(n)]);HB=bind('Head');y0=HB[1,3];iH=jn.in
 box=lambda u0,v0,u1,v1:((U[F]>=[u0,v0])&(U[F]<=[u1,v1])).all((1,2))
 hairF=box(.449,-.01,.7309,.3045);cloak=box(.4490,.3062,.6760,.4470)|box(.816,.002,.986,.2535);gone=hairF.copy()
 if BARE:
-    gone|=cloak
+    gone|=cloak|(box(.2315,.7080,.2417,.7582)&(np.abs(V[F][:,:,0])>.235).all(1))      # and the cord that hemmed her gloves, round each upper arm (the cloak hid it)
 old=int(hairF.sum());F=F[~gone];keep=np.unique(F)
 
 # what the hair lies on: front and back of her (and the cloak) as height maps
@@ -163,6 +163,18 @@ HJ=np.argsort(-X,axis=1)[:,:4];HW=np.take_along_axis(X,HJ,1);HW/=HW.sum(1,keepdi
 re=np.full(len(V),-1);re[keep]=np.arange(len(keep));hc=C_[np.unique(rd(pr['indices']).reshape(-1,3)[hairF][:3000])].mean(0);z=np.zeros((len(HV),3))
 V=np.r_[V[keep],HV];N=np.r_[N[keep],HN];N/=np.linalg.norm(N,axis=1,keepdims=True);U=np.r_[U[keep],HU];J=np.r_[J[keep],HJ];W=np.r_[W[keep],HW];C_=np.r_[C_[keep],np.tile(hc,(len(HV),1))];M=[np.r_[m[keep],z] for m in M];F=np.r_[re[F],HF+len(keep)]
 e=V[F];F=F[np.linalg.norm(np.cross(e[:,1]-e[:,0],e[:,2]-e[:,0]),axis=1)>1e-12]
+if BARE:                                                      # no cloth left on the cape's chains: take them out of the skin and the bone tree, or the game simulates nothing for nothing
+    cut={i for i,n in enumerate(jn) if n.startswith('sb_2')};left=[i for i in range(len(jn)) if i not in cut];assert not (np.isin(J,list(cut))&(W>0)).any()
+    mp=np.zeros(len(jn),int);mp[left]=np.arange(len(left));J=np.where(W>0,mp[J],0);off={jl[i] for i in cut}
+    for n in nodes:
+        if 'children' in n:
+            n['children']=[c for c in n['children'] if c not in off]
+            if not n['children']:del n['children']
+    jl=[jl[i] for i in left];jn=[jn[i] for i in left];IB=IB[left];old_=sorted(set(range(len(nodes)))-off);nm={o:k for k,o in enumerate(old_)};js['nodes']=nodes=[nodes[o] for o in old_];jl=[nm[j] for j in jl]
+    for n in nodes:
+        if 'children' in n:n['children']=[nm[c] for c in n['children']]
+    for s_ in js['scenes']:s_['nodes']=[nm[c] for c in s_['nodes']]
+    if 'skeleton' in sk:sk['skeleton']=nm[sk['skeleton']]
 bn=bytearray();vw=[];ac=[]
 def acc(A,ty,ct,tg=None):
     while len(bn)%4:bn.append(0)

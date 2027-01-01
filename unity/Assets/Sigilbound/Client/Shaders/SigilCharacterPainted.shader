@@ -78,8 +78,9 @@ Shader "Sigilbound/CharacterPainted"
         _Surface ("Real surfaces (HeroModels.SurfaceOf)", Range(0, 1)) = 0
         _StrandRect ("Hair strands UV rect, strands along v (glTF u0 v0 u1 v1)", Vector) = (2, 2, 2, 2)
         _Grain ("Leather grain strength", Range(0, 1)) = 0
-        // Flames on a hero's hair (HeroModels.HairFireOf): they climb from the tips, inside _StrandRect. 0 = every hero as before; off on Low.
-        _HairFire ("Hair flames (HeroModels.HairFireOf)", Range(0, 2)) = 0
+        // Flames on a hero's horns (HeroModels.HornFireOf), inside _HornRect. 0 = every hero as before; off on Low.
+        _HornFire ("Burning horns (HeroModels.HornFireOf)", Range(0, 2)) = 0
+        _HornRect ("Horn UV rect", Vector) = (2, 2, 2, 2)
         [Enum(UnityEngine.Rendering.CullMode)] _Cull ("Cull", Float) = 2
         // Fine hair fade (SigilHairFade.hlsl): set per hero by Client/HairFade.cs; 0 = the hair layer keeps its painted albedo.
         _HairFade ("Fine hair fade", Range(0, 1)) = 0
@@ -130,7 +131,7 @@ Shader "Sigilbound/CharacterPainted"
             float _ClothLift;
             float4 _SoftShadeRect; float _SoftShade;
             float4 _SoftShadeRect2; float _SoftShade2;
-            float _HairFire; float _Surface; float4 _StrandRect; float _Grain; // per hero (Client/HeroModels SurfaceOf); 0 = every hero as before
+            float _HornFire; float4 _HornRect; float _Surface; float4 _StrandRect; float _Grain; // per hero (Client/HeroModels SurfaceOf); 0 = every hero as before
             float _HairFade; float4 _HairTint; float _HairAo; // fine hair fade (SigilHairFade.hlsl)
         CBUFFER_END
 
@@ -409,17 +410,17 @@ Shader "Sigilbound/CharacterPainted"
                 float d = nh * nh * (r2 - 1.0) + 1.00001;
                 return min(r2 / (d * d * max(0.1, lh * lh) * (rough * 4.0 + 2.0)), 40.0);
             }
-            // Hair flames: tongues of noise that rise through the hair in world space, so they cross from lock to lock like one fire, thick at
-            // the tips (along = 1) and torn higher up. Returns colour and cover; the gaps keep the painted hair.
-            float4 HairFlame(float3 posOS, float along)
+            // Horn flames: tongues of noise that rise over the horns in world space, like one fire, thicker toward the tips (along = 1).
+            // Returns colour and cover; the gaps keep the painted horn.
+            float4 HornFlame(float3 posOS, float along)
             {
-                float t = _Time.y; float2 p = float2(posOS.x * 21.0 + posOS.z * 13.0, posOS.y * 9.0);
+                float t = _Time.y; float2 p = float2((posOS.x + posOS.z * 0.6) * 36.0, posOS.y * 15.0);
                 p.x += (HNoise(float2(p.x * 0.5, p.y * 0.9 - t * 1.7)) - 0.5) * 2.2;
                 float f = HNoise(float2(p.x, p.y - t * 3.1)) * 0.65 + HNoise(float2(p.x * 2.3 + 5.0, p.y * 2.0 - t * 5.2)) * 0.35;
-                float heat = f - lerp(0.92, 0.30, smoothstep(0.34, 0.95, along));
-                float3 c = lerp(float3(1.15, 0.07, 0.01), float3(1.9, 0.42, 0.03), smoothstep(0.03, 0.20, heat));
-                c = lerp(c, float3(2.1, 1.05, 0.20), smoothstep(0.22, 0.48, heat));
-                return float4(c, smoothstep(0.0, 0.10, heat));
+                float heat = f - lerp(0.92, 0.30, along);
+                float3 c = lerp(float3(1.15, 0.07, 0.01), float3(1.9, 0.42, 0.03), smoothstep(0.05, 0.28, heat));
+                c = lerp(c, float3(2.1, 1.05, 0.20), smoothstep(0.30, 0.55, heat));
+                return float4(c, smoothstep(-0.04, 0.20, heat));
             }
             // Kajiya-Kay: light slides along a strand (t), not round it.
             float Strand(float3 t, float3 h, float power) { float th = dot(t, h); return smoothstep(-1.0, 0.0, th) * pow(saturate(1.0 - th * th), power * 0.5); }
@@ -487,7 +488,7 @@ Shader "Sigilbound/CharacterPainted"
                 float skin = (1.0 - smoothstep(0.06, 0.10, hueRed)) * smoothstep(0.18, 0.28, hsv.y) * (1.0 - smoothstep(0.62, 0.75, hsv.y)) * smoothstep(0.38, 0.5, hsv.z);
                 // Gold: saturated, bright yellow (about 45-58 deg; a gradual edge, above cloth yellow: Wendel's 36-41 deg sat on the old steep one). Only where the hero's own metal map says nothing.
                 float gold = smoothstep(0.108, 0.135, hsv.x) * (1.0 - smoothstep(0.155, 0.175, hsv.x)) * smoothstep(0.5, 0.65, hsv.y) * smoothstep(0.5, 0.65, hsv.z) * _GoldGuess;
-                if (_HairFire > 0.0) gold *= 1.0 - InRect(_StrandRect, i.uv);   // golden hair is not metal
+                if (_Surface > 0.0) gold *= 1.0 - InRect(_StrandRect, i.uv);   // golden hair is not metal
                 float shine = max(metal, gold * kGoldShine * (1.0 - step(0.02, metal)));
                 skin *= 1.0 - shine;
 
@@ -704,10 +705,10 @@ Shader "Sigilbound/CharacterPainted"
                     col += light.color * (_SigilEdge * 0.6 * smoothstep(0.45 + rf, 0.95, 1.0 - nvKey) * saturate(dot(n, light.direction) + 0.35) * calm) * HollowAtNight(kHollowNightEdge);
                 }
 
-                if (_HairFire > 0.0 && hairCard > 0.0)
+                if (_HornFire > 0.0 && surface > 0.0 && InRect(_HornRect, i.uv) > 0.0)
                 {
-                    float4 fire = HairFlame(i.positionWS - axisWS, (1.0 - i.uv.y - _StrandRect.y) / max(_StrandRect.w - _StrandRect.y, 1e-4));
-                    col = lerp(col, fire.rgb * _HairFire, fire.a * 0.9);
+                    float4 fire = HornFlame(i.positionWS - axisWS, lerp(0.60, 0.80, (1.0 - i.uv.y - _HornRect.y) / max(_HornRect.w - _HornRect.y, 1e-4)));
+                    col = lerp(col * 0.8 + float3(0.16, 0.035, 0.0) * _HornFire, fire.rgb * _HornFire, fire.a * 0.9);   // the horn between the flames glows a little
                 }
                 col += GlowOf(mask.b, i.uv, i.positionWS);   // the Titan: its seam ramp (TitanSeam)
                 col += _RidgeColor.rgb * mask.r;

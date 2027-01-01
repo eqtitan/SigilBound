@@ -1,32 +1,33 @@
-// Flames in a hero's hair (Ashmira, owner 2027-01-01: golden blonde tips "and visual effects of flames"). Two halves:
-// the painted shader burns on the hair itself (_HairFire, HeroModels.HairFireOf), and this component lets small flames and sparks
-// rise off the hair's ends, from her hair chains' last joints, wherever she is drawn (battle, hero page, Home).
+// Burning horns (Ashmira, owner 2027-01-01: "scratch the flaming hair, remove cape, horns flame instead"). Two halves: the painted
+// shader burns on the horns themselves (_HornFire, HeroModels.HornFireOf), and this component lets flames and sparks rise off
+// them, from a line down the middle of each horn, wherever she is drawn (battle, hero page, Home).
 // Not on Low, not on Hollow copies, out when she falls. The Ember Queen burns higher.
-using System.Collections.Generic;
 using UnityEngine;
 
 namespace Sigilbound.Client
 {
-    public sealed class HairFire : MonoBehaviour
+    public sealed class HornFire : MonoBehaviour
     {
-        const int MaxFlames = 48, MaxSparks = 24;
-        const float FlamesPerSecond = 40f, SparksPerSecond = 7f, QueenHeat = 1.5f;
+        const int MaxFlames = 80, MaxSparks = 24;
+        const float FlamesPerSecond = 130f, SparksPerSecond = 7f, QueenHeat = 1.5f;
         static Material _flameMat, _sparkMat;
-        readonly List<Transform> _ends = new List<Transform>();   // pairs: a chain's fourth and last joint
-        Vector3 _was; ParticleSystem _flames, _sparks; Renderer _body; Transform _holder, _queen; float _oweFlame, _oweSpark; bool _out;
+        // The middle of her left horn from root to tip, in the Head bone's space, and its radius (measured on both models; the right horn mirrors it).
+        static readonly Vector4[] Line =
+        {
+            new Vector4(0.076f, 0.198f, 0.017f, 0.040f), new Vector4(0.120f, 0.229f, -0.014f, 0.040f), new Vector4(0.179f, 0.218f, -0.047f, 0.038f), new Vector4(0.219f, 0.170f, -0.066f, 0.036f),
+            new Vector4(0.227f, 0.114f, -0.068f, 0.033f), new Vector4(0.206f, 0.069f, -0.055f, 0.029f), new Vector4(0.173f, 0.045f, -0.028f, 0.028f), new Vector4(0.138f, 0.048f, 0.002f, 0.025f),
+            new Vector4(0.115f, 0.072f, 0.025f, 0.021f), new Vector4(0.108f, 0.105f, 0.039f, 0.018f), new Vector4(0.115f, 0.136f, 0.047f, 0.015f), new Vector4(0.136f, 0.167f, 0.050f, 0.012f),
+        };
+        Vector3 _was; ParticleSystem _flames, _sparks; Renderer _body; Transform _holder, _head, _queen; float _oweFlame, _oweSpark; bool _out;
 
         public void Init(Transform holder)
         {
             _holder = holder; _body = holder.GetComponentInChildren<SkinnedMeshRenderer>(true); _queen = BodyShaper.Find(holder, HeroForms.Form2Bone);
-            for (int c = 40; c <= 45; c++)
-            {
-                var a = BodyShaper.Find(holder, $"sb_{c}_3"); var b = BodyShaper.Find(holder, $"sb_{c}_4");
-                if (a != null && b != null) { _ends.Add(a); _ends.Add(b); }
-            }
-            if (_ends.Count == 0) { enabled = false; return; }
-            if (_flameMat == null) _flameMat = new Material(Shader.Find("Sprites/Default")) { name = "HairFlame", mainTexture = Tongues() };
-            if (_sparkMat == null) _sparkMat = new Material(Shader.Find("Sprites/Default")) { name = "HairSpark", mainTexture = Dot() };
-            _flames = Make("HairFlames", _flameMat, MaxFlames); _sparks = Make("HairSparks", _sparkMat, MaxSparks);
+            _head = BodyShaper.Find(holder, "Head");
+            if (_head == null) { enabled = false; return; }
+            if (_flameMat == null) _flameMat = new Material(Shader.Find("Sprites/Default")) { name = "HornFlame", mainTexture = Tongues() };
+            if (_sparkMat == null) _sparkMat = new Material(Shader.Find("Sprites/Default")) { name = "HornSpark", mainTexture = Dot() };
+            _flames = Make("HornFlames", _flameMat, MaxFlames); _sparks = Make("HornSparks", _sparkMat, MaxSparks);
             var ts = _flames.textureSheetAnimation; ts.enabled = true; ts.mode = ParticleSystemAnimationMode.Grid; ts.numTilesX = 4; ts.numTilesY = 4;
             ts.animation = ParticleSystemAnimationType.WholeSheet; ts.cycleCount = 1; ts.startFrame = new ParticleSystem.MinMaxCurve(0, 0.999f);
             ts.frameOverTime = new ParticleSystem.MinMaxCurve(1, AnimationCurve.Linear(0, 0, 1, 0.6f));
@@ -49,14 +50,14 @@ namespace Sigilbound.Client
                         c.a = Mathf.SmoothStep(0, 1, d * 2.2f) * 0.92f;
                         px[((g - 1 - f / g) * n + y) * g * n + f % g * n + x] = c;
                     }
-            var t = new Texture2D(g * n, g * n, TextureFormat.RGBA32, true) { name = "HairTongues", wrapMode = TextureWrapMode.Clamp }; t.SetPixels32(px); t.Apply(true, true);
+            var t = new Texture2D(g * n, g * n, TextureFormat.RGBA32, true) { name = "HornTongues", wrapMode = TextureWrapMode.Clamp }; t.SetPixels32(px); t.Apply(true, true);
             return t;
         }
         static Texture2D Dot()
         {
             const int n = 32; var a = FxTextures.Dot(n); var px = new Color32[n * n];
             for (int i = 0; i < px.Length; i++) px[i] = new Color32(255, 255, 255, (byte)(Mathf.Clamp01(a[i * 4 + 3]) * 255));
-            var t = new Texture2D(n, n, TextureFormat.RGBA32, false) { name = "HairSparkDot", wrapMode = TextureWrapMode.Clamp }; t.SetPixels32(px); t.Apply(false, true);
+            var t = new Texture2D(n, n, TextureFormat.RGBA32, false) { name = "HornSparkDot", wrapMode = TextureWrapMode.Clamp }; t.SetPixels32(px); t.Apply(false, true);
             return t;
         }
         ParticleSystem Make(string name, Material mat, int max)
@@ -89,21 +90,21 @@ namespace Sigilbound.Client
             _oweFlame += dt * FlamesPerSecond * heat; _oweSpark += dt * SparksPerSecond * heat;
             for (; _oweFlame >= 1; _oweFlame--)
             {
-                float size = Random.Range(0.12f, 0.25f) * heat * s;
-                // the flame's foot is the bottom of its picture: lift the centre so that it stands on the hair
-                Emit(_flames, Spot(s) + Vector3.up * size * 0.35f, Vector3.up * Random.Range(0.10f, 0.28f) * s, size, Random.Range(0.35f, 0.65f), new Color(1, 0.93f, 0.8f), Random.Range(-14f, 14f));
+                var at = Spot(out float r); float size = Random.Range(2.4f, 4.4f) * r * heat * s;   // thin flames at the tip, which curls beside her cheek
+                // the flame's foot is the bottom of its picture: lift the centre so that it stands on the horn
+                Emit(_flames, at + Vector3.up * size * 0.30f, Vector3.up * Random.Range(0.04f, 0.14f) * s, size, Random.Range(0.35f, 0.65f), new Color(1, 0.93f, 0.8f), Random.Range(-14f, 14f));
             }
             for (; _oweSpark >= 1; _oweSpark--)
-                Emit(_sparks, Spot(s), new Vector3(Random.Range(-0.1f, 0.1f), Random.Range(0.25f, 0.55f), Random.Range(-0.1f, 0.1f)) * s, Random.Range(0.010f, 0.022f) * s, Random.Range(0.6f, 1.2f), new Color(1, 0.62f, 0.2f), 0);
+                Emit(_sparks, Spot(out _), new Vector3(Random.Range(-0.1f, 0.1f), Random.Range(0.25f, 0.55f), Random.Range(-0.1f, 0.1f)) * s, Random.Range(0.010f, 0.022f) * s, Random.Range(0.6f, 1.2f), new Color(1, 0.62f, 0.2f), 0);
         }
 
-        // A point on the last third of one lock group, a little out from her middle, so that flames sit on the hair and not inside it.
-        Vector3 Spot(float s)
+        // A point on the skin of one horn, more often on its upper and outer side, where a flame starts.
+        Vector3 Spot(out float radius)
         {
-            int i = Random.Range(0, _ends.Count / 2) * 2; var a = _ends[i].position; var b = _ends[i + 1].position;
-            var p = Vector3.LerpUnclamped(a, b, Random.Range(-0.5f, 1.1f)); var mid = _holder.position; var o = new Vector3(p.x - mid.x, 0, p.z - mid.z);
-            o = o.sqrMagnitude > 1e-6f ? o.normalized : Vector3.zero;
-            return p + o * (0.05f * s) + Vector3.Cross(Vector3.up, o) * (Random.Range(-0.055f, 0.055f) * s);
+            float k = Random.value * (Line.Length - 1); int i = Mathf.Min((int)k, Line.Length - 2); var q = Vector4.Lerp(Line[i], Line[i + 1], k - i); radius = q.w;
+            var o = Random.onUnitSphere; o.y = Mathf.Abs(o.y) * 0.8f - 0.1f; o.x = Mathf.Abs(o.x) * 0.9f - 0.2f;
+            var p = new Vector3(q.x, q.y, q.z) + o * radius; if (Random.value < 0.5f) p.x = -p.x;
+            return _head.TransformPoint(p);
         }
         static void Emit(ParticleSystem ps, Vector3 at, Vector3 v, float size, float life, Color c, float rot)
             => ps.Emit(new ParticleSystem.EmitParams { position = at, velocity = v, startSize = size, startLifetime = life, startColor = c, rotation = rot }, 1);

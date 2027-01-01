@@ -19,11 +19,11 @@ static class HeroSurfaceTests
         check(sh.Contains("if (_Surface > 0.0 && frontFace)"), "hero surfaces: only a listed hero's folded cloth has its normal turned to the viewer");
         check(hm.Contains("if (!hollow && !titan && SurfaceOf.TryGetValue(id, out var surf)"), "hero surfaces: not on Hollow copies or the Titan");
 
-        // Hair flames (Ashmira, owner 2027-01-01)
-        string hf = File.ReadAllText(Path.Combine(client, "HairFire.cs")), cv = File.ReadAllText(Path.Combine(client, "CharacterView.cs"));
-        check(Regex.IsMatch(sh, @"_HairFire \(""[^""]*"", Range\(0, 2\)\) = 0\s") && sh.Contains("if (_HairFire > 0.0 && hairCard > 0.0)"), "hair flames: off by default, only on the hair, and off on Low (hairCard is 0 there)");
-        check(hm.Contains("if (!hollow && !titan && HairFireOf.ContainsKey(id)) root.AddComponent<HairFire>()"), "hair flames: not on Hollow copies or the Titan");
-        check(hf.Contains("Quality.I.Tier == 0") && cv.Contains("GetComponentsInChildren<HairFire>(true)) f.Out()"), "hair flames: no flying flames on Low, and they go out when she falls");
+        // Burning horns (Ashmira, owner 2027-01-01)
+        string hf = File.ReadAllText(Path.Combine(client, "HornFire.cs")), cv = File.ReadAllText(Path.Combine(client, "CharacterView.cs"));
+        check(Regex.IsMatch(sh, @"_HornFire \(""[^""]*"", Range\(0, 2\)\) = 0\s") && sh.Contains("if (_HornFire > 0.0 && surface > 0.0 && InRect(_HornRect, i.uv) > 0.0)"), "burning horns: off by default, only on the horns, and off on Low (surface is 0 there)");
+        check(hm.Contains("if (!hollow && !titan && HornFireOf.ContainsKey(id)) root.AddComponent<HornFire>()"), "burning horns: not on Hollow copies or the Titan");
+        check(hf.Contains("Quality.I.Tier == 0") && cv.Contains("GetComponentsInChildren<HornFire>(true)) f.Out()"), "burning horns: no flying flames on Low, and they go out when she falls");
 
         var rows = Regex.Match(hm, @"SurfaceOf = new Dictionary<string, \(Vector4, float, float\)>\s*\{(.*?)\};", RegexOptions.Singleline).Groups[1].Value;
         var ids = Regex.Matches(rows, @"\[""(\w+)""\]").Select(m => m.Groups[1].Value).ToArray();

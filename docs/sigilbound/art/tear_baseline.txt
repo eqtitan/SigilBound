@@ -99,7 +99,8 @@ ansel area=0 loose=0 still=0 sunk=10 float=493 holes=0
 # Offline area 463 (842 before geo.py's MH spread the pull along the hem). Holes 3320: more open locks of hair.
 # 2027-01-01 long hair (hand/ashmira/hair_long.py): area 637, the same hem frames as before plus the hair lying on it (Death01 2, tear_view looked at). Holes 12814: the battle
 # hair is open ribbons, seen from both sides in the game (looked at front, back and both sides, High and Low: no gap shows skin or sky).
-ashmira area=637 loose=0 still=0 sunk=27 float=0 holes=12814
+# 2027-01-01 no cape (owner): every torn frame was its hem, so the line comes down.
+ashmira area=48 loose=0 still=0 sunk=9 float=0 holes=11375
 astrid area=555 loose=0 still=0 sunk=16 float=0 holes=49
 augustin area=4076 loose=0 still=0 sunk=75 float=0 holes=78
 # aurelia wendel: the game's area, 2026-12-11 (proof run 48719632335 on #107 71c9a9c1); the old 70 and 848 were offline numbers, and
