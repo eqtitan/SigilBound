@@ -14,30 +14,30 @@ namespace Sigilbound.Client
     {
         // postfx2.mjs LUT_PRESETS (temperature, tint, saturation, contrast, shadowHue, shadowAmount,
         // highlightHue, highlightAmount, splitBalance), by scenery theme.
-        sealed class Grade { public float Temp, Tint, Sat = 1, Contrast, ShHue = 220, ShAmt, HiHue = 40, HiAmt, Balance; }
+        sealed class Grade { public float Temp, Tint, Sat = 1, Contrast, ShHue = 220, ShAmt, HiHue = 40, HiAmt, Balance, Day = 0.25f; }
         static readonly Grade[] Themes =
         {
-            new Grade { Temp = 0.12f, ShHue = 235, ShAmt = 0.10f, HiHue = 32, HiAmt = 0.10f, Contrast = 0.10f, Sat = 1.03f },  // dusk forest
-            new Grade { Temp = -0.06f, ShHue = 195, ShAmt = 0.12f, HiHue = 35, HiAmt = 0.07f, Contrast = 0.08f },              // teal shore
-            new Grade { Temp = 0.10f, ShHue = 215, ShAmt = 0.09f, HiHue = 30, HiAmt = 0.10f, Contrast = 0.12f, Sat = 0.98f },  // red badlands
+            new Grade { Temp = 0.12f, ShHue = 235, ShAmt = 0.10f, HiHue = 32, HiAmt = 0.10f, Contrast = 0.10f, Sat = 1.03f, Day = 0.4f },  // dusk forest
+            new Grade { Temp = -0.06f, ShHue = 195, ShAmt = 0.12f, HiHue = 35, HiAmt = 0.07f, Contrast = 0.08f, Day = 0.4f },              // teal shore
+            new Grade { Temp = 0.10f, ShHue = 215, ShAmt = 0.09f, HiHue = 30, HiAmt = 0.10f, Contrast = 0.12f, Sat = 0.98f, Day = 0.55f },  // red badlands
             new Grade { Tint = -0.06f, ShHue = 165, ShAmt = 0.12f, HiHue = 58, HiAmt = 0.06f, Contrast = 0.06f, Sat = 0.94f }, // green marsh
             new Grade { Temp = 0.10f, ShHue = 260, ShAmt = 0.09f, HiHue = 45, HiAmt = 0.14f, Contrast = 0.10f },               // gold ruins
             new Grade { ShHue = 275, ShAmt = 0.09f, HiHue = 335, HiAmt = 0.06f, Contrast = 0.05f, Sat = 1.03f },               // blossom forest
             new Grade { Temp = -0.20f, ShHue = 225, ShAmt = 0.16f, HiHue = 200, HiAmt = 0.05f, Contrast = 0.09f, Sat = 0.88f },// moonlit shore
-            new Grade { ShHue = 268, ShAmt = 0.14f, HiHue = 340, HiAmt = 0.07f, Contrast = 0.11f },                            // amethyst badlands
-            new Grade { ShHue = 182, ShAmt = 0.15f, HiHue = 175, HiAmt = 0.05f, Contrast = 0.09f, Sat = 0.96f },               // glow marsh
-            new Grade { Temp = 0.18f, ShHue = 200, ShAmt = 0.07f, HiHue = 26, HiAmt = 0.16f, Contrast = 0.15f },               // burning ruins
+            new Grade { ShHue = 268, ShAmt = 0.14f, HiHue = 340, HiAmt = 0.07f, Contrast = 0.11f, Day = 0.4f },                            // amethyst badlands
+            new Grade { ShHue = 182, ShAmt = 0.15f, HiHue = 175, HiAmt = 0.05f, Contrast = 0.09f, Sat = 0.96f, Day = 0.45f },               // glow marsh
+            new Grade { Temp = 0.18f, ShHue = 200, ShAmt = 0.07f, HiHue = 26, HiAmt = 0.16f, Contrast = 0.15f, Day = 0.5f },               // burning ruins
             // act 2
-            new Grade { Temp = 0.08f, ShHue = 210, ShAmt = 0.12f, HiHue = 36, HiAmt = 0.12f, Contrast = 0.1f },                // saltreach harbor
-            new Grade { Tint = -0.08f, ShHue = 150, ShAmt = 0.16f, HiHue = 80, HiAmt = 0.05f, Contrast = 0.12f, Sat = 0.85f },  // black fens
-            new Grade { Temp = -0.1f, ShHue = 230, ShAmt = 0.12f, HiHue = 210, HiAmt = 0.06f, Contrast = 0.08f, Sat = 0.8f },   // wraithmoor barrows
-            new Grade { Temp = 0.22f, ShHue = 350, ShAmt = 0.1f, HiHue = 24, HiAmt = 0.18f, Contrast = 0.16f, Sat = 1.05f },   // ember groves
-            new Grade { Temp = -0.18f, ShHue = 215, ShAmt = 0.16f, HiHue = 200, HiAmt = 0.08f, Contrast = 0.14f, Sat = 0.82f }, // storm coast
+            new Grade { Temp = 0.08f, ShHue = 210, ShAmt = 0.12f, HiHue = 36, HiAmt = 0.12f, Contrast = 0.1f, Day = 0.4f },                // saltreach harbor
+            new Grade { Tint = -0.08f, ShHue = 150, ShAmt = 0.16f, HiHue = 80, HiAmt = 0.05f, Contrast = 0.12f, Sat = 0.85f, Day = 0.85f },  // black fens
+            new Grade { Temp = -0.1f, ShHue = 230, ShAmt = 0.12f, HiHue = 210, HiAmt = 0.06f, Contrast = 0.08f, Sat = 0.8f, Day = 0.4f },   // wraithmoor barrows
+            new Grade { Temp = 0.22f, ShHue = 350, ShAmt = 0.1f, HiHue = 24, HiAmt = 0.18f, Contrast = 0.16f, Sat = 1.05f, Day = 0.6f },   // ember groves
+            new Grade { Temp = -0.18f, ShHue = 215, ShAmt = 0.16f, HiHue = 200, HiAmt = 0.08f, Contrast = 0.14f, Sat = 0.82f, Day = 0.75f }, // storm coast
             new Grade { Temp = 0.04f, ShHue = 205, ShAmt = 0.08f, HiHue = 45, HiAmt = 0.08f, Contrast = 0.06f, Sat = 0.9f },   // glass desert (theme 15)
             new Grade { Temp = -0.16f, ShHue = 222, ShAmt = 0.15f, HiHue = 205, HiAmt = 0.06f, Contrast = 0.12f, Sat = 0.84f }, // stormcrown crag (theme 16)
         };
-        static readonly Grade Titan = new Grade { Temp = 0.14f, ShHue = 350, ShAmt = 0.12f, HiHue = 28, HiAmt = 0.13f, Contrast = 0.17f, Sat = 1.02f };
-        static readonly Grade Neutral = new Grade();
+        static readonly Grade Titan = new Grade { Temp = 0.14f, ShHue = 350, ShAmt = 0.12f, HiHue = 28, HiAmt = 0.13f, Contrast = 0.17f, Sat = 1.02f, Day = 0f };
+        static readonly Grade Neutral = new Grade { Day = 0f };
 
         // the tier last set (the test-build debug view restores it, App.DebugViews)
 #if SB_URP
@@ -143,12 +143,15 @@ namespace Sigilbound.Client
             _wb.temperature.Override(temp * 60f); _wb.tint.Override(g.Tint * 60f);
             _color.saturation.Override((sat - 1) * 100f); _color.contrast.Override(contrast * 100f);
             // An eye used to the dark: the dark biomes (chapter 15's black shore) stayed near-black under any night light.
-            _color.postExposure.Override(night ? NightExposure : 0f);
+            // By day the same dark lands got nothing, so noon was darker than midnight (measured 2026-12-31: chapter 15 mean 43 of 255
+            // at noon, 53 at night; chapter 3 75 and 93): each theme has its own daylight (Grade.Day, stops).
+            _color.postExposure.Override(night ? NightExposure : g.Day);
             _split.shadows.Override(night ? Toned(228, g.ShAmt) : Toned(g.ShHue, g.ShAmt)); _split.highlights.Override(Toned(g.HiHue, g.HiAmt)); _split.balance.Override(g.Balance * 100f);
 #endif
         }
+        const float SplitK = 0.9f;
         const float NightExposure = 0.55f;   // stops
         // SplitToning colours: grey is neutral; push toward the hue by the preset's amount.
-        static Color Toned(float hue, float amount) => Color.Lerp(Color.grey, Color.HSVToRGB(hue / 360f, 1f, 1f), Mathf.Clamp01(amount * 2.5f));
+        static Color Toned(float hue, float amount) => Color.Lerp(Color.grey, Color.HSVToRGB(hue / 360f, 1f, 1f), Mathf.Clamp01(amount * SplitK));
     }
 }

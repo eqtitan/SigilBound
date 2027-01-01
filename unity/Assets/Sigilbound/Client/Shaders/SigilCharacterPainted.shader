@@ -176,6 +176,13 @@ Shader "Sigilbound/CharacterPainted"
             // 0 by day and when never set. The metal terms below are a fixed warm studio light; at night they become a faint
             // moonlit blue, or steel glares white against a dark scene.
             float _SigilEnvNight;
+            // The scene's sky and ground hue at luma 1 (Client/SkyAmbient), a = how far the mirrored studio turns to them; 0 = off.
+            float4 _SigilSkyHue, _SigilGroundHue;
+            float3 SceneEnv(float3 env, float up, float share)
+            {
+                float4 h = lerp(_SigilGroundHue, _SigilSkyHue, smoothstep(0.35, 0.75, up));
+                return env * lerp(float3(1.0, 1.0, 1.0), h.rgb, h.a * share);
+            }
             // Smoke-tour A/B only (ShotsMode MapsTour): 1 draws the pre-step-154 look (the mesh's constant tangent, no AO map)
             // so one build shoots matched before/after frames. 0 in play: Shader.SetGlobalFloat is never called outside the tour.
             float _SigilPre154;
@@ -519,6 +526,7 @@ Shader "Sigilbound/CharacterPainted"
                     float up = r.y * 0.5 + 0.5;
                     float3 env = lerp(_EnvGround.rgb, _EnvSky.rgb, smoothstep(0.35, 0.75, up));
                     env += _EnvSky.rgb * 1.2 * pow(saturate(1.0 - abs(r.y - 0.12) * 4.0), 4.0);
+                    env = SceneEnv(env, up, 1.0 - studio);
                     float fres = 0.6 + 0.4 * pow(1.0 - saturate(dot(n, v)), 3.0);
                     // The reflection keeps the metal's own (dark) colour: with the lifted highlight colour a near-black metal part
                     // mirrored the pale sky all over (reviewer, run 47514578421: Odo's club head went pale mint-white).
@@ -776,6 +784,7 @@ Shader "Sigilbound/CharacterPainted"
                     float up = r.y * 0.5 + 0.5;
                     float3 env = lerp(_EnvGround.rgb, _EnvSky.rgb, smoothstep(0.35, 0.75, up));
                     env += _EnvSky.rgb * 1.2 * pow(saturate(1.0 - abs(r.y - 0.12) * 4.0), 4.0);
+                    env = SceneEnv(env, up, 1.0);
                     env *= envNight;
                     float fres = 0.6 + 0.4 * pow(1.0 - saturate(dot(n, v)), 3.0);
                     col += lerp(float3(0.04, 0.04, 0.04), albedo, metal) * env * fres * metal * (0.3 + 0.7 * smooth) * _EnvStrength * ao;

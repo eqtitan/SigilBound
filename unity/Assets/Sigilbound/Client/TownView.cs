@@ -34,7 +34,7 @@ namespace Sigilbound.Client
             if (season != _season || _root == null) { Drop(); _season = season; if (!Build()) return; }
             _tier = tier; _fx.Tier = tier;
             if (Shown) return;
-            Shown = true; _root.SetActive(true);
+            Shown = true; _arena.TownStands = true; _root.SetActive(true);
             if (_arena.SceneryRoot != null) _arena.SceneryRoot.gameObject.SetActive(false);
             _was = (RenderSettings.ambientLight, RenderSettings.fog); _clearWas = _arena.Cam.backgroundColor;
             _sun = _arena.Sun; _fill = _arena.Fill;
@@ -54,7 +54,7 @@ namespace Sigilbound.Client
         public void Hide()
         {
             if (!Shown) return;
-            Shown = false; PostFx.Town(false); if (_root != null) _root.SetActive(false);
+            Shown = false; _arena.TownStands = false; PostFx.Town(false); if (_root != null) _root.SetActive(false);
             if (_arena.SceneryRoot != null) _arena.SceneryRoot.gameObject.SetActive(true);
             RenderSettings.ambientLight = _was.amb; RenderSettings.fog = _was.fog; _arena.Cam.backgroundColor = _clearWas;
             (_sun.color, _sun.intensity) = (_sunWas.c, _sunWas.i); _sun.transform.rotation = _sunWas.r;

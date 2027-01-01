@@ -43,6 +43,7 @@
 - unity/Assets/Sigilbound/Core/Art/
 - unity/Assets/Sigilbound/Core/AutoClimb.cs
 - unity/Assets/Sigilbound/Core/BattleFx.cs
+- unity/Assets/Sigilbound/Core/SkyLight.cs
 - unity/Assets/Sigilbound/Core/BattleLayout.cs
 - unity/Assets/Sigilbound/Core/BattleLine.cs
 - unity/Assets/Sigilbound/Core/BattleLight.cs

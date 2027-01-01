@@ -150,9 +150,13 @@ namespace Sigilbound.Client
                 }
                 else if (th.Water != null)
                 {
-                    var wt = Keep(SceneryPaint.Water(D(th.Water, 0.75f), Color.Lerp(D(th.Water, 1.25f), D(th.Worn, 0.6f), 0.25f), D("#e8f0f0", layout != null && layout.Light.Night ? 0.42f : 0.7f), D(th.Worn, AG * 0.6f), fog, seed));
+                    // Medium and up: living water (Client/WaterKit) with its own moving foam, so none is painted on
+                    Color foam = D("#e8f0f0", layout != null && layout.Light.Night ? 0.42f : 0.7f), shoal = Color.Lerp(D(th.Water, 1.25f), D(th.Worn, 0.6f), 0.25f);
+                    bool alive = WaterKit.Available(tier);
+                    var wt = Keep(SceneryPaint.Water(D(th.Water, 0.75f), shoal, alive ? shoal : foam, D(th.Worn, AG * 0.6f), fog, seed));
                     _waterMat = Keep(new Material(Materials.Lit(Color.white, 0, 0.25f)) { name = "WaterPaint", mainTexture = wt });
                     if (_waterMat.HasProperty("_BaseMap")) _waterMat.SetTexture("_BaseMap", wt);
+                    if (alive) WaterKit.Dress(_waterMat, foam, skyTop, skyHorizon);
                 }
                 _backMats = new Material[4];
                 for (int i = 0; i < 4; i++)
@@ -283,7 +287,8 @@ namespace Sigilbound.Client
                 w.GetComponent<Renderer>().sharedMaterial = _waterMat;
                 if (!titan) { var sm = ShoreMesh((uint)(101 + chapter * 7)); w.GetComponent<MeshFilter>().sharedMesh = sm; w.AddComponent<SceneryMeshOwner>().Mesh = sm; }
                 w.GetComponent<Renderer>().receiveShadows = false; // tree shadows popping with the quality tier's shadow distance
-                w.AddComponent<SceneryWave>().Lava = titan;
+                if (!titan && WaterKit.Is(_waterMat)) { WaterKit.Light(_waterMat, layout?.Light, skyHorizon); w.AddComponent<SceneryWave>().Still = true; }   // the shader moves it
+                else w.AddComponent<SceneryWave>().Lava = titan;
                 if (!titan) Sound.RegisterWater(root, new Vector3(0, 0, waterZ), 45f);   // the shoreline laps where the camera is nearest (Sound.Scene.cs)
             }
             if (titan) Caldera(root, th);
@@ -984,18 +989,20 @@ namespace Sigilbound.Client
         // the foam. Unity's plane coordinates (10 x 10, scaled by the caller) and its uv: u falls with x, v = 1 at the shore.
         static Mesh ShoreMesh(uint seed)
         {
-            const int n = 256; var v = new Vector3[(n + 1) * 2]; var uv = new Vector2[v.Length]; var up = new Vector3[v.Length]; var t = new int[n * 6];
+            // rows close together at the shore, wider out: enough for the waves (WaterKit); Low's flat paint takes the two edges
+            const int n = 192; int rows = WaterKit.Available(Quality.I != null ? Quality.I.Tier : 2) ? 14 : 1, w = rows + 1;
+            var v = new Vector3[(n + 1) * w]; var uv = new Vector2[v.Length]; var shore = new Vector2[v.Length]; var up = new Vector3[v.Length]; var t = new int[n * rows * 6];
             for (int i = 0; i <= n; i++)
             {
                 float x = (i / (float)n * 2 - 1) * 45f, near = SceneryPaint.Shore(x, seed);
-                for (int k = 0; k < 2; k++)
+                for (int k = 0; k < w; k++)
                 {
-                    float d = k == 0 ? near : 16f; int o = i * 2 + k;
-                    v[o] = new Vector3(x / 9f, 0, (d - 8f) / 1.6f); uv[o] = new Vector2((1 - x / 45f) * 0.5f, 1 - d / 16f); up[o] = Vector3.up;
+                    float f = k / (float)rows, d = Mathf.Lerp(near, 16f, rows > 1 ? Mathf.Pow(f, 1.6f) : f); int o = i * w + k;
+                    v[o] = new Vector3(x / 9f, 0, (d - 8f) / 1.6f); uv[o] = new Vector2((1 - x / 45f) * 0.5f, 1 - d / 16f); shore[o] = new Vector2(d - near, 0); up[o] = Vector3.up;
+                    if (i < n && k < rows) { int q = (i * rows + k) * 6; t[q] = o; t[q + 1] = o + 1; t[q + 2] = o + w; t[q + 3] = o + w; t[q + 4] = o + 1; t[q + 5] = o + w + 1; }
                 }
-                if (i < n) { int o = i * 2, q = i * 6; t[q] = o; t[q + 1] = o + 1; t[q + 2] = o + 2; t[q + 3] = o + 2; t[q + 4] = o + 1; t[q + 5] = o + 3; }
             }
-            var m = new Mesh { name = "Shore", vertices = v, uv = uv, normals = up, triangles = t };
+            var m = new Mesh { name = "Shore", vertices = v, uv = uv, uv2 = shore, normals = up, triangles = t };
             m.RecalculateTangents(); m.RecalculateBounds();
             return m;
         }
@@ -1260,10 +1267,10 @@ namespace Sigilbound.Client
     // Gentle swell on water, slow pulse on lava.
     public sealed class SceneryWave : MonoBehaviour
     {
-        public bool Lava; Vector3 _p;
+        public bool Lava, Still; Vector3 _p;
         void Start() { _p = transform.localPosition; }
         // Bob amplitude stays below the plane's height above the ground (0.06 water, 0.04 lava): a water plane
         // that bobbed 3 cm from 1.5 cm sank under the ground every few seconds and flickered (owner report).
-        void Update() { transform.localPosition = _p + Vector3.up * Mathf.Sin(Time.time * (Lava ? 0.8f : 1.2f)) * (Lava ? 0.01f : 0.025f); }
+        void Update() { if (Still) return; transform.localPosition = _p + Vector3.up * Mathf.Sin(Time.time * (Lava ? 0.8f : 1.2f)) * (Lava ? 0.01f : 0.025f); }
     }
 }
