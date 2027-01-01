@@ -5,6 +5,9 @@
 # A merged branch's entry goes ON TOP with the merge date, never at the date it was written: the game only shows
 # entries above the last one a player saw (ChangelogTests checks this against Tests~/fixtures/changelog-released.txt).
 
+## 2027-01-01 | Light on leather and steel
+change: Hartwin, Clemence, Edda, Faelan, Hobb, Silas and Gorrum catch the light more naturally on skin, leather and hair (Medium quality and up).
+
 ## 2027-01-01 | Silver and ember horns
 change: Ashmira has let her hair grow: long and wavy, gray at the roots and golden blonde at the tips.
 new: Her horns burn with living flames (Medium quality and up).
