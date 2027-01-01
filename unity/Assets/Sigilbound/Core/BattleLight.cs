@@ -163,6 +163,6 @@ namespace Sigilbound.Core
             return worldTint < DarkWorld ? Math.Max(e, 0.75) : e;
         }
         public const double DarkWorld = 0.8;
-        // The Titan's arena keeps its own light and gets neither (its cinematics were lit for it).
+        // The Titan's arena has its own light and edge (Core/TitanLight) and the same lift.
     }
 }

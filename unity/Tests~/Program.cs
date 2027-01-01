@@ -240,6 +240,7 @@ static class Program
         SceneGenTests.Run(Check);
         SurfaceTests.Run(Check);
         SkyWaterTests.Run(Check);
+        TitanLightTests.Run(Check);
         HitFeelTests.Run(Check);
         SkyTests.Run(Check);
         SaveSafetyTests.Run(Check);
