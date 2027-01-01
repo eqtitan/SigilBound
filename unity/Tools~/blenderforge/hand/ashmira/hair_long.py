@@ -1,4 +1,4 @@
-"""Ashmira's long hair (owner, 2027-01-01: gray roots, rose blonde tips, long), put on her finished models in place of the shoulder-length hair.
+"""Ashmira's long hair (owner, 2027-01-01: gray roots, golden blonde tips, long), put on her finished models in place of the shoulder-length hair.
   python hair_long.py SRC.glb[.gz] OUT.glb [--battle] [--no-cape]     model: OUT is plain floats, run quantize-glb.mjs on it (build_ashmira_hair.sh)
   python hair_long.py --paint ALBEDO.jpg QUALITY                     colour sheet, in place
 Locks start at the parting, go over the skull and fall: the front ones over the shoulder onto her chest, the rest behind her, outside the cloak.
@@ -19,9 +19,9 @@ def paint(path,q):
     n=nz(150*K,.8*K+.2,1)*.55+nz(220*K,2.6*K,2)*.60+nz(260*K,8*K,3)*.45;st=(u*8)%1;edge=np.minimum(st,1-st);k=np.floor(u*8).astype(int).clip(0,7)
     t=np.clip(.52+.13*n+np.array([-.30,-.14,-.06,.0,.05,.10,.14,.19])[k]-.10*sm(.03,0,v)-.20*sm(.14,0,edge),0,1)
     pal=lambda R:np.stack([np.interp(t,[0,.3,.52,.78,1],np.array(R,float)[:,c]) for c in range(3)],-1)
-    gray=pal([[22,21,22],[52,50,51],[90,87,87],[130,127,126],[178,175,173]]);rose=pal([[80,42,38],[134,78,70],[190,120,106],[218,156,142],[242,202,188]])   # deeper than they should look: the game lights pale hair up
+    gray=pal([[22,21,22],[52,50,51],[90,87,87],[130,127,126],[178,175,173]]);gold=pal([[74,42,14],[132,82,28],[188,128,48],[217,164,78],[241,206,128]])   # deeper than they should look: the game lights pale hair up
     m=sm(.24,.78,v+.05*n+np.array([.02,-.03,.03,-.02,.04,-.04,.02,0])[k])[...,None]      # the melt is ragged, lock by lock
-    a[y0:y1,x0:x1]=gray*(1-m)+rose*m;Image.fromarray(np.clip(a,0,255).round().astype('u1')).save(path,quality=q,subsampling=0,comment=b'sb-tex-v1');print('painted',path)
+    a[y0:y1,x0:x1]=gray*(1-m)+gold*m;Image.fromarray(np.clip(a,0,255).round().astype('u1')).save(path,quality=q,subsampling=0,comment=b'sb-tex-v1');print('painted',path)
 if sys.argv[1]=='--paint':paint(sys.argv[2],int(sys.argv[3]));raise SystemExit
 
 SRC,OUT=sys.argv[1:3];BT='--battle' in sys.argv;BARE='--no-cape' in sys.argv;rng=np.random.default_rng(12)

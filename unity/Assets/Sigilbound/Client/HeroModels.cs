@@ -1057,6 +1057,9 @@ namespace Sigilbound.Client
             ["ashmira"] = (new Vector4(0.452f, 0f, 0.730f, 0.303f), 0.2f, 1.5f),
         };
 
+        // Flames in the hair (shader _HairFire on the hair sheet of SurfaceOf, and HairFire.cs off its ends): Ashmira (owner, 2027-01-01). Medium and up.
+        internal static readonly Dictionary<string, float> HairFireOf = new Dictionary<string, float> { ["ashmira"] = 1f };
+
         // Heroes whose own face shades itself in streaks under a high sun (shader _SoftShadeRect/_SoftShade): lift = the share of the
         // sun's shadow taken away inside one UV rect of the texture (glTF UV: v runs down). Morwenna had dark stripes down one cheek on
         // the home screen, from her thorn circlet and hair, never on her card, which draws no shadows. The rect holds her face, chin and
@@ -1094,6 +1097,7 @@ namespace Sigilbound.Client
             if (mat.HasProperty("_GoldGuess")) mat.SetFloat("_GoldGuess", GoldMapped(id) ? 0f : 1f);
             if (!titan && DarkLiftOf.TryGetValue(id, out var darkLift) && mat.HasProperty("_DarkLift")) mat.SetFloat("_DarkLift", darkLift);
             if (!hollow && !titan && SurfaceOf.TryGetValue(id, out var surf) && mat.HasProperty("_Surface")) { mat.SetFloat("_Surface", 1f); mat.SetVector("_StrandRect", surf.strands); mat.SetFloat("_Grain", surf.grain); mat.SetFloat("_BumpScale", surf.bump); }
+            if (!hollow && !titan && HairFireOf.TryGetValue(id, out var hairFire) && mat.HasProperty("_HairFire")) mat.SetFloat("_HairFire", hairFire);
             if (!titan && MidLiftOf.TryGetValue(id, out var midLift) && mat.HasProperty("_MidLift")) mat.SetFloat("_MidLift", midLift);
             if (!titan && ClothLiftOf.TryGetValue(id, out var clothLift) && mat.HasProperty("_ClothLift")) mat.SetFloat("_ClothLift", clothLift);
             if (!titan && SoftShadeOf.TryGetValue(id, out var soft) && mat.HasProperty("_SoftShadeRect")) { mat.SetVector("_SoftShadeRect", soft.rect); mat.SetFloat("_SoftShade", soft.lift); }
@@ -1722,6 +1726,7 @@ namespace Sigilbound.Client
             if (bodyPhys == null) { bodyPhys = root.AddComponent<BodyPhysics>(); bodyPhys.Init(holder, RigProfiles.Legacy(profileId)); }
             if (hr == null && !titan && FallPoseRig.Needed(id)) root.AddComponent<FallPoseRig>().Init(holder, id, anim);
             if (SpringBones.Needed(holder)) root.AddComponent<SpringBones>().Init(holder, id, bodyPhys);
+            if (!hollow && !titan && HairFireOf.ContainsKey(id)) root.AddComponent<HairFire>().Init(holder);
             if (Companion.Needed(holder)) root.AddComponent<Companion>().Init(holder);   // a companion in the GLB (Gloam's Wisp)
             if (titan)
             {

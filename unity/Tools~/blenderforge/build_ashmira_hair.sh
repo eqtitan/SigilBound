@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Ashmira's long hair, gray at the roots and rose blonde at the tips (owner, 2027-01-01), on her two finished models: runs after build_ashmira_rebuild.sh.
+# Ashmira's long hair, gray at the roots and golden blonde at the tips (owner, 2027-01-01), on her two finished models: runs after build_ashmira_rebuild.sh.
 #   bash build_ashmira_hair.sh [--no-cape]      SB_PY = a python with numpy, scipy and pillow; about a minute, $0; then: node prepare-models.mjs
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"; M="$HERE/../models"; PY="${SB_PY:-python3}"; L="$HERE/hand/ashmira/hair_long.py"; W="$(mktemp -d)"

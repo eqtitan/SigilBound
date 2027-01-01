@@ -1184,6 +1184,7 @@ namespace Sigilbound.Client
         {
             if (_dead) return;
             _dead = true;
+            if (_model?.Root != null) foreach (var f in _model.Root.GetComponentsInChildren<HairFire>(true)) f.Out();
             if (_face != null) _face.Set(FaceExpression.Dead);
             if (_animator != null) _animator.SetTrigger("Die");
             if (_model != null && _model.Die()) StartCoroutine(SinkAfterDeath());
