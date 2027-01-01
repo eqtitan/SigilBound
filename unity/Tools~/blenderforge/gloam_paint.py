@@ -40,7 +40,7 @@ def colour(P, N, m, L, V, torso, occ, P0):
     deep = .34 * occ[0] + .30 * occ[1] + .26 * occ[2] + .22 * occ[3]; c = c * np.clip(1.12 - .92 * deep, .12, 1.2)[:, None]
     ink = ss(.42, .64, occ[0] * .55 + occ[1] * .52 + occ[2] * .16 + .13 * n2 + .06 * n1 - .10 * tone); dark = np.array([.030, .028, .045]); soft = skin | tun | lin | (m == B.HIDE); mitt = (lin & ~boots) | (m == B.HIDE); c = mix(c, dark, ink * soft * np.where(cuff & lin, .20, np.where(mitt, .45, .93)))   # his gloves turn their undersides to the ultimate's camera: any darker and the cuff reads as an empty hole
     fi = m == B.HIDE; c = mix(c, dark, fi * ss(.30, .62, occ[0] + .08 * n2) * .7)
-    qf = (P - B.W) / B.FS; kf, tf = qf @ B.HK, qf @ B.HT; gap = np.minimum(np.minimum(np.abs(tf - .076), np.abs(tf)), np.abs(tf + .075)); c = mix(c, dark, fi * bump(gap, .0045 + .004 * ss(.2, .28, kf)) * ss(.10, .17, kf) * (tf < .10) * .95)
+    qf = (P - B.W) / B.FS; kf, tf = qf @ B.HK, qf @ B.HT; gap = np.abs(tf + .098); c = mix(c, dark, fi * bump(gap, .0045 + .004 * ss(.2, .28, kf)) * ss(.10, .17, kf) * (tf < .10) * .95)
     # hatching: short strokes down the form where it turns under
     hs = np.sin((P @ A(.62, .55, .56)) * 2 * np.pi / .0145 + 1.3 * noise(P, 9, 61)); hs2 = np.sin((P @ A(-.60, .62, .50)) * 2 * np.pi / .0145 + 1.3 * noise(P, 9, 62)); sh = np.clip(.95 * (1 - tone) + .75 * deep - .33 + .16 * n1, 0, 1); br = ss(-.35, .25, noise(P, 26, 63))
     hat = ss(.0, .30, hs - (1 - 1.45 * sh)) * br * ss(.16, .30, sh); hat = np.maximum(hat, ss(.0, .30, hs2 - (1.35 - 1.45 * sh)) * br * ss(.45, .6, sh)); c = mix(c, dark, hat * (skin * .72 + tun * .55 + lin * .35 + ((m == B.HIDE) | (m == B.CLAW)) * .55))

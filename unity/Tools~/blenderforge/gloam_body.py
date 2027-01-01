@@ -184,15 +184,17 @@ def gauntlet(P, M):
     fold = .010 * (1 - np.abs(np.sin(t * 9 + 1.4 * np.sin(th + .6) + 2.2 * noise(P, 5, 3)))) ** 3 + .003 * fbm(P, 22, 5); M.add(smax(r - R + fold, np.maximum((.30 + jag - t) * FL, (t - 1.20) * FL), .012) * .75, LINEN)
 
 
-FS = 1.46
+FS = 1.46; MF = .032          # his fist's size; how far to the thumb side his middle finger sits
 def fist(P, M):
     q = (P - W) / FS; k, b, t = q @ HK, q @ HB, q @ HT; Q = np.stack([k, t, b], 1); h = box(Q, (.125, .0, .0), (.115, .148, .098), .080)
-    for i, yk in enumerate((.112, .038, -.038, -.110)):
-        s = (1.0, 1.06, 1.0, .90)[i]; L = [(.160, yk, .066), (.268, yk * 1.04, .036), (.283, yk * 1.04, -.064), (.180, yk, -.108)]
-        f = np.minimum(np.minimum(seg(Q, L[0], L[1], .046 * s, .056 * s), seg(Q, L[1], L[2], .055 * s, .047 * s)), seg(Q, L[2], L[3], .048 * s, .042 * s)); h = smin(h, f, .010)
+    for yk, s in ((.126, 1.), (-.062, 1.), (-.134, .90)):        # pointing, ring and little finger curl into the palm
+        L = [(.160, yk, .060), (.268, yk * 1.03, .030), (.283, yk * 1.03, -.066), (.180, yk, -.108)]
+        f = np.minimum(np.minimum(seg(Q, L[0], L[1], .046 * s, .055 * s), seg(Q, L[1], L[2], .054 * s, .047 * s)), seg(Q, L[2], L[3], .048 * s, .042 * s)); h = smin(h, f, .010)
+    h = smin(h, seg(Q, (-.06, .018, .038), (.150, MF, .066), .050, .074), .035)        # the middle finger's bone over the back of the hand, and its knuckle
     th = np.minimum(seg(Q, (.02, .115, -.045), (.135, .190, -.075), .064, .058), seg(Q, (.135, .190, -.075), (.245, .118, -.118), .056, .044)); h = smin(h, th, .014)
     fo = sum(bump(np.sin(38 * k + 6 * t + p) , .22) * bump(b - bb, .05) for p, bb in ((0, .08), (1.5, -.08))) * ss(.17, .10, k); h = h + FINE[0] * .006 * fo - FINE[0] * .003 * fbm(Q * A(1.6, 1, 1), 24, 11); M.add(h * FS * .85, HIDE, .050)
-    C = path([(-.22, 0, .020, .060), (-.08, 0, .070, .095), (.08, 0, .114, .110), (.26, 0, .138, .096), (.43, 0, .118, .070), (.57, 0, .060, .044), (.69, 0, -.035, .003)]); e, tt, R, c = curve(Q, C); v = Q - c; sq = np.sqrt((v[:, 1] / .80) ** 2 + v[:, 0] ** 2 + v[:, 2] ** 2); chip = .0022 * np.abs(noise(Q, 18, 21)); ridge = .006 * bump(v[:, 1], .012) * ss(.3, .5, tt)
+    # the claw IS his middle finger: it leaves the hand at the knuckle, between the curled fingers, and runs on straight to the point
+    C = path([(.10, MF, .052, .058), (.19, MF, .072, .083), (.30, MF, .088, .090), (.43, MF, .084, .077), (.57, MF * .9, .042, .050), (.69, MF * .8, -.035, .003)]); e, tt, R, c = curve(Q, C); v = Q - c; sq = np.sqrt((v[:, 1] / .84) ** 2 + v[:, 0] ** 2 + v[:, 2] ** 2); chip = .0022 * np.abs(noise(Q, 18, 21)); ridge = .006 * bump(v[:, 1], .012) * ss(.3, .5, tt)
     M.add((sq - R + FINE[0] * chip * ss(.98, .8, tt) - ridge) * .70 * FS, CLAW, .045)
 
 
