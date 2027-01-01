@@ -525,7 +525,7 @@ namespace Sigilbound.Client
             if (_menuScenery && menuKey != null && !reuse) { Destroy(_menuScenery); _menuScenery = null; } // a new menu arena replaces the kept one
             if (reuse) { _scenery = _menuScenery; _scenery.SetActive(true); }
             else _scenery = new GameObject("Scenery");
-            var (top, bottom, ground, prop) = titan ? (Palette.Hex(TitanLight.SkyTop), Palette.Hex(TitanLight.SkyLow), Palette.Hex(TitanLight.Ground), Palette.Hex("#100606")) : Palette.Scene(chapter);
+            var (top, bottom, ground, prop) = titan ? (Palette.Hex((Quality.I != null ? Quality.I.Tier : 2) <= 0 ? TitanLight.SkyTopLow : TitanLight.SkyTop), Palette.Hex(TitanLight.SkyLow), Palette.Hex(TitanLight.Ground), Palette.Hex("#100606")) : Palette.Scene(chapter);
             if (!titan && dusk > 0)
             {
                 // Later stops drift toward dusk inside the chapter palette: the horizon toward the theme's shadow colour.

@@ -10,6 +10,8 @@ namespace Sigilbound.Core
     {
         // The painted sky: smoke red overhead (it was #1a0a0a, near black) down to the fire on the horizon (unchanged).
         public const string SkyTop = "#6c2a1e", SkyLow = "#c0401a", Ground = "#24100c";
+        // Low has no colour grade to deepen the red, so the same sky came out a washed pink there: it gets a darker one.
+        public const string SkyTopLow = "#3a120e";
         // What the ground throws back up: the lava's own colour (Core/SkyLight's bounce), not the black crust's.
         public const string Bounce = "#ff7a32";
         // The key and the ambient over the arena's base light (Core/SceneGen: 1.15 and 0.55).
