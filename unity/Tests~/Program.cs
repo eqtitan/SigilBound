@@ -241,6 +241,7 @@ static class Program
         SurfaceTests.Run(Check);
         SkyWaterTests.Run(Check);
         TitanLightTests.Run(Check);
+        HeroSurfaceTests.Run(Check);
         HitFeelTests.Run(Check);
         SkyTests.Run(Check);
         SaveSafetyTests.Run(Check);

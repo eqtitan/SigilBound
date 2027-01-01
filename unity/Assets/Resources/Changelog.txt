@@ -5,6 +5,14 @@
 # A merged branch's entry goes ON TOP with the merge date, never at the date it was written: the game only shows
 # entries above the last one a player saw (ChangelogTests checks this against Tests~/fixtures/changelog-released.txt).
 
+## 2027-01-01 | Silver and ember horns
+change: Ashmira has let her hair grow: long and wavy, gray at the roots and golden blonde at the tips.
+new: Her horns burn with living flames (Medium quality and up).
+change: She has taken off her cape and long gloves, and her figure is fuller.
+
+## 2027-01-01 | Ember and leather
+change: Ashmira's leather, skin, eyes and hair now catch the light like the real thing.
+
 ## 2027-01-01 | Into the light
 change: The Titan's volcano is about twice as bright. You can see Kharvok and your heroes clearly under a burning red sky.
 
