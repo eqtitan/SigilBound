@@ -251,7 +251,7 @@ static class HeroTextureLodTests
             "hero textures: heroes in ALBEDO_HQ ship their albedo as UASTC, not ETC1S blocks (Vex's coat, Kasimir's cape, L324)");
         // Thin parts: edge light and highlights fade where a part is under a pixel wide, by the normal's turn per pixel and on flat
         // faces seen edge-on (Aurelia's wire loops came out as broken dashes, reviewer run 48939339101; L325).
-        check(sh.Contains("float thinPx = length(fwidth(n0));") && sh.Contains("texelsPerPixel, edgeAA, thinPx, light)")
+        check(sh.Contains("float thinPx = length(fwidth(n0));") && sh.Contains("texelsPerPixel, edgeAA, thinPx, light, duv1, duv2)")
               && sh.Contains("float edgeOn = smoothstep(kEdgeOnLo, kEdgeOnHi, 1.0 - abs(dot(n0, v))) * (1.0 - smoothstep(kFlatLo, kFlatHi, edgeAA));")
               && sh.Contains("max(smoothstep(kThinLo, kThinHi, thinPx), edgeOn)") && sh.Contains("plate * plate * thin)") && sh.Contains("* rimSoft * thin;")
               && sh.Contains("brightEase * thin;"),
