@@ -15,4 +15,4 @@ for s in body folds body cloth geo paint ao; do echo "== $s"; "$PY" "$H/$s.py"; 
 BATTLE=1 "$PY" "$H/geo.py"
 "$PY" "$H/export.py" BT.glb model_b.pkl 29900     # the ordinary model, inside the Mythical band
 "$PY" "$H/ship.py"                                # heroes_hd/ and heroes_cu/, then: node prepare-models.mjs
-SB_PY="$PY" bash "$HERE/build_ashmira_hair.sh"   # her long hair, in place of the shoulder-length one (2027-01-01)
+SB_PY="$PY" bash "$HERE/build_ashmira_hair.sh"   # her fuller figure, bare hands and long hair (2027-01-01)

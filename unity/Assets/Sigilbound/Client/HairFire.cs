@@ -55,7 +55,7 @@ namespace Sigilbound.Client
         static Texture2D Dot()
         {
             const int n = 32; var a = FxTextures.Dot(n); var px = new Color32[n * n];
-            for (int i = 0; i < px.Length; i++) px[i] = new Color32(255, 255, 255, (byte)(Mathf.Clamp01(a[i]) * 255));
+            for (int i = 0; i < px.Length; i++) px[i] = new Color32(255, 255, 255, (byte)(Mathf.Clamp01(a[i * 4 + 3]) * 255));
             var t = new Texture2D(n, n, TextureFormat.RGBA32, false) { name = "HairSparkDot", wrapMode = TextureWrapMode.Clamp }; t.SetPixels32(px); t.Apply(false, true);
             return t;
         }

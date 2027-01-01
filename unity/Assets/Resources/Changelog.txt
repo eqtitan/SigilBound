@@ -8,6 +8,7 @@
 ## 2027-01-01 | Silver and flame
 change: Ashmira has let her hair grow: long, gray at the roots and golden blonde at the tips.
 new: The ends of her hair burn with living flames (Medium quality and up).
+change: She has taken off her long gloves, and her figure is fuller.
 
 ## 2027-01-01 | Ember and leather
 change: Ashmira's leather, skin, eyes and hair now catch the light like the real thing.
