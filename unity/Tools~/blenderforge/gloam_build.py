@@ -136,7 +136,10 @@ def body_weights(V, F, lab, names):
     for _ in range(10): W = .5 * W + .5 * (M @ W)
     # what is rigid: the claw and fist on the hand, the cuff on the forearm, boot and foot
     def fix(m, nm): W[m] = 0; W[m, I[nm]] = 1
-    only = lambda *k: vl[:, list(k)].any(1); fix(only(8, 9), "lowerarm_l"); fix(only(13, 14, 15, 16), "hand_l"); b = only(10, 11, 12); f = ss(.27, .13, V[:, 2]); W[b] = 0; W[b, I["calf_l"]] = (1 - f)[b]; W[b, I["foot_l"]] = f[b]
+    only = lambda *k: vl[:, list(k)].any(1); h = only(8, 9, 13, 14, 15, 16); k = ss(-.27, .03, (V - B.W) @ B.N_(B.HK))[h]; W[h] = 0; W[h, I["hand_l"]] = k; W[h, I["lowerarm_l"]] = 1 - k   # glove and claw are one piece: the wrist bends over a hand's breadth
+    q = (arm & ((V - B.W) @ B.N_(B.HK) < .02) & ((V - B.E) @ B.fa > -.12) & ~only(6, 7))[:, None]
+    for _ in range(8): W = np.where(q, .5 * W + .5 * (M @ W), W)
+    b = only(10, 11, 12); f = ss(.27, .13, V[:, 2]); W[b] = 0; W[b, I["calf_l"]] = (1 - f)[b]; W[b, I["foot_l"]] = f[b]
     hd = ss(at("Head", .02), at("Head", .10), L) * (V[:, 1] < -.40) * ~arm; W *= (1 - hd)[:, None]; W[:, I["Head"]] += hd; return W
 
 

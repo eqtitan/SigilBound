@@ -17,7 +17,7 @@ def main():
         n = name.get(k); p = h.parent.get(k); G1[k] = G0[k].copy()
         if n in REST: G1[k][:3, 3] = b2g(REST[n])
         elif p is not None and not (n and keep(n)): G1[k][:3, 3] = G1[p][:3, 3] + G0[k][:3, 3] - G0[p][:3, 3]
-        if n == "wisp": G1[k][:3, 3] = b2g((.92, .02, .262))
+        if n == "wisp": G1[k][:3, 3] = b2g((1.04, .12, .262))
         if n and n.startswith("wisp_"): G1[k][:3, 3] = G1[p][:3, 3] + G0[k][:3, 3] - G0[p][:3, 3]
     for k in h.order:
         if k not in name: continue
