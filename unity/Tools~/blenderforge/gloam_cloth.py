@@ -43,7 +43,7 @@ def across(u, v, cols, js):
         for n, a in chain(v, [f"sb_{c}_{i}" for i in range(3)], js).items(): W[n] = a * np.clip(1 - np.abs(x - k), 0, 1)
     return W
 JS = (.0, .36, .68)
-OFF = ((0, 0, 0, 0), (0, .035, .035, .10))         # how far behind the cloth each joint of the front and back chains sits, clear of the body's colliders when he stands straight
+OFF = ((0, -.032, 0, 0), (0, .090, .035, .10))         # how far behind the cloth each joint of the front and back chains sits, clear of the body's colliders when he stands straight
 FP = path([(0, -.078, .848, 0), (0, -.098, .790, 0), (0, -.150, .715, 0), (0, -.215, .620, 0), (0, -.250, .500, 0), (0, -.255, .380, 0), (0, -.250, .270, 0), (0, -.245, .200, 0)], 10)[:, :3]
 BP = path([(0, .290, .842, 0), (0, .305, .780, 0), (0, .345, .690, 0), (0, .360, .590, 0), (0, .345, .490, 0), (0, .325, .390, 0), (0, .315, .300, 0)], 10)[:, :3]
 def along(C, t): s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(C, axis=0), axis=1))]; return np.stack([np.interp(t * s[-1], s, C[:, i]) for i in range(3)], -1)
