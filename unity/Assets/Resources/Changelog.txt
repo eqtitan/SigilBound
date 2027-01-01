@@ -5,6 +5,9 @@
 # A merged branch's entry goes ON TOP with the merge date, never at the date it was written: the game only shows
 # entries above the last one a player saw (ChangelogTests checks this against Tests~/fixtures/changelog-released.txt).
 
+## 2027-01-01 | Into the light
+change: The Titan's volcano is about twice as bright. You can see Kharvok and your heroes clearly under a burning red sky.
+
 ## 2026-12-31 | Hard hits
 new: Hard hits land harder: fighters squash and spring back, big blows drain the color for an instant, and cracks stay on the ground.
 change: Tap a foe a moment before your hero's turn and the attack still counts.

@@ -36,7 +36,7 @@ namespace Sigilbound.Client
             new Grade { Temp = 0.04f, ShHue = 205, ShAmt = 0.08f, HiHue = 45, HiAmt = 0.08f, Contrast = 0.06f, Sat = 0.9f },   // glass desert (theme 15)
             new Grade { Temp = -0.16f, ShHue = 222, ShAmt = 0.15f, HiHue = 205, HiAmt = 0.06f, Contrast = 0.12f, Sat = 0.84f }, // stormcrown crag (theme 16)
         };
-        static readonly Grade Titan = new Grade { Temp = 0.14f, ShHue = 350, ShAmt = 0.12f, HiHue = 28, HiAmt = 0.13f, Contrast = 0.17f, Sat = 1.02f, Day = 0f };
+        static readonly Grade Titan = new Grade { Temp = 0.14f, ShHue = 350, ShAmt = 0.12f, HiHue = 28, HiAmt = 0.13f, Contrast = 0.17f, Sat = 1.02f, Day = (float)Sigilbound.Core.TitanLight.Exposure };
         static readonly Grade Neutral = new Grade { Day = 0f };
 
         // the tier last set (the test-build debug view restores it, App.DebugViews)

@@ -525,7 +525,7 @@ namespace Sigilbound.Client
             if (_menuScenery && menuKey != null && !reuse) { Destroy(_menuScenery); _menuScenery = null; } // a new menu arena replaces the kept one
             if (reuse) { _scenery = _menuScenery; _scenery.SetActive(true); }
             else _scenery = new GameObject("Scenery");
-            var (top, bottom, ground, prop) = titan ? (Palette.Hex("#1a0a0a"), Palette.Hex("#c0401a"), Palette.Hex("#24100c"), Palette.Hex("#100606")) : Palette.Scene(chapter);
+            var (top, bottom, ground, prop) = titan ? (Palette.Hex(TitanLight.SkyTop), Palette.Hex(TitanLight.SkyLow), Palette.Hex(TitanLight.Ground), Palette.Hex("#100606")) : Palette.Scene(chapter);
             if (!titan && dusk > 0)
             {
                 // Later stops drift toward dusk inside the chapter palette: the horizon toward the theme's shadow colour.
@@ -556,11 +556,11 @@ namespace Sigilbound.Client
             // and low at dawn and dusk, cool and dim by moonlight (L060). The stage palette still shows through a little.
             bool band = li.HasLook && !titan, bandSun = band && !li.DesignNight;
             var lk = li.Look;
-            RenderSettings.ambientLight = (band ? Color.Lerp(Color.Lerp(bottom, Color.white, 0.35f), new Color(lk.AmbR, lk.AmbG, lk.AmbB), 0.55f) : Color.Lerp(bottom, Color.white, 0.35f)) * li.Ambient;
+            RenderSettings.ambientLight = (band ? Color.Lerp(Color.Lerp(bottom, Color.white, 0.35f), new Color(lk.AmbR, lk.AmbG, lk.AmbB), 0.55f) : Color.Lerp(bottom, Color.white, 0.35f)) * li.Ambient * (titan ? (float)TitanLight.AmbientK : 1f);
             if (Sun != null)
             {
                 Sun.color = Color.Lerp(Color.white, Color.Lerp(bottom, Color.white, 0.4f), 0.35f);
-                Sun.intensity = li.Sun;
+                Sun.intensity = li.Sun * (titan ? (float)TitanLight.KeyK : 1f);
                 if (bandSun) Sun.color = Color.Lerp(new Color(lk.SunR, lk.SunG, lk.SunB), Sun.color, 0.25f);
                 else if (night) Sun.color = Color.Lerp(Sun.color, new Color(0.7f, 0.8f, 1f), 0.5f); // moonlight
                 // time of day: the real sun's (or moon's) direction, or the authored drop along the route; the Titan keeps
@@ -579,18 +579,23 @@ namespace Sigilbound.Client
             }
             // The heroes' front fill (L060): the character shaders light only from the main light and ambient, so the Fill
             // light above never reached a face. Under the real sky they add _SigilFillColor from _SigilFillDir (behind the
-            // camera, the Fill's direction); authored light and the Titan set it to black, exactly as before.
+            // camera, the Fill's direction); authored light sets it to black. The Titan's arena has its own (Core/TitanLight).
             bool heroFill = li.HasLook && !titan && Fill != null;
             Shader.SetGlobalVector(FillDirId, heroFill ? -Fill.transform.forward : Vector3.up);
             Shader.SetGlobalColor(FillColorId, heroFill ? new Color(lk.FillR, lk.FillG, lk.FillB) * lk.Fill : Color.black);
+            if (titan)
+            {
+                Shader.SetGlobalVector(FillDirId, -(Quaternion.Euler(TitanLight.FillPitch, TitanLight.FillYaw, 0) * Vector3.forward));
+                Shader.SetGlobalColor(FillColorId, new Color((float)TitanLight.Fill[0], (float)TitanLight.Fill[1], (float)TitanLight.Fill[2]) * (float)TitanLight.FillK);
+            }
             // Dark heroes read in every light (Core/BattleLight, L104): a key-side edge light by mood (off at night, where the
-            // element edge glow takes over) and a lift of the darkest albedo. Not on the Titan, nor in the tour's "before".
-            bool lightOff = titan || !BattleLight.ShaderOn;
-            Shader.SetGlobalFloat(EdgeId, lightOff ? 0f : (float)BattleLight.Edge(li.Mood, li.Night, li.WorldTint));
+            // element edge glow takes over) and a lift of the darkest albedo. Not in the tour's "before".
+            bool lightOff = !BattleLight.ShaderOn;
+            Shader.SetGlobalFloat(EdgeId, lightOff ? 0f : (float)(titan ? TitanLight.Edge : BattleLight.Edge(li.Mood, li.Night, li.WorldTint)));
             Shader.SetGlobalFloat(LiftId, lightOff ? 0f : (float)BattleLight.Lift);
             // The sky's light (Core/SkyLight): from the colours the sky and the ground are painted with, for the menus' kept arena too.
             float sunYaw = li.DiscYaw * Mathf.Deg2Rad;
-            SkyAmbient.Scene(skyT != default ? skyT : top, skyH != default ? skyH : bottom, ground, new Vector3(Mathf.Sin(sunYaw), 0, Mathf.Cos(sunYaw)), titan);
+            SkyAmbient.Scene(skyT != default ? skyT : top, skyH != default ? skyH : bottom, titan ? Palette.Hex(TitanLight.Bounce) : ground, new Vector3(Mathf.Sin(sunYaw), 0, Mathf.Cos(sunYaw)));
             // The sky (painted clouds) and the distant ridges are painted arcs built with the scenery.
             if (reuse)
             {

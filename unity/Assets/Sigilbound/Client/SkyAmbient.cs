@@ -17,12 +17,12 @@ namespace Sigilbound.Client
 
         static double[] Lin(Color c) { c = c.linear; return new double[] { c.r, c.g, c.b }; }
 
-        // The arena just built: its sky's two colours, its ground's and where its sun or moon stands. titan: keeps its own flat light.
-        public static void Scene(Color zenith, Color horizon, Color ground, Vector3 toSun, bool titan)
+        // The arena just built: its sky's two colours, its ground's and where its sun or moon stands.
+        public static void Scene(Color zenith, Color horizon, Color ground, Vector3 toSun)
         {
             _zenith = Lin(zenith); _horizon = Lin(horizon); _ground = Lin(ground);
             toSun.y = 0; _side = toSun.sqrMagnitude > 1e-4f ? toSun.normalized : Vector3.zero;
-            _scene = !titan; _dirty = true;
+            _scene = true; _dirty = true;
         }
 
         // town: the home town's picture is lit for its own flat light.

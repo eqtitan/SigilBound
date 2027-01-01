@@ -132,7 +132,7 @@ static class BattleLightTests
         // the sun's shadows (no shadow pass for the battle light to lengthen).
         var quality = Read("Client/Quality.cs");
         check(!arena.Contains("SetPropertyBlock(") && arena.Contains("_floorLifted.Exists(f => f.m == m)") && arena.Contains("RestoreFloor();    //") && arena.Contains("m.SetColor(id, new Color((float)BattleLight.Floor(c.r, night)")
-              && arena.Contains("bool before = !BattleLight.LightOn;") && arena.Contains("bool lightOff = titan || !BattleLight.ShaderOn;")
+              && arena.Contains("bool before = !BattleLight.LightOn;") && arena.Contains("bool lightOff = !BattleLight.ShaderOn;")
               && quality.Contains("Sun.shadows = Tier == 0 ? LightShadows.None"),
               "battle light: the floor lift is on the ground material (no property block), put back after the battle and never applied twice; no sun shadows on Low (L374)");
         // review A3: the night floor lift rides the same set-and-restore, the moon pool sits in NightLights' pool mesh (no new
