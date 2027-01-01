@@ -6,7 +6,7 @@
 # entries above the last one a player saw (ChangelogTests checks this against Tests~/fixtures/changelog-released.txt).
 
 ## 2027-01-01 | Silver and ember horns
-change: Ashmira has let her hair grow: long, gray at the roots and golden blonde at the tips.
+change: Ashmira has let her hair grow: long and wavy, gray at the roots and golden blonde at the tips.
 new: Her horns burn with living flames (Medium quality and up).
 change: She has taken off her cape and long gloves, and her figure is fuller.
 

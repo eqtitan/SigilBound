@@ -83,12 +83,12 @@ def normals(V,F):
     n=n[inv];l=np.linalg.norm(n,axis=1,keepdims=True);return np.where(l>1e-14,n/np.maximum(l,1e-20),[0,1.,0])
 hV,hF,hU,hN,hA=[],[],[],[],[];cnt=[0,0]
 def put(v,f,u,n,az):hV.append(v);hF.append(f+cnt[0]);hU.append(u);hN.append(n);hA.append(np.full(len(v),az));cnt[0]+=len(v);cnt[1]+=1
-LREF=.20+.56;WL=.205
+LREF=.20+.56;WL=.172;WS,WO=.0215,.0150     # clear waves (owner, 2027-01-01: "hair is wavy"): one every 17 cm, this far sideways and outwards; neighbours stay nearly in step, or they blur into frizz
 def lock(pz,sd,az,yend,w,lift,seg=40,th=.34,wave=1.,strip=None,phase=0.,fine=False,rib=False):
-    if BT:seg=max(10,int(seg*.44))
+    if BT:seg=max(12,int(seg*.58))
     C=path(pz,sd,az,yend,lift,rib);L=np.r_[0,np.cumsum(np.linalg.norm(np.diff(C,axis=0),axis=1))];g=np.linspace(0,L[-1],seg);C=np.stack([CubicSpline(L,C[:,c])(g) for c in range(3)],1);t=g/L[-1];y=C[:,1];low=sm(y0-.02,y0-.13,y)
     o=C-cH;o[:,1]*=.25+.75*sm(.34,.06,g/.5);o/=np.linalg.norm(o,axis=1,keepdims=True);face=np.array([.45*sd*np.clip(abs(C[:,0])/.13,0,1).mean(),0,1. if az<SPLIT else -1.]);o=o*(1-low)[:,None]+face*low[:,None];o/=np.linalg.norm(o,axis=1,keepdims=True);sdv=np.cross([0,1.,0],o);sdv/=np.linalg.norm(sdv,axis=1,keepdims=True)+1e-9
-    amp=sm(.13,.34,g)*wave*(1+.55*sm(.35,.70,g));ang=(g+.02*np.sin(g*11+phase*3))/(.30 if BT else WL)*2*np.pi+phase;C=C+sdv*(np.sin(ang)*amp*.0130)[:,None]+o*((np.cos(ang)*.6+.6)*amp*.0085)[:,None]
+    amp=sm(.10,.27,g)*wave*(1+.30*sm(.35,.70,g));ang=(g+.012*np.sin(g*11+phase*3))/(.215 if BT else WL)*2*np.pi+phase;C=C+sdv*(np.sin(ang)*amp*WS)[:,None]+o*((np.cos(ang)*.6+.6)*amp*WO)[:,None]
     T=np.gradient(C,axis=0);T/=np.linalg.norm(T,axis=1,keepdims=True);Nn=o-T*(o*T).sum(1,keepdims=True)+np.array([0,.35,0])*sm(.14,0,g)[:,None];Nn-=T*(Nn*T).sum(1,keepdims=True);Nn/=np.linalg.norm(Nn,axis=1,keepdims=True);tw=.30*np.sin(g*9+phase)*sm(.18,.45,g);B=np.cross(T,Nn);Nt=Nn*np.cos(tw)[:,None]+B*np.sin(tw)[:,None];B=np.cross(T,Nt)
     ww=w*np.interp(t,[0,.06,.25,.66,.86,1],[.62,.85,1.05,1.0,.66,.04]);a=np.radians([-90,90] if rib else [-90,-28,28,90] if BT else [-90,0,90,180,270] if fine else [-90,-58,-28,0,28,58,90,180,270]);m=len(a);cx,cy=np.sin(a),np.cos(a);cy=np.where(cy<0,cy*.45,cy);P=C[:,None]+(ww[:,None]*cx)[...,None]*B[:,None]+(ww[:,None]*th*cy)[...,None]*Nt[:,None]
     st=rng.integers(2,5) if strip is None else strip;ua=np.array([.0,.05])+rng.uniform(.08,.86) if rib else np.linspace(.04,.96,4) if BT else np.interp(np.arange(m),[0,m-3,m-2,m-1],[.30,.70,.5,.30] if fine else [.03,.97,.5,.03])
@@ -116,15 +116,15 @@ def baby():
             if((v-np.repeat(C,4,0))*n).sum()<0:f=f[:,::-1];n=-n
             put(v,f,u,n*.5+o*.5,0)
 END=lambda az:y0-(.335+.03*(az-41)/23 if az<SPLIT else np.interp(az,[SPLIT,90,130,180],[.37,.415,.45,.47]))
-ph=lambda az,sd:az*.052+1.9*np.sin(az*.045+sd)+.9*sd
+ph=lambda az,sd:az*.030+1.2*np.sin(az*.045+sd)+.9*sd
 PZ=lambda az:np.interp(az,[43,178],[0.0,.97])
 cap()
 for sd in(1,-1):
     for az in np.r_[np.linspace(46,60,1 if BT else 3),np.linspace(68,178,6 if BT else 14)]:lock(PZ(az),sd,az,END(az)+.05+rng.uniform(-.01,.01),.030 if BT else .0235,-.004,seg=26,th=.25 if BT else .34,wave=.7,strip=2 if az<110 else 1,phase=ph(az,sd)+.12)
-    for i,az in enumerate(np.r_[np.linspace(44,62,4 if BT else 9),np.linspace(66.5,178,13 if BT else 24)]):lock(PZ(az),sd,az,END(az)+rng.uniform(-.02,.02),rng.uniform(.0205,.0240) if BT else rng.uniform(.0085,.0118),.003+.0050*(i%2)+rng.uniform(0,.0015),seg=40,th=.42,phase=ph(az,sd)+rng.uniform(-.35,.35),wave=1.15,strip=[3,5,4][i%3])
-    for az in np.r_[np.linspace(44,62,3 if BT else 8),np.linspace(67,177,5 if BT else 21)]:lock(PZ(az),sd,az,END(az)+rng.uniform(-.035,.045),rng.uniform(.0070,.0100) if BT else rng.uniform(.0030,.0056),.0085+rng.uniform(0,.004),seg=36,th=.55,phase=ph(az,sd)+rng.uniform(-.5,.5),wave=1.3,strip=int(rng.integers(3,7)),fine=True)
+    for i,az in enumerate(np.r_[np.linspace(44,62,4 if BT else 9),np.linspace(66.5,178,13 if BT else 24)]):lock(PZ(az),sd,az,END(az)+rng.uniform(-.02,.02),rng.uniform(.0205,.0240) if BT else rng.uniform(.0085,.0118),.003+.0050*(i%2)+rng.uniform(0,.0015),seg=40,th=.42,phase=ph(az,sd)+rng.uniform(-.22,.22),wave=1.15,strip=[3,5,4][i%3])
+    for az in np.r_[np.linspace(44,62,3 if BT else 8),np.linspace(67,177,5 if BT else 21)]:lock(PZ(az),sd,az,END(az)+rng.uniform(-.035,.045),rng.uniform(.0070,.0100) if BT else rng.uniform(.0030,.0056),.0085+rng.uniform(0,.004),seg=36,th=.55,phase=ph(az,sd)+rng.uniform(-.28,.28),wave=1.3,strip=int(rng.integers(3,7)),fine=True)
     if not BT:
-        for az in np.r_[rng.uniform(43,SPLIT-.5,210),rng.uniform(SPLIT+1,178.5,430)]:lay=rng.random();lock(np.clip(PZ(az)+rng.uniform(-.025,.025),0,1),sd,az,END(az)+rng.uniform(-.045,.055)*(1 if lay>.35 else .5),rng.uniform(.0005,.0011),.0085+.0062*lay,seg=28,phase=ph(az,sd)+rng.normal(0,.42),wave=rng.uniform(1.0,1.4),strip=int(rng.integers(2,8)),rib=True)
+        for az in np.r_[rng.uniform(43,SPLIT-.5,210),rng.uniform(SPLIT+1,178.5,430)]:lay=rng.random();lock(np.clip(PZ(az)+rng.uniform(-.025,.025),0,1),sd,az,END(az)+rng.uniform(-.045,.055)*(1 if lay>.35 else .5),rng.uniform(.0005,.0011),.0085+.0062*lay,seg=28,phase=ph(az,sd)+rng.normal(0,.24),wave=rng.uniform(1.0,1.4),strip=int(rng.integers(2,8)),rib=True)
         for az in rng.uniform(44,178,40):lock(np.clip(PZ(az)+rng.uniform(-.06,.06),0,1),sd,az,END(az)+rng.uniform(.0,.16),.00045,.0150+rng.uniform(0,.006),seg=30,phase=rng.uniform(0,6),wave=rng.uniform(1.2,1.9),strip=int(rng.integers(3,8)),rib=True)
     for az,ye,w_ in((43,.000,.010),(46,-.060,.011)):       # the two locks that frame her face, shorter
         lock(.0,sd,az,y0+ye,w_*(1.2 if BT else .72),.007,seg=26,th=.4,phase=ph(az,sd)+.15,wave=.9,strip=4)
