@@ -1050,11 +1050,21 @@ namespace Sigilbound.Client
         // Vorgrim (build 50851811271): the lift drew his blackened plate, greatsword and charred cape pale grey; the card has them near black (L517).
         internal static readonly Dictionary<string, float> MidLiftOf = new Dictionary<string, float> { ["ilsabet"] = 0f, ["vorgrim"] = 0f };
         // Real surfaces (shader _Surface): leather, skin, eyes, fruit and hair each answer the light in their own way, from the hero's own
-        // smoothness map. strands = the hair's UV rect (glTF u0 v0 u1 v1, strands along v), grain = leather grain, bump = normal map strength.
+        // smoothness map. strands = the hair's UV rect (glTF u0 v0 u1 v1, strands along v), grain = leather grain, bump = normal map strength,
+        // gain = times the map's smoothness: the forge painted most leather at 0.28-0.34, which the shader reads as cloth (under 0.36).
         // A hero joins only with a smoothness map that tells its materials apart, after before and after pictures. Medium and up.
-        internal static readonly Dictionary<string, (Vector4 strands, float grain, float bump)> SurfaceOf = new Dictionary<string, (Vector4, float, float)>
+        internal static readonly Dictionary<string, (Vector4 strands, float grain, float bump, float gain)> SurfaceOf = new Dictionary<string, (Vector4, float, float, float)>
         {
-            ["ashmira"] = (new Vector4(0.452f, 0f, 0.730f, 0.303f), 0.2f, 1.5f),
+            ["ashmira"] = (new Vector4(0.452f, 0f, 0.730f, 0.303f), 0.2f, 1.5f, 1f),
+            // Owner 2027-01-01: the same light for the other heroes, their own design kept. Rect 2, 2, 2, 2 = no hair: a stag, and Silas, whose black crop turned gray.
+            // More gain made fur, feathers and a wool scarf look wet (Faelan 1.5, Silas 1.6). Saskia (matte bark) showed no change, so she is not listed.
+            ["hartwin"] = (new Vector4(2f, 2f, 2f, 2f), 0.15f, 1.2f, 1f),
+            ["clemence"] = (new Vector4(0.690f, 0f, 0.942f, 0.317f), 0.15f, 1.2f, 1.5f),
+            ["edda"] = (new Vector4(0.648f, 0.226f, 0.880f, 0.478f), 0.15f, 1.2f, 1f),
+            ["faelan"] = (new Vector4(0.645f, 0.184f, 0.768f, 0.398f), 0.15f, 1.2f, 1.2f),
+            ["hobb"] = (new Vector4(0.240f, 0.455f, 0.560f, 0.598f), 0.15f, 1.2f, 1.35f),
+            ["silas"] = (new Vector4(2f, 2f, 2f, 2f), 0.15f, 1.2f, 1.15f),
+            ["gorrum"] = (new Vector4(0.390f, 0.198f, 0.513f, 0.300f), 0.15f, 1.2f, 1.15f),
         };
 
         // Burning horns (shader _HornFire inside the horns' UV rect, glTF u0 v0 u1 v1 with v from root to tip, and HornFire.cs off them): Ashmira (owner, 2027-01-01). Medium and up.
@@ -1096,7 +1106,7 @@ namespace Sigilbound.Client
             mat.name = "HD_" + id;
             if (mat.HasProperty("_GoldGuess")) mat.SetFloat("_GoldGuess", GoldMapped(id) ? 0f : 1f);
             if (!titan && DarkLiftOf.TryGetValue(id, out var darkLift) && mat.HasProperty("_DarkLift")) mat.SetFloat("_DarkLift", darkLift);
-            if (!hollow && !titan && SurfaceOf.TryGetValue(id, out var surf) && mat.HasProperty("_Surface")) { mat.SetFloat("_Surface", 1f); mat.SetVector("_StrandRect", surf.strands); mat.SetFloat("_Grain", surf.grain); mat.SetFloat("_BumpScale", surf.bump); }
+            if (!hollow && !titan && SurfaceOf.TryGetValue(id, out var surf) && mat.HasProperty("_Surface")) { mat.SetFloat("_Surface", 1f); mat.SetVector("_StrandRect", surf.strands); mat.SetFloat("_Grain", surf.grain); mat.SetFloat("_BumpScale", surf.bump); mat.SetFloat("_SmoothGain", surf.gain); }
             if (!hollow && !titan && HornFireOf.TryGetValue(id, out var horn) && mat.HasProperty("_HornFire")) { mat.SetFloat("_HornFire", horn.heat); mat.SetVector("_HornRect", horn.rect); }
             if (!titan && MidLiftOf.TryGetValue(id, out var midLift) && mat.HasProperty("_MidLift")) mat.SetFloat("_MidLift", midLift);
             if (!titan && ClothLiftOf.TryGetValue(id, out var clothLift) && mat.HasProperty("_ClothLift")) mat.SetFloat("_ClothLift", clothLift);
