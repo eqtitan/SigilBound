@@ -446,6 +446,7 @@ namespace Sigilbound.Client
         // ---------- animation ----------
         void Update()
         {
+            SquashTick();   // before the dead check: a killing blow's squash still settles
             if (_dead || Model == null) return;
             _model?.Tick();
             // Legendary and Mythical heroes carry a faint ambient aura of their signature motif (not at Low quality); Mythical
@@ -841,9 +842,29 @@ namespace Sigilbound.Client
             // in progress owns its transform (Titan_Walk, the leap), so a shake then would fight the travel.
             if (!Unit.Titan) _hitCo = StartCoroutine(HitRoutine(big));
             else if (!_busy && (transform.position - _home).sqrMagnitude < 0.01f) { if (_hitCo != null) StopCoroutine(_hitCo); _hitCo = StartCoroutine(TitanShake(big)); }
+            if (!noHpLost) Squash(big);
             if (_face != null) _face.Set(FaceExpression.Pain, FaceExpressions.PainSeconds);
         }
         Coroutine _hitCo; float _auraAt;
+
+        // Squash and stretch (Core/HitFeel): the struck body is pressed on the contact frame, held through the hit-stop, then springs
+        // back. The whole model scales about its feet, so nothing leaves the ground. Not the Titan, not with Reduce motion.
+        bool _squashing, _squashBig; Vector3 _squashBase;
+        void Squash(bool big)
+        {
+            if (Unit.Titan || Model == null || Access.ReduceMotion) return;
+            if (!_squashing) { _squashBase = Model.localScale; _squashBig = big; } else _squashBig |= big;
+            _squashing = true; _squashAt = Time.time;
+        }
+        float _squashAt;
+        void SquashTick()
+        {
+            if (!_squashing || Model == null) return;
+            float age = Time.time - Mathf.Max(_squashAt + 0.03f, _holdUntil);
+            if (age >= HitFeel.SquashLife) { _squashing = false; Model.localScale = _squashBase; return; }
+            float tall = (float)HitFeel.Tall(age, _squashBig), wide = (float)HitFeel.Wide(tall);
+            Model.localScale = Vector3.Scale(_squashBase, new Vector3(wide, tall, wide));
+        }
 
         // The struck body flashes at its edges in the attacker's element colour (MECHANICS.md 4.3), through a property block, so
         // no shared material changes. Not on the Titan (its seams answer) nor on a two-form hero (her glow owns the block).

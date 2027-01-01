@@ -141,12 +141,31 @@ namespace Sigilbound.Client
             var g = !battle ? Neutral : titan ? Titan : Themes[Mathf.Clamp(Sigilbound.Core.GameData.ThemeOf(chapter), 0, Themes.Length - 1)];
             float temp = g.Temp - (night ? 0.06f : 0), sat = g.Sat * (night ? 0.94f : 1), contrast = g.Contrast + (night ? 0.04f : 0);
             _wb.temperature.Override(temp * 60f); _wb.tint.Override(g.Tint * 60f);
-            _color.saturation.Override((sat - 1) * 100f); _color.contrast.Override(contrast * 100f);
+            _sat = (sat - 1) * 100f; _con = contrast * 100f; _color.saturation.Override(_sat); _color.contrast.Override(_con);
             // An eye used to the dark: the dark biomes (chapter 15's black shore) stayed near-black under any night light.
             // By day the same dark lands got nothing, so noon was darker than midnight (measured 2026-12-31: chapter 15 mean 43 of 255
             // at noon, 53 at night; chapter 3 75 and 93): each theme has its own daylight (Grade.Day, stops).
             _color.postExposure.Override(night ? NightExposure : g.Day);
             _split.shadows.Override(night ? Toned(228, g.ShAmt) : Toned(g.ShHue, g.ShAmt)); _split.highlights.Override(Toned(g.HiHue, g.HiAmt)); _split.balance.Override(g.Balance * 100f);
+#endif
+        }
+        // The impact frame (Core/HitFeel): the grade is drained and hardened for a few frames as a heavy blow lands. Settings > Flash
+        // effects scales it, and nothing happens on Low (no grade) or behind a full-screen menu.
+        static float _impactAt = -9f, _impactReal = -9f; static bool _impactOn; static float _sat, _con;
+        public static void ImpactFrame()
+        {
+            if (Access.FlashScale <= 0f || Time.unscaledTime - _impactReal < (float)Sigilbound.Core.HitFeel.FrameGap) return;
+            _impactAt = Time.time; _impactReal = Time.unscaledTime; _impactOn = true;
+        }
+        // Once a frame (Arena.LateUpdate).
+        public static void Tick()
+        {
+            if (!_impactOn) return;
+            float k = (float)Sigilbound.Core.HitFeel.Frame(Time.time - _impactAt) * Access.FlashScale;
+            if (k <= 0f) _impactOn = false;
+#if SB_URP
+            if (_color == null) return;
+            _color.saturation.Override(Mathf.Lerp(_sat, Mathf.Min(_sat, -(float)Sigilbound.Core.HitFeel.FrameDrain), k)); _color.contrast.Override(_con + (float)Sigilbound.Core.HitFeel.FrameContrast * k);
 #endif
         }
         const float SplitK = 0.9f;

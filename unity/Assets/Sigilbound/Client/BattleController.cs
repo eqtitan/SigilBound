@@ -712,7 +712,7 @@ namespace Sigilbound.Client
                     int skill; Unit target;
                     if (u.Ally && !Auto)
                     {
-                        _sel = 0; _awaiting = true; _chosen = null;
+                        _sel = 0; _awaiting = true; _chosen = null; TakeEarlyTap(u);
                         // Thinking time counts once, in real seconds, whatever the speed (B15, build 669: the wait ran at 2x/3x game
                         // time, so choosing counted double or triple). BattleController.Times.cs: the clock swaps this wait's game time
                         // for its real time; a pause during it counts neither.
@@ -747,6 +747,15 @@ namespace Sigilbound.Client
             var l = new List<(Vector3 chest, Vector3 feet)>();
             foreach (var x in units) if (_views.TryGetValue(x, out var xv) && xv != null) l.Add((xv.Center, xv.transform.position));
             return l;
+        }
+        // A foe tapped a moment before this turn opened (Core/HitFeel.TapEarly) is the turn's first tap: the basic skill on that foe.
+        void TakeEarlyTap(Unit u)
+        {
+            if (u.Template.Skills[0].Target != Target.Enemy) return;
+            Unit best = null; float at = float.MinValue;
+            foreach (var k in _nameTap) if (k.Value > at && !k.Key.Ally && k.Key.Alive && HitFeel.Buffered(k.Value, Time.unscaledTime)) { best = k.Key; at = k.Value; }
+            if (best == null || !_b.AffectedBy(u, 0).Contains(best)) return;
+            _chosen = best; _awaiting = false; _nameTap.Remove(best);
         }
         Unit _chosen;
         readonly List<BattleEvent> _endEv = new List<BattleEvent>();
@@ -1068,6 +1077,7 @@ namespace Sigilbound.Client
                         v.Hit(big);
                         v.HitFlash(e.Source != null ? SkillFx.LookOf(e.Source) : _lastEl, e.Crit || ultHit);
                         CamContact(e.Source, e.Crit, ultHit);
+                        if (ultHit || (e.Crit && big)) { PostFx.ImpactFrame(); BattleMarks.Add(App.Arena.SceneryRoot, v.transform.position, e.Source != null ? SkillFx.LookOf(e.Source) : _lastEl, ultHit); }
                         if (e.Crit) SkillFx.I?.CritFlash(e.Source != null ? SkillFx.LookOf(e.Source) : _lastEl);
                         ArenaEvents.RaiseHit(v.transform.position, e.Amount / (float)Mathf.Max(1, e.Unit.MaxHp),e.Crit, _ultBy != null || (e.Source != null && e.Source.Boss));
                         // Above the head tag, stacked when several land at once; WEAK!/RESIST on its own line in its own
