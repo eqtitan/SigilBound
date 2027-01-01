@@ -2,10 +2,11 @@
   python figure.py SRC.glb[.gz] OUT.glb [--battle]     shape only; run hair_long.py on OUT next (her front locks lie on her chest), build_ashmira_hair.sh does both
   python figure.py --paint PREFIX MODEL.glb[.gz]       PREFIX_albedo.jpg, _normal.jpg, _mat.png, _ao.jpg in place: gloves to skin, dark nails
 Bust: one smooth push through space, so skin, bodice, chain and cloak move together and nothing cuts through. Her full bust measures about 109 cm (43 in, a 38 band with a DD cup); the ribs
-and the waist stay as they were. Refuses a model that already has it. Needs numpy, scipy, pillow."""
+and the waist stay as they were. Her glutes (owner, 2027-01-01: "above average glutes") are a second push of the same kind, backwards. Refuses a model that already has it. Needs numpy, scipy, pillow."""
 import sys,gzip,json,struct,numpy as np
 sm=lambda a,b,x:(lambda t:t*t*(3-2*t))(np.clip((np.asarray(x,float)-a)/(b-a),0,1))
 AMP,CX,CY=.066,.074,1.386
+GAMP,GX,GY=.039,.078,.980     # her glutes: how far back, and where
 ARMS=[(0,.70,.0930,.945),(.0925,.70,.1835,.945)];HANDS=[(.445,.868,.5625,.995),(.5565,.868,.665,.995),(.655,.868,.745,.978),(.9285,.451,1,.5585)]
 
 def push(P):
@@ -14,6 +15,10 @@ def push(P):
     for s in(1,-1):
         u=(x*s-CX);r=np.sqrt((u/np.where(u>0,.088,.082))**2+((y-CY)/np.where(y>CY,.120,.084))**2);w=np.clip(1-r**2.8,0,1)**(.80+.60*sm(CY-.05,CY+.06,y))*AMP     # a round top: at r*r she came to a point, seen from the side without her cloak
         d+=(w*k)[:,None]*np.array([s*.10,-.08,1.])
+    k=sm(-.015,-.085,z)*sm(.26,.20,np.abs(x))
+    for s in(1,-1):
+        u=(x*s-GX);r=np.sqrt((u/np.where(u>0,.118,.090))**2+((y-GY)/np.where(y>GY,.155,.130))**2);w=np.clip(1-r**2.4,0,1)**1.35*GAMP
+        d+=(w*k)[:,None]*np.array([s*.16,.06,-1.])
     return d
 
 def read(SRC):
@@ -34,6 +39,9 @@ def model(SRC,OUT,battle):
     torso=(U[:,0]<.245)&(U[:,1]<.708)
     def girth(V):
         g=[(ConvexHull(V[m][:,[0,2]]).area*100,y) for y in np.arange(1.33,1.46,.01) for m in[torso&(np.abs(V[:,1]-y)<(.012 if battle else .006))&(np.abs(V[:,0])<.2)] if m.sum()>5];return max(g)
+    def hips(V):
+        t=(np.abs(V[:,0])<.24);return max((ConvexHull(V[m][:,[0,2]]).area*100,y) for y in np.arange(.90,1.06,.01) for m in[t&(np.abs(V[:,1]-y)<(.012 if battle else .006))&(V[:,2]>-.25)] if m.sum()>5)
+    print('hips before, cm',np.round(hips(V),2))
     print('full bust before, cm',np.round(girth(V),2))
     # bare arms: the folds of the gloves go (the surface is relaxed and keeps its volume), and so does their thickness
     arm,hand=box(ARMS),box(HANDS);ax=np.abs(V[:,0]);uq,inv=np.unique(V.round(5),axis=0,return_inverse=True);inv=inv.ravel();P=uq.copy();g=np.zeros(len(uq));np.maximum.at(g,inv,np.maximum((0 if battle else 1)*arm*sm(.165,.20,ax),(arm|hand)*sm(.600,.625,ax)*sm(.690,.665,ax)))
@@ -43,6 +51,7 @@ def model(SRC,OUT,battle):
     X=P[inv];X-=N*(.0013*np.maximum(arm*sm(.165,.20,ax),hand*.75)+(.0045 if battle else .0015)*arm*sm(.19,.23,ax)*sm(.48,.43,ax))[:,None]
     # the figure, with the normals carried along by the same push
     D=push(X)*k[:,None];h=1e-4;Jm=np.stack([(push(X+e)-push(X-e))/(2*h) for e in np.eye(3)*h],-1)*k[:,None,None]+np.eye(3);N2=np.einsum('vba,vb->va',np.linalg.inv(Jm),N);X+=D
+    print('hips after, cm',np.round(hips(X),2))
     fn=np.cross(X[F[:,1]]-X[F[:,0]],X[F[:,2]]-X[F[:,0]]);vn=np.zeros_like(P)
     for c in range(3):np.add.at(vn,inv[F[:,c]],fn)
     vn=vn[inv];vn/=np.linalg.norm(vn,axis=1,keepdims=True)+1e-12;a=(0 if battle else 1)*(arm*sm(.165,.20,ax))[:,None];a=np.maximum(a,g[inv][:,None]);N2/=np.linalg.norm(N2,axis=1,keepdims=True)+1e-12;N2=N2*(1-a)+vn*a;N2/=np.linalg.norm(N2,axis=1,keepdims=True)+1e-12
