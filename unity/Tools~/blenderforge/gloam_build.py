@@ -175,7 +175,7 @@ def glue(work, old, tex, out):
             U = Q
         add(P, mp[ff], U, Wt, oN[us])
     # R.I.P. on the left heel
-    B.FINE[0] = 1.; hc = B.AN + B.BF * -.03; q = np.array([[-1, -.45], [1, -.45], [1, .45], [-1, .45]]) * .075; P = np.array([[*(hc[:2] + B.BO[:2] * a + B.BF[:2] * b), -.0325] for a, b in q]); hx, hy, hw, hh = C.HEEL; Wt = np.zeros((4, len(names))); Wt[:, I["foot_l"]] = 1; U = np.array([[hx + 1, hy + 1], [hx + hw - 1, hy + 1], [hx + hw - 1, hy + hh - 1], [hx + 1, hy + hh - 1]], float); f = np.array([[0, 2, 1], [0, 3, 2]]); fn = np.cross(P[f[0, 1]] - P[f[0, 0]], P[f[0, 2]] - P[f[0, 0]]); f = f if fn[2] < 0 else f[:, ::-1]; add(P, f, U, Wt)
+    B.FINE[0] = 1.; hc = B.AN + B.BF * -.03; q = np.array([[-1, -.45], [1, -.45], [1, .45], [-1, .45]]) * .075; P = np.array([[*(hc[:2] + B.BO[:2] * a + B.BF[:2] * b), -.0325] for a, b in q]); hx, hy, hw, hh = C.HEEL; Wt = np.zeros((4, len(names))); Wt[:, I["foot_l"]] = 1; U = np.array([[hx + hw - 1, hy + 1], [hx + 1, hy + 1], [hx + 1, hy + hh - 1], [hx + hw - 1, hy + hh - 1]], float); f = np.array([[0, 2, 1], [0, 3, 2]]); fn = np.cross(P[f[0, 1]] - P[f[0, 0]], P[f[0, 2]] - P[f[0, 0]]); f = f if fn[2] < 0 else f[:, ::-1]; add(P, f, U, Wt)
     # the spring chains sit on the new cloth
     from gloam_shapes import ss
     pel = I["pelvis"]; ends = {}       # every joint of the chains, the last ones (no skin) too
