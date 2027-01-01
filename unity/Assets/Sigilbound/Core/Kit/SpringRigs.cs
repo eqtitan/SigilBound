@@ -244,9 +244,9 @@ namespace Sigilbound.Core
             // (Inertia: main's world-inertia setting for capes, GEAR_PHYSICS.md 5, kept as on main)
             // 2026-12-24 rebuild: a longer cloak that hangs closer to her slimmer legs, so the leg colliders are her measured girth plus the cloth's clearance
             // Ashmira's long hair (owner, 2027-01-01): six locks sb_40..45 on Head, five joints each (hand/ashmira/hair_long.py), two on her chest and four
-            // over her cloak. It meets her head, neck and torso (Mask 7) with a thin joint and colliders 2.5 cm smaller than measured, which count the hair
-            // itself at the head. LowHang: on Low it hangs from a bowed head instead of standing off it like a board
-            ["ashmira:hair"] = new SpringRig { Stiffness = 1.8f, Drag = 0.45f, Gravity = 0.8f, LowHang = 0.6f, JointRadius = 0.006f, MaxAngle = 20f, Inflate = -0.025f, Inertia = 0.7f, Mask = 7 },
+            // over her cloak. It meets her head, neck and torso (Mask 7) with a thin joint and colliders 3.7 cm smaller than measured, which count the hair
+            // itself at the head and meet the front locks at rest. LowHang: on Low it hangs from a bowed head instead of standing off it like a board
+            ["ashmira:hair"] = new SpringRig { Stiffness = 1.8f, Drag = 0.45f, Gravity = 0.8f, LowHang = 0.6f, JointRadius = 0.006f, MaxAngle = 20f, Inflate = -0.037f, Inertia = 0.7f, Mask = 7 },
             ["ashmira:cape"] = new SpringRig { Stiffness = 2.2f, Drag = 0.55f, Gravity = 0f, JointRadius = 0.025f, MaxAngle = 25f, Inflate = 0.045f, FloorBand = 0.05f, HipR = 0.12f, CalfR = 0.13f, ThighR = 0.105f, Inertia = 0.8f },
             // Juno (regenerated from her card, 2026-12-05): a built robe skirt on Skirt-kind chains sb_0..7 (accessory_attach --skirt,
             // two-layer ring, 50-degree front opening as on her card) over slim leggings and knee boots; Azura's skirt numbers with
