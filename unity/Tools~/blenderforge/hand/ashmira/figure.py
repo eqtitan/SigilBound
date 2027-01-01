@@ -110,7 +110,7 @@ def paint(pre,glb):
     for v in VIEW:                                                                                                                                       # the tendons stay, softer; the folds at the wrist go
         y0=int((v[1]+.27*(v[3]-v[1]))*no.shape[0]);y1=int((v[1]+.66*(v[3]-v[1]))*no.shape[0]);tend[y0:y1,int(v[0]*no.shape[1]):int(v[2]*no.shape[1])]=1
     tend=gaussian_filter(tend,8*k2)[...,None];pore=np.stack([gaussian_filter(rng.standard_normal(no.shape[:2]),1.1*k2+.3) for _ in(0,1)]+[np.zeros(no.shape[:2])],-1);pore*=3.2/pore[...,0].std()
-    bare=flat+pore+(soft-flat)*.38*tend*hn;no=no*(1-wn)+bare*wn;Image.fromarray(np.clip(no,0,255).round().astype('u1')).save(pre+'_normal.jpg',quality=94 if K>.8 else 88,subsampling=0)
+    bare=flat+pore+(soft-flat)*.38*tend*hn;no=no*(1-wn)+bare*wn;Image.fromarray(np.clip(no,0,255).round().astype('u1')).save(pre+'_normal.jpg',**(dict(quality=94,subsampling=0) if K>.8 else dict(quality=88,optimize=True,progressive=True,comment=b'sb-tex-v1')))   # the battle sheet: as compress-textures.py writes it
     im=Image.open(pre+'_mat.png');ma=np.asarray(im).astype('f4');wm=fit(w[...,0],ma.shape);sy,sx=list(rects(ma,ARMS))[1];sk=ma[sy,sx][fit(red(op('_albedo.jpg')).astype('f4'),ma.shape)[sy,sx]*(1-wm[sy,sx])>.95];nm=fit(nail,ma.shape)
     for c in range(3):
         mean=sk[:,c].mean();ma[...,c]=ma[...,c]*(1-wm)+(mean*(1-nm)+(mean if c!=1 else 185)*nm)*wm
