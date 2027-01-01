@@ -25,7 +25,7 @@ static class HeroSurfaceTests
         check(hm.Contains("if (!hollow && !titan && HornFireOf.ContainsKey(id)) root.AddComponent<HornFire>()"), "burning horns: not on Hollow copies or the Titan");
         check(hf.Contains("Quality.I.Tier == 0") && cv.Contains("GetComponentsInChildren<HornFire>(true)) f.Out()"), "burning horns: no flying flames on Low, and they go out when she falls");
 
-        var rows = Regex.Match(hm, @"SurfaceOf = new Dictionary<string, \(Vector4, float, float\)>\s*\{(.*?)\};", RegexOptions.Singleline).Groups[1].Value;
+        var rows = Regex.Match(hm, @"SurfaceOf = new Dictionary<string, \(Vector4, float, float, float\)>\s*\{(.*?)\};", RegexOptions.Singleline).Groups[1].Value;
         var ids = Regex.Matches(rows, @"\[""(\w+)""\]").Select(m => m.Groups[1].Value).ToArray();
         check(ids.Contains("ashmira"), "hero surfaces: Ashmira is listed");
         string dir = Path.Combine(root, "Assets", "StreamingAssets", "Models", "heroes_hd"), list = Path.Combine(dir, "index_mat.txt");

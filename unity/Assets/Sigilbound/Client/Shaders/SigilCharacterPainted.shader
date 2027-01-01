@@ -78,6 +78,7 @@ Shader "Sigilbound/CharacterPainted"
         _Surface ("Real surfaces (HeroModels.SurfaceOf)", Range(0, 1)) = 0
         _StrandRect ("Hair strands UV rect, strands along v (glTF u0 v0 u1 v1)", Vector) = (2, 2, 2, 2)
         _Grain ("Leather grain strength", Range(0, 1)) = 0
+        _SmoothGain ("Smoothness map gain on a listed hero", Range(0, 2)) = 1
         // Flames on a hero's horns (HeroModels.HornFireOf), inside _HornRect. 0 = every hero as before; off on Low.
         _HornFire ("Burning horns (HeroModels.HornFireOf)", Range(0, 2)) = 0
         _HornRect ("Horn UV rect", Vector) = (2, 2, 2, 2)
@@ -131,7 +132,7 @@ Shader "Sigilbound/CharacterPainted"
             float _ClothLift;
             float4 _SoftShadeRect; float _SoftShade;
             float4 _SoftShadeRect2; float _SoftShade2;
-            float _HornFire; float4 _HornRect; float _Surface; float4 _StrandRect; float _Grain; // per hero (Client/HeroModels SurfaceOf); 0 = every hero as before
+            float _HornFire; float4 _HornRect; float _Surface; float4 _StrandRect; float _Grain; float _SmoothGain; // per hero (Client/HeroModels SurfaceOf); 0 = every hero as before
             float _HairFade; float4 _HairTint; float _HairAo; // fine hair fade (SigilHairFade.hlsl)
         CBUFFER_END
 
@@ -503,7 +504,7 @@ Shader "Sigilbound/CharacterPainted"
                     float2 g = i.uv * 260.0; float e = 0.35;
                     float px = max(length(ddxUv), length(ddyUv)) * 260.0;
                     float g0 = HNoise(g) + 0.5 * HNoise(g * 2.3), gx = HNoise(g + float2(e, 0)) + 0.5 * HNoise((g + float2(e, 0)) * 2.3), gy = HNoise(g + float2(0, e)) + 0.5 * HNoise((g + float2(0, e)) * 2.3);
-                    n = normalize(n - (t * (gx - g0) + b * (gy - g0)) * (_Grain * surface * saturate(1.5 - px * 1.5) * (1.0 - skin) * (1.0 - hairCard) * (1.0 - shine) * Polish(mask.a, 0.0)));
+                    n = normalize(n - (t * (gx - g0) + b * (gy - g0)) * (_Grain * surface * saturate(1.5 - px * 1.5) * (1.0 - skin) * (1.0 - hairCard) * (1.0 - shine) * Polish(saturate(mask.a * _SmoothGain), 0.0)));
                 }
                 // Rim normal: mostly the surface's own normal, pulled toward a smooth "body capsule" direction (out from the
                 // hero's vertical axis) so single hard facets on kit plates and low-density robes stop flickering in and out
@@ -591,7 +592,7 @@ Shader "Sigilbound/CharacterPainted"
                 float lit = saturate(ndl * 4.0) * atten * thin;
                 col += float3(0.04, 0.04, 0.04) * (1.0 - shine) * Lc * spec * lit;
                 if (surface > 0.0)
-                    col += surface * RealSurface(i.uv, albedo, mask.a, skin * (1.0 - hairCard), shine, hairCard, n, b, v, L, Lc, ndl, atten, ao, aoDirect, thin, studio, _SigilEnvNight);
+                    col += surface * RealSurface(i.uv, albedo, saturate(mask.a * _SmoothGain), skin * (1.0 - hairCard), shine, hairCard, n, b, v, L, Lc, ndl, atten, ao, aoDirect, thin, studio, _SigilEnvNight);
                 // Metal and gold: a broad, hard-edged painted highlight; its colour keeps some brightness on dark metal
                 // (sqrt lifts a near-black steel to a visible grey) so black armour still shows where the light catches it.
                 float smM = max(smooth, 0.55);
