@@ -3,10 +3,10 @@
 He is sculpted in his prowl and turned back to the rest pose (gloam_build.py), so the muscles and folds are right where he is seen.
 Positions here are x = his left, y = back, z = up; the glb and gloam_moves.py have y up and z to the front."""
 import sys, os, numpy as np; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import glb_io as g
-REST = {"pelvis": (0, 0, .84), "spine_01": (0, .02, .97), "spine_02": (0, .04, 1.13), "spine_03": (0, .05, 1.30), "neck_01": (0, 0, 1.50), "Head": (0, -.07, 1.62), "clavicle_l": (.06, -.04, 1.42), "upperarm_l": (.40, .02, 1.42),
-        "lowerarm_l": (.76, .02, 1.42), "hand_l": (1.17, .02, 1.42), "thigh_l": (.18, 0, .78), "calf_l": (.18, 0, .447), "foot_l": (.18, .02, .111)}
+REST = {"pelvis": (0, 0, .84), "spine_01": (0, .02, .97), "spine_02": (0, .04, 1.13), "spine_03": (0, .05, 1.30), "neck_01": (0, 0, 1.50), "Head": (0, -.07, 1.62), "clavicle_l": (.06, -.04, 1.42), "upperarm_l": (.455, .02, 1.43),
+        "lowerarm_l": (.84, .02, 1.43), "hand_l": (1.27, .02, 1.43), "thigh_l": (.18, 0, .78), "calf_l": (.18, 0, .447), "foot_l": (.18, .02, .111)}
 REST.update({k[:-1] + "r": (-v[0], v[1], v[2]) for k, v in list(REST.items()) if k.endswith("_l")})
-STANCE = dict(p=(0, -.13, -.10), pr=(16, 0, 0), s=(34, 0, 0), hd=(14, 0, 0), lh=(.66, .60, .30), lk=(-.10, -.55, 1), lb=(.55, 1, .45), le=(1, .10, -.9), lf=(.10, 0, .0), ly=20, sl=0)
+STANCE = dict(p=(0, -.13, -.10), pr=(16, 0, 0), s=(34, 0, 0), hd=(14, 0, 0), lh=(.74, .64, .34), lk=(-.10, -.55, 1), lb=(.55, 1, .45), le=(1, .10, -.9), lf=(.10, 0, .0), ly=20, sl=0)
 b2g = lambda p: np.array([p[0], p[2], -p[1]], float); g2b = lambda p: np.array([p[0], -p[2], p[1]], float)
 
 

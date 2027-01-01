@@ -38,7 +38,7 @@ def pt(v, r): return (*np.asarray(v, float), r)
 
 
 # ---------------------------------------------------------------- the trunk: one sweep from hips to skull. y, z, half width, half depth
-SWEEP = np.array([(.105, .58, .165, .135), (.120, .68, .205, .165), (.105, .82, .185, .155), (.060, .96, .255, .210), (-.025, 1.12, .350, .295), (-.140, 1.240, .375, .325), (-.285, 1.275, .295, .270), (-.420, 1.240, .205, .190), (-.540, 1.200, .165, .160), (-.62, 1.170, .140, .135)])
+SWEEP = np.array([(.105, .58, .165, .135), (.120, .68, .205, .165), (.110, .82, .190, .160), (.085, .97, .285, .240), (.005, 1.135, .405, .345), (-.130, 1.265, .440, .385), (-.300, 1.285, .350, .315), (-.450, 1.222, .245, .225), (-.580, 1.130, .165, .148), (-.68, 1.072, .120, .108)])
 def _sweep():
     p = np.vstack([2 * SWEEP[0] - SWEEP[1], SWEEP, 2 * SWEEP[-1] - SWEEP[-2]]); o = []
     for i in range(1, len(p) - 2):
@@ -64,37 +64,39 @@ def trunk(P):
 
 def _off(a, b, t, u, v, side, up):   # a point beside a bone: t along it, u to `side`, v to `up`
     return lerp(a, b, t) + np.asarray(side) * u + np.asarray(up) * v
+_arm = lambda a, b, t, u, v, side, up: _off(a, b, t, u * 1.18, v * 1.18, side, up)
 ua = N_(E - S); fa = N_(W - E); hinge = N_(np.cross(ua, fa)); uf = N_(np.cross(hinge, ua)); ff_ = N_(np.cross(hinge, fa))    # uf, ff_: the side the elbow folds to
 if uf @ (W - E) < 0: uf, ff_ = -uf, -ff_
 out = hinge if hinge[0] > 0 else -hinge
 
 
+_big = lambda p: (lambda c, k: tuple(np.r_[c + (A(*p[:3]) - c) * k, np.asarray(p[3:]) * k]))(A(0, -.11, 1.14), 1 + .17 * float(ss(.84, 1.10, A(p[2]))[0]))   # the upper body grown out from its middle
 def muscles(P):
     """the second skin over his muscle; the deep creases between the masses stay sharp"""
     x, y, z = P.T; d, L, V = trunk(P); back = ss(-.02, .10, V)
     # back: the column on each side of the spine, the shoulder blade, the great side muscle, the neck's cape of muscle
-    er, _ = tube(P, [(.055, .215, .72, .050), (.065, .225, .88, .062), (.085, .195, 1.10, .090), (.105, .060, 1.350, .110), (.095, -.11, 1.460, .110), (.055, -.30, 1.445, .075)]); d = smin(d, er, .055)
-    lat, _ = tube(P, [(.365, -.12, 1.09, .085), (.345, .01, 1.05, .125), (.270, .11, .97, .105), (.185, .175, .85, .060), (.13, .20, .76, .030)]); d = smin(d, lat, .030)
-    bl = ell(P, (.265, .010, 1.295), (.180, .160, .170)); d = smin(d, bl, .030)
-    tr, _ = tube(P, [(.055, -.52, 1.310, .045), (.100, -.39, 1.395, .085), (.185, -.26, 1.440, .125), (.275, -.13, 1.440, .125), (.36, -.09, 1.37, .085)]); d = smin(d, tr, .045)
+    er, _ = tube(P, [_big(p) for p in ((.055, .215, .72, .050), (.065, .225, .88, .062), (.085, .195, 1.10, .090), (.105, .060, 1.350, .110), (.095, -.11, 1.460, .110), (.055, -.30, 1.435, .075))]); d = smin(d, er, .055)
+    lat, _ = tube(P, [_big(p) for p in ((.365, -.12, 1.09, .085), (.345, .01, 1.05, .125), (.270, .11, .97, .105), (.185, .175, .85, .060), (.13, .20, .76, .030))]); d = smin(d, lat, .030)
+    bl = ell(P, _big((.265, .010, 1.295)), (.210, .187, .199)); d = smin(d, bl, .030)
+    tr, _ = tube(P, [_big(p) for p in ((.050, -.47, 1.235, .045), (.095, -.37, 1.350, .085), (.185, -.26, 1.430, .125), (.275, -.13, 1.440, .125), (.36, -.09, 1.37, .085))]); d = smin(d, tr, .045)
     d = d + .016 * bump(x, .020) * back * ss(.05, .2, L)                                                                     # the furrow of the spine
     # chest and belly
-    pc = ell(P, (.175, -.315, 1.050), (.205, .110, .120)); d = smin(d, pc, .022)
+    pc = ell(P, _big((.175, -.315, 1.050)), (.240, .129, .140)); d = smin(d, pc, .022)
     for i, (yy, zz) in enumerate(((-.185, .935), (-.115, .850), (-.060, .770))): d = smin(d, ell(P, (.065, yy, zz), (.070, .060, .050)), .018)
     for i in range(4): t = i / 3; d = smin(d, seg(P, (.255 - .03 * t, -.17 + .12 * t, .99 - .10 * t), (.30 - .05 * t, -.02 + .10 * t, 1.02 - .12 * t), .042, .030), .016)     # ribs' teeth
     torso = d.copy()
     # shoulder: three heads that run into the arm
-    d = smin(d, ell(P, S + A(.015, .0, .02), (.150, .165, .160)), .045); I = lerp(S, E, .66) + out * .050
-    for a, m, q0, q1 in (((.270, -.345, 1.235), S + A(.075, -.165, .010), .060, .098), ((.350, -.180, 1.385), S + A(.130, -.030, .085), .070, .112), ((.310, -.010, 1.345), S + A(.085, .125, .035), .070, .108)):
-        q, _ = tube(P, [pt(a, q0), pt(lerp(a, m, .5) + (lerp(a, m, .5) - S) * .20, lerp(q0, q1, .8)), pt(m, q1), pt(lerp(m, I, .55) + out * .020, q1 * .78), pt(I, .034)]); d = smin(d, q, .022)
+    d = smin(d, ell(P, S + A(.015, .0, .02), (.180, .198, .192)), .045); I = lerp(S, E, .66) + out * .050
+    for a, m, q0, q1 in ((_big((.270, -.345, 1.235)), S + A(.090, -.198, .012), .072, .118), (_big((.350, -.180, 1.385)), S + A(.156, -.036, .102), .084, .134), (_big((.310, -.010, 1.345)), S + A(.102, .150, .042), .084, .130)):
+        q, _ = tube(P, [pt(a, q0), pt(lerp(a, m, .5) + (lerp(a, m, .5) - S) * .20, lerp(q0, q1, .8)), pt(m, q1), pt(lerp(m, I, .55) + out * .020, q1 * .78), pt(I, .034)]); d = smin(d, q, .038)
     # upper arm: two-headed in front, horseshoe behind
-    q, _ = tube(P, [pt(_off(S, E, .10, .00, .03, out, uf), .080), pt(_off(S, E, .45, .010, .078, out, uf), .108), pt(_off(S, E, .72, .005, .080, out, uf), .102), pt(_off(S, E, 1.0, .0, .040, out, uf), .040), pt(_off(E, W, .10, -.01, .03, out, ff_), .028)]); d = smin(d, q, .020)
-    for u in (-.050, .050): q, _ = tube(P, [pt(_off(S, E, .05, u, -.035, out, uf), .080), pt(_off(S, E, .42, u * 1.25, -.080, out, uf), .100), pt(_off(S, E, .72, u, -.055, out, uf), .066), pt(_off(S, E, .98, u * .5, -.040, out, uf), .038)]); d = smin(d, q, .018)
-    d = smin(d, seg(P, S, E, .085, .070), .03)
+    q, _ = tube(P, [pt(_arm(S, E, .10, .00, .03, out, uf), 1.18 * .080), pt(_arm(S, E, .45, .010, .078, out, uf), 1.18 * .108), pt(_arm(S, E, .72, .005, .080, out, uf), 1.18 * .102), pt(_arm(S, E, 1.0, .0, .040, out, uf), 1.18 * .040), pt(_arm(E, W, .10, -.01, .03, out, ff_), 1.18 * .028)]); d = smin(d, q, .020)
+    for u in (-.050, .050): q, _ = tube(P, [pt(_arm(S, E, .05, u, -.035, out, uf), 1.18 * .080), pt(_arm(S, E, .42, u * 1.25, -.080, out, uf), 1.18 * .100), pt(_arm(S, E, .72, u, -.055, out, uf), 1.18 * .066), pt(_arm(S, E, .98, u * .5, -.040, out, uf), 1.18 * .038)]); d = smin(d, q, .018)
+    d = smin(d, seg(P, S, E, .100, .083), 1.18 * .03)
     # forearm: the long roll off the outside of the elbow, the mass over the back, the mass under
     for u, v, r0, r1, t0 in ((.060, .050, .092, .070, -.30), (.050, -.050, .092, .068, .02), (-.050, .01, .100, .072, .0)):
-        q, _ = tube(P, [pt(_off(E, W, t0, u * .8, v * .6, out, ff_), .036), pt(_off(E, W, t0 + .26, u * 1.05, v, out, ff_), r0), pt(_off(E, W, .55, u * .8, v * .8, out, ff_), r1 + .012), pt(_off(E, W, 1.0, u * .3, v * .3, out, ff_), r1)]); d = smin(d, q, .018)
-    d = smin(d, ell(P, E - uf * .030 + ua * .015, (.045, .045, .050)), .02)                                              # the point of the elbow
+        q, _ = tube(P, [pt(_arm(E, W, t0, u * .8, v * .6, out, ff_), 1.18 * .036), pt(_arm(E, W, t0 + .26, u * 1.05, v, out, ff_), 1.18 * r0), pt(_arm(E, W, .55, u * .8, v * .8, out, ff_), 1.18 * r1 + .012), pt(_arm(E, W, 1.0, u * .3, v * .3, out, ff_), 1.18 * r1)]); d = smin(d, q, .018)
+    d = smin(d, ell(P, E - uf * .030 + ua * .015, (.045, .045, .050)), 1.18 * .02)                                              # the point of the elbow
     # seat and legs
     d = smin(d, ell(P, (.135, .200, .640), (.135, .125, .140)), .025)
     th = N_(KN - H); fr = N_(np.cross(np.cross(th, A(0, -1, .1)), th)); ou = N_(np.cross(th, fr)); ou = ou if ou[0] > 0 else -ou
@@ -107,36 +109,38 @@ def muscles(P):
 
 
 # ---------------------------------------------------------------- the head (its own place in front of the sweep)
-HC, HT_ = A(0, -.665, 1.150), np.radians(9)
+HC, HT_, HS = A(0, -.725, 1.050), np.radians(14), 1.00      # its middle, its tilt, its size
 def _hl(P):          # the head's own axes: nose a little down
-    x, y, z = (P - HC).T; c, s = np.cos(HT_), np.sin(HT_); return x, y * c - z * s, y * s + z * c
+    x, y, z = ((P - HC) / HS).T; c, s = np.cos(HT_), np.sin(HT_); return x, y * c - z * s, y * s + z * c
+GW = 1.42             # how far round the jaw the grin runs, radians
 def face(x, y, z):
     """the drawing of the face at each point, 0..1"""
     ax = np.abs(x); u = np.arctan2(ax, -(y - .13)); f = ss(.09, .0, y); g = {}
     br = .030 + .50 * ax - 1.15 * ax ** 2; h = z - br                                                                 # the brow: a deep V that sweeps up and back to the temple
     g["brow"] = np.where(h > 0, bump(h, .050), bump(h, .011)) * (1 - .55 * ss(.08, .20, ax)) * ss(.225, .15, ax) * f
-    ez = br - .034 - .012 * bump(ax - .03, .03); hw = .0150 * ss(.018, .062, ax) ** .7 * ss(.170, .095, ax); ez = ez - .25 * hw; g["eye"] = ss(hw + .002, hw - .002, np.abs(z - ez)) * ss(.160, .150, ax) * (ax > .022) * f
+    ez = br - .034 - .012 * bump(ax - .03, .03); hw = .0200 * ss(.018, .062, ax) ** .7 * ss(.170, .095, ax); ez = ez - .25 * hw; g["eye"] = ss(hw + .002, hw - .002, np.abs(z - ez)) * ss(.160, .150, ax) * (ax > .022) * f
     g["socket"] = bump(z - ez, .026) * ss(.012, .045, ax) * ss(.185, .13, ax) * f
-    # the grin: from one jaw hinge to the other, corners dragged up
-    m = u / 1.36; mid = -.122 + .125 * np.clip(m, 0, 1.2) ** 2.4; tall = .072 * (1 - .66 * np.clip(m, 0, 1) ** 2.6); zz = (z - mid) / tall; g["mouth"] = ss(1.05, .97, np.abs(zz)) * ss(1.015, .985, m)
-    tw = 1.36 / 5; a = u / tw; ru = np.abs((a + .5) % 1 - .5) * 2; rl = np.abs((a + 1.0) % 1 - .5) * 2; line = .10 - .035 * np.cos(2 * np.pi * a) * ss(1, .7, m)
-    e = .10 + .10 * m; up = ss(1.0, 1 - e, ru) * ss(line - .02, line + .05, zz - .10 * ru ** 6); lo = ss(1.0, 1 - e, rl) * ss(line - .05, line - .12, zz + .22 * rl ** 5)
+    # the grin: a grille of tall narrow headstones, deepest in the middle where it runs down to the point of the jaw
+    m = u / GW; q = np.clip(m, 0, 1.2); hi = -.046 + .060 * q ** 2; lo_ = -.232 + .216 * q ** .74; mid = (hi + lo_) / 2; tall = np.maximum((hi - lo_) / 2, .012); zz = (z - mid) / tall; g["mouth"] = ss(1.03, .985, np.abs(zz)) * ss(1.015, .985, m)
+    tw = GW / 7; a = u / tw; ru = np.abs((a + .5) % 1 - .5) * 2; rl = np.abs((a + 1.0) % 1 - .5) * 2; line = -.46 + .05 * np.cos(2 * np.pi * a) * ss(1, .7, m)
+    e = .10 + .10 * m; up = ss(1.0, 1 - e, ru) * ss(line - .02, line + .05, zz - .10 * ru ** 6); lo = ss(1.0, 1 - e, rl) * ss(line - .05, line - .12, zz + .06 * rl ** 6)
     g["tooth"] = np.maximum(up, lo) * g["mouth"]; q = np.where(zz > line, ru, rl); g["round"] = 1 - .35 * q ** 2 - .12 * np.abs(zz)
     g["lip"] = bump(np.abs(zz) - 1.22, .17) * ss(1.2, 1.0, m); g["ez"] = ez; g["m"], g["zz"], g["u"], g["h"], g["ax"] = m, zz, u, h, ax; return g
 def head(P, d):
     """skull and jaw melted into the neck, then the face cut into it; returns distance and the marks of the face"""
-    x, y, z = _hl(P); Q = np.stack([x, y, z], 1); near = np.linalg.norm(Q, axis=1) < .42
-    d = smin(d, ell(Q, (0, .070, .045), (.182, .260, .140)), .060)                                              # skull, running on from the neck
-    d = smin(d, ell(Q, (0, -.010, -.055), (.180, .205, .120)), .035)                                             # muzzle
-    d = smin(d, ell(Q, (0, -.045, -.150), (.168, .195, .090)), .030)                                             # the jaw, out past the brow
-    d = smin(d, ell(Q, (.120, .095, -.080), (.085, .130, .105)), .030)                                           # jaw muscle
-    d = smin(d, ell(Q, (.118, -.045, .000), (.060, .090, .032)), .025)                                           # cheekbone
+    d = d / HS; x, y, z = _hl(P); Q = np.stack([x, y, z], 1); near = np.linalg.norm(Q, axis=1) < .42
+    d = smin(d, ell(Q, (0, .090, .035), (.150, .270, .108)), .060)                                              # skull: low and long, running on from the neck
+    d = smin(d, ell(Q, (0, -.025, -.030), (.142, .195, .092)), .035)                                             # brow and muzzle
+    d = smin(d, ell(Q, (0, -.040, -.095), (.150, .190, .078)), .030)                                             # the upper jaw, out past the brow
+    w = np.stack([x * np.clip(1 + 2.0 * (-.10 - z), 1, 1.5), y, z], 1); d = smin(d, seg(w, (0, .060, -.040), (0, -.142, -.198), .118, .060) * .8, .035)      # and the wedge of the chin, down to a point
+    d = smin(d, ell(Q, (.108, .095, -.060), (.070, .125, .085)), .030)                                           # jaw muscle
+    d = smin(d, ell(Q, (.100, -.040, .005), (.052, .085, .028)), .025)                                           # cheekbone
     if near.any():
         g = face(x[near], y[near], z[near]); xn, yn, zn = x[near], y[near], z[near]; cr = sum(bump(zn - (.004 - .019 * i) - .60 * np.abs(xn), .0050) for i in range(3)) * ss(.075, .03, np.abs(xn)) * ss(.0, -.08, yn) * (1 - g["mouth"])     # the snarl
         cr = cr + sum(bump(np.hypot(xn_ := np.abs(xn) - .165, zn + .035) - r, .0045) for r in (.030, .046, .062)) * ss(.0, .03, yn + .03) * ss(.11, .06, yn) * ss(.115, .15, np.abs(xn)) * (zn < .03) * (1 - g["mouth"]) * .8              # folds behind the corner of the grin
         if not FINE[0]: cr = 0 * cr; g["tooth"] = g["mouth"]; g["round"] = .72 + 0 * g["round"]; g["eye"] = g["eye"] * .5
-        d[near] += -.026 * g["brow"] + .018 * g["socket"] - .012 * g["eye"] + .020 * g["mouth"] - .027 * g["tooth"] * g["round"] - .011 * g["lip"] + .006 * cr
-    return d
+        d[near] += -.026 * g["brow"] + .018 * g["socket"] - .012 * g["eye"] + .020 * g["mouth"] - .027 * g["tooth"] * g["round"] - .007 * g["lip"] * (g["zz"] > 0) + .006 * cr
+    return d * HS
 
 
 # ---------------------------------------------------------------- the boots: grave linen wound over old leather
@@ -158,7 +162,7 @@ def boot(P, M):
 LC = float(SL[np.argmin(np.abs(SW[:, 0] + .345))]); LB = float(SL[np.argmin(np.abs(SW[:, 1] - .815))])       # where the tunic's collar and the belt sit along the sweep
 def tunic_lines(P, L, V):
     """across the tunic: how far to the armhole, the collar and the two long trims"""
-    ax = P[:, 0]; q = P - S; rad = np.linalg.norm(q * A(1.15, 1, 1), axis=1); hole = .262 + .03 * ss(0, .2, q[:, 1]) - .035 * ss(-.02, -.2, V) - rad; col = L - LC - .15 * ss(.02, -.20, V); w = .150 + .035 * ss(LB, LB + .35, L); return hole, col, ax - w
+    ax = P[:, 0]; q = P - S; rad = np.linalg.norm(q * A(1.15, 1, 1), axis=1); hole = .262 + .03 * ss(0, .2, q[:, 1]) - .060 * ss(-.02, -.2, V) - rad; f = ss(-.02, -.12, V); col = (L - LC) * (1 - f) + np.maximum(P[:, 2] - 1.115 - .22 * ax, -.545 - P[:, 1]) * f; w = .150 + .035 * ss(LB, LB + .35, L); return hole, col, ax - w
 def body(P, mats=False):
     M = Mix(len(P)); d, L, V, torso = muscles(P); d = head(P, d); wr = .0022 * fbm(P, 30, 12) * ss(.5, .62, np.linalg.norm(P - HC, axis=1) * 2.4)
     M.add(d - wr * FINE[0], SKIN)
@@ -178,7 +182,7 @@ def body(P, mats=False):
 FL = np.linalg.norm(W - E)
 def gauntlet(P, M):
     """grave linen wound over the forearm, wider to the wrist, its upper edge frayed"""
-    q = P - E; t = q @ fa / FL; v = q - (q @ fa)[:, None] * fa; r = np.linalg.norm(v, axis=1); th = np.arctan2(v @ out, v @ ff_); R = .138 + .050 * ss(.30, .95, t)
+    q = P - E; t = q @ fa / FL; v = q - (q @ fa)[:, None] * fa; r = np.linalg.norm(v, axis=1); th = np.arctan2(v @ out, v @ ff_); R = .164 + .068 * ss(.30, .95, t)
     if not FINE[0]: M.add(smax(r - R - .010, np.maximum((.36 - t) * FL, (t - 1.03) * FL), .025) * .75, LINEN); return
     jag = .10 * noise(np.stack([th * 2.2, th * 0, th * 0], 1), 2.2, 26) + .06 * noise(np.stack([th * 7, th * 0, th * 0], 1), 2, 27); s_ = (t * FL + .024 * np.sin(th) + .014 * np.sin(2 * th + 1) + .014 * noise(P, 7, 3)) / .058; f = s_ % 1; k = np.floor(s_)
     band = (.015 * f ** .7 - .015 * ss(.88, 1, f)) * (.6 + .5 * np.sin(k * 2.1 + 1)) + .0035 * np.sin(th * 30 + k * 2) * bump(f - .35, .3)
@@ -187,7 +191,7 @@ def gauntlet(P, M):
     bx = np.maximum(np.abs(t - .90) * FL, np.abs(np.abs(th + .55)) * .18); M.add(np.maximum(np.maximum(np.abs(r - R - .028) - .008, bx - .042), .026 - bx) * .8, STEEL)
 
 
-FS = 1.18
+FS = 1.46
 def fist(P, M):
     q = (P - W) / FS; k, b, t = q @ HK, q @ HB, q @ HT; Q = np.stack([k, t, b], 1); h = box(Q, (.125, .0, .0), (.115, .148, .098), .080)
     for i, yk in enumerate((.112, .038, -.038, -.110)):
@@ -200,7 +204,7 @@ def fist(P, M):
 
 
 def _bb(*ps, r=.2): q = np.array(ps); return q.min(0) - r, q.max(0) + r
-BOOT = near(boot, (.02, -.50, -.05), (.62, .28, .47)); GAUNT = near(gauntlet, *_bb(lerp(E, W, .3), lerp(E, W, 1.03), r=.22)); FIST = near(fist, *_bb(W, W + HK * .80 + HB * .1, W + HK * .3 + HB * .25, W + HK * .3 - HB * .15, r=.24))
+BOOT = near(boot, (.02, -.50, -.05), (.62, .28, .47)); GAUNT = near(gauntlet, *_bb(lerp(E, W, .3), lerp(E, W, 1.03), r=.28)); FIST = near(fist, *_bb(W, W + HK * .80 + HB * .1, W + HK * .3 + HB * .25, W + HK * .3 - HB * .15, r=.32))
 
 
 def chart(C, N):
