@@ -73,6 +73,14 @@ Shader "Sigilbound/CharacterPainted"
         // A second rect with its own share (HeroModels.SoftShade2Of): Ysabeau's sails, which take no cast shadow. Off the texture and 0 = every hero as before.
         _SoftShadeRect2 ("Soft shadow UV rect 2 (glTF u0 v0 u1 v1)", Vector) = (2, 2, 2, 2)
         _SoftShade2 ("Soft shadow share lifted in rect 2", Range(0, 1)) = 0
+        // Real surfaces, per hero (HeroModels.SurfaceOf): roughness that shows on leather, skin, eyes and fruit, a mirrored sky on them, strand
+        // light on hair, skin that glows past the shadow line, leather grain. 0 = every hero as before; off on Low (with _EnvStrength).
+        _Surface ("Real surfaces (HeroModels.SurfaceOf)", Range(0, 1)) = 0
+        _StrandRect ("Hair strands UV rect, strands along v (glTF u0 v0 u1 v1)", Vector) = (2, 2, 2, 2)
+        _Grain ("Leather grain strength", Range(0, 1)) = 0
+        // Flames on a hero's horns (HeroModels.HornFireOf), inside _HornRect. 0 = every hero as before; off on Low.
+        _HornFire ("Burning horns (HeroModels.HornFireOf)", Range(0, 2)) = 0
+        _HornRect ("Horn UV rect", Vector) = (2, 2, 2, 2)
         [Enum(UnityEngine.Rendering.CullMode)] _Cull ("Cull", Float) = 2
         // Fine hair fade (SigilHairFade.hlsl): set per hero by Client/HairFade.cs; 0 = the hair layer keeps its painted albedo.
         _HairFade ("Fine hair fade", Range(0, 1)) = 0
@@ -123,6 +131,7 @@ Shader "Sigilbound/CharacterPainted"
             float _ClothLift;
             float4 _SoftShadeRect; float _SoftShade;
             float4 _SoftShadeRect2; float _SoftShade2;
+            float _HornFire; float4 _HornRect; float _Surface; float4 _StrandRect; float _Grain; // per hero (Client/HeroModels SurfaceOf); 0 = every hero as before
             float _HairFade; float4 _HairTint; float _HairAo; // fine hair fade (SigilHairFade.hlsl)
         CBUFFER_END
 
@@ -386,8 +395,68 @@ Shader "Sigilbound/CharacterPainted"
                 return float3(abs(q.z + (q.w - q.y) / (6.0 * d + 1e-5)), d / (q.x + 1e-5), q.x);
             }
 
+            // --- real surfaces (_Surface, HeroModels.SurfaceOf) ---
+            // The highlight above uses the smoothness at half strength on a 4% surface: on leather, skin and eyes it came to under 1% of
+            // white, so a roughness map changed nothing anyone could see (Ashmira, 2027-01-01). This is URP's own GGX lobe and a
+            // mirrored sky for everything that is not metal, read from the same map at full strength.
+            static const float kSkinSmooth = 0.42, kSkinTight = 0.6, kSkinGlow = 0.45, kSkyMirror = 0.45, kStrandSpec = 0.5;
+            // Cloth is rough (her cape 0.34 in the map), leather is not (0.5): grain and the mirrored sky belong to leather. On the cape they made gray scratches.
+            static const float kClothSmooth = 0.36, kLeatherSmooth = 0.46;
+            float Polish(float smoothness, float skin) { return max(smoothstep(kClothSmooth, kLeatherSmooth, smoothness), skin); }
+            float InRect(float4 r, float2 uv) { return step(r.x, uv.x) * step(uv.x, r.z) * step(r.y, 1.0 - uv.y) * step(1.0 - uv.y, r.w); }
+            float Ggx(float nh, float lh, float smoothness)
+            {
+                float rough = max((1.0 - smoothness) * (1.0 - smoothness), 0.03), r2 = rough * rough;
+                float d = nh * nh * (r2 - 1.0) + 1.00001;
+                return min(r2 / (d * d * max(0.1, lh * lh) * (rough * 4.0 + 2.0)), 40.0);
+            }
+            // Horn flames: tongues of noise that rise over the horns in world space, like one fire, thicker toward the tips (along = 1).
+            // Returns colour and cover; the gaps keep the painted horn.
+            float4 HornFlame(float3 posOS, float along)
+            {
+                float t = _Time.y; float2 p = float2((posOS.x + posOS.z * 0.6) * 36.0, posOS.y * 15.0);
+                p.x += (HNoise(float2(p.x * 0.5, p.y * 0.9 - t * 1.7)) - 0.5) * 2.2;
+                float f = HNoise(float2(p.x, p.y - t * 3.1)) * 0.65 + HNoise(float2(p.x * 2.3 + 5.0, p.y * 2.0 - t * 5.2)) * 0.35;
+                float heat = f - lerp(0.92, 0.30, along);
+                float3 c = lerp(float3(1.15, 0.07, 0.01), float3(1.9, 0.42, 0.03), smoothstep(0.05, 0.28, heat));
+                c = lerp(c, float3(2.1, 1.05, 0.20), smoothstep(0.30, 0.55, heat));
+                return float4(c, smoothstep(-0.04, 0.20, heat));
+            }
+            // Kajiya-Kay: light slides along a strand (t), not round it.
+            float Strand(float3 t, float3 h, float power) { float th = dot(t, h); return smoothstep(-1.0, 0.0, th) * pow(saturate(1.0 - th * th), power * 0.5); }
+            float3 RealSurface(float2 uv, float3 albedo, float smoothness, float skin, float metal, float hair, float3 n, float3 b, float3 v, float3 L, float3 Lc,
+                               float ndl, float atten, float ao, float aoDirect, float thin, float studio, float night)
+            {
+                float3 h = normalize(L + v);
+                float nh = saturate(dot(n, h)), lh = saturate(dot(L, h)), nv = saturate(dot(n, v)), nl = saturate(ndl);
+                float body = (1.0 - metal) * (1.0 - hair);
+                float3 key = Lc * (atten * aoDirect);
+                // skin: a broad oily lobe with a tighter one on top; everything else: its own roughness
+                float gg = lerp(Ggx(nh, lh, smoothness), Ggx(nh, lh, kSkinSmooth) * 0.7 + Ggx(nh, lh, kSkinTight) * 0.3, skin);
+                float3 c = key * (0.04 * gg * nl * body * thin * lerp(0.35, 1.0, Polish(smoothness, skin)));
+                // the sky, mirrored: little when faced, more at a grazing angle, blurred away by roughness
+                float s = lerp(smoothness, kSkinSmooth, skin);
+                float3 r = reflect(-v, n); float up = r.y * 0.5 + 0.5;
+                float3 env = lerp(_EnvGround.rgb, _EnvSky.rgb, smoothstep(0.5 - 0.5 * (1.0 - s * 0.6), 0.5 + 0.5 * (1.0 - s * 0.6), up));
+                env = SceneEnv(env, up, 1.0 - studio) * lerp(float3(1.0, 1.0, 1.0), float3(0.16, 0.19, 0.27), night * (1.0 - studio));
+                float fres = pow(1.0 - nv, 4.0);
+                c += env * (kSkyMirror * lerp(0.04, 0.04 + 0.5 * s * s, fres) * body * ao * thin * (1.0 + s) * lerp(0.1, 1.0, Polish(smoothness, skin)));
+                // skin: red light comes back out past the shadow line, green and blue hardly do
+                float3 wrap = saturate((ndl + float3(0.6, 0.22, 0.12)) / (1.0 + float3(0.6, 0.22, 0.12))) - nl;
+                c += albedo * Lc * max(wrap, 0.0) * (skin * kSkinGlow * lerp(0.4, 1.0, atten) * ao);
+                // hair: a pale band near the light and a wider one in the hair's own colour, broken up strand by strand
+                if (hair > 0.0)
+                {
+                    float shift = HNoise(float2(uv.x * 900.0, uv.y * 14.0)) - 0.5;
+                    float3 t1 = normalize(b + n * (0.06 + shift * 0.35)), t2 = normalize(b + n * (-0.14 + shift * 0.35));
+                    float3 hue = albedo / max(max(albedo.r, max(albedo.g, albedo.b)), 1e-3);
+                    c += Lc * (hair * kStrandSpec * atten * ao * saturate(ndl * 0.7 + 0.3)) * (Strand(t1, h, 90.0) * 0.22 * lerp(hue, 1.0, 0.3) + Strand(t2, h, 22.0) * 0.28 * hue);
+                }
+                return c;
+            }
+
             float3 ShadeHero(Varyings i, float4 base, float4 mask, float4 nRaw, float3 n0, float3 t, float3 b, float3 v,
-                             float3 albedo, float3 blur, float metal, float smooth, float ao, float texelsPerPixel, float edgeAA, float thinPx, Light light)
+                             float3 albedo, float3 blur, float metal, float smooth, float ao, float texelsPerPixel, float edgeAA, float thinPx, Light light, float2 ddxUv, float2 ddyUv)
             {
                 // --- dark paint lift: a gain toward kDarkFloor, strongest on near-black, gone by kDarkHi ---
                 float lum0 = dot(albedo, float3(0.2126, 0.7152, 0.0722));
@@ -419,6 +488,7 @@ Shader "Sigilbound/CharacterPainted"
                 float skin = (1.0 - smoothstep(0.06, 0.10, hueRed)) * smoothstep(0.18, 0.28, hsv.y) * (1.0 - smoothstep(0.62, 0.75, hsv.y)) * smoothstep(0.38, 0.5, hsv.z);
                 // Gold: saturated, bright yellow (about 45-58 deg; a gradual edge, above cloth yellow: Wendel's 36-41 deg sat on the old steep one). Only where the hero's own metal map says nothing.
                 float gold = smoothstep(0.108, 0.135, hsv.x) * (1.0 - smoothstep(0.155, 0.175, hsv.x)) * smoothstep(0.5, 0.65, hsv.y) * smoothstep(0.5, 0.65, hsv.z) * _GoldGuess;
+                if (_Surface > 0.0) gold *= 1.0 - InRect(_StrandRect, i.uv);   // golden hair is not metal
                 float shine = max(metal, gold * kGoldShine * (1.0 - step(0.02, metal)));
                 skin *= 1.0 - shine;
 
@@ -426,6 +496,15 @@ Shader "Sigilbound/CharacterPainted"
                 float detail = lerp(kDetailFar, 1.0, saturate(1.75 - 0.75 * texelsPerPixel)) * (1.0 - 0.5 * skin);
                 float3 nTS = UnpackNormalScale(nRaw, _BumpScale * detail);
                 float3 n = normalize(nTS.x * t + nTS.y * b + nTS.z * n0);
+                float surface = _EnvStrength > 0.0 ? _Surface : 0.0;   // off on Low
+                float hairCard = surface > 0.0 ? InRect(_StrandRect, i.uv) : 0.0;
+                if (surface > 0.0 && _Grain > 0.0)
+                {   // leather grain: two sizes of fine bumps, gone where a bump is smaller than a pixel, none on skin, hair and metal
+                    float2 g = i.uv * 260.0; float e = 0.35;
+                    float px = max(length(ddxUv), length(ddyUv)) * 260.0;
+                    float g0 = HNoise(g) + 0.5 * HNoise(g * 2.3), gx = HNoise(g + float2(e, 0)) + 0.5 * HNoise((g + float2(e, 0)) * 2.3), gy = HNoise(g + float2(0, e)) + 0.5 * HNoise((g + float2(0, e)) * 2.3);
+                    n = normalize(n - (t * (gx - g0) + b * (gy - g0)) * (_Grain * surface * saturate(1.5 - px * 1.5) * (1.0 - skin) * (1.0 - hairCard) * (1.0 - shine) * Polish(mask.a, 0.0)));
+                }
                 // Rim normal: mostly the surface's own normal, pulled toward a smooth "body capsule" direction (out from the
                 // hero's vertical axis) so single hard facets on kit plates and low-density robes stop flickering in and out
                 // of the rim band (must-fix audit 2026-12-04: Ulfgar, Morwenna, Vex speckled at Medium/Low, L081 mechanism).
@@ -511,6 +590,8 @@ Shader "Sigilbound/CharacterPainted"
                 float thin = lerp(1.0, kThinKeep, max(smoothstep(kThinLo, kThinHi, thinPx), edgeOn));   // sub-pixel parts: highlights and edges fade
                 float lit = saturate(ndl * 4.0) * atten * thin;
                 col += float3(0.04, 0.04, 0.04) * (1.0 - shine) * Lc * spec * lit;
+                if (surface > 0.0)
+                    col += surface * RealSurface(i.uv, albedo, mask.a, skin * (1.0 - hairCard), shine, hairCard, n, b, v, L, Lc, ndl, atten, ao, aoDirect, thin, studio, _SigilEnvNight);
                 // Metal and gold: a broad, hard-edged painted highlight; its colour keeps some brightness on dark metal
                 // (sqrt lifts a near-black steel to a visible grey) so black armour still shows where the light catches it.
                 float smM = max(smooth, 0.55);
@@ -624,6 +705,11 @@ Shader "Sigilbound/CharacterPainted"
                     col += light.color * (_SigilEdge * 0.6 * smoothstep(0.45 + rf, 0.95, 1.0 - nvKey) * saturate(dot(n, light.direction) + 0.35) * calm) * HollowAtNight(kHollowNightEdge);
                 }
 
+                if (_HornFire > 0.0 && surface > 0.0 && InRect(_HornRect, i.uv) > 0.0)
+                {
+                    float4 fire = HornFlame(i.positionWS - axisWS, lerp(0.60, 0.80, (1.0 - i.uv.y - _HornRect.y) / max(_HornRect.w - _HornRect.y, 1e-4)));
+                    col = lerp(col * 0.8 + float3(0.16, 0.035, 0.0) * _HornFire, fire.rgb * _HornFire, fire.a * 0.9);   // the horn between the flames glows a little
+                }
                 col += GlowOf(mask.b, i.uv, i.positionWS);   // the Titan: its seam ramp (TitanSeam)
                 col += _RidgeColor.rgb * mask.r;
                 return col;
@@ -682,6 +768,12 @@ Shader "Sigilbound/CharacterPainted"
                 // keeps its normal. Front faces, and every pixel of a single-sided (Cull Back) hero, are unchanged.
                 float3 nG = normalize(i.normalWS);
                 float3 n0 = (frontFace || dot(nG, GetWorldSpaceNormalizeViewDir(i.positionWS)) > 0.0) ? nG : -nG;
+                if (_Surface > 0.0 && frontFace)
+                {   // A face that is seen but whose normal points away (Ashmira's capelet: cloth folded over itself on her shoulders) took the full
+                    // rim and showed as pale pink stripes and patches. Its normal is mirrored to the viewer's side.
+                    float away = dot(n0, GetWorldSpaceNormalizeViewDir(i.positionWS));
+                    if (away < 0.0) n0 = normalize(n0 - 2.0 * away * GetWorldSpaceNormalizeViewDir(i.positionWS));
+                }
                 // Tangent frame from the UV derivatives ("cotangent frame", PLAN step 154). The hero GLBs carry no
                 // TANGENT and glTFast makes none without a glTF material, so the mesh tangent was a constant: every
                 // normal map was applied turned by its UV island's angle. +X = +U, +Y = +V (the OpenGL convention
@@ -746,7 +838,7 @@ Shader "Sigilbound/CharacterPainted"
                         blur = blur * lsB + (ltB - lumB * lsB);
                     }
                     if (abs(_SigilDebugView - 9.0) < 0.5) blur = albedo;
-                    float3 shaded = ShadeHero(i, base, mask, nRaw, n0, t, b, v, albedo, blur, metal, smooth, ao, texelsPerPixel, edgeAA, thinPx, light);
+                    float3 shaded = ShadeHero(i, base, mask, nRaw, n0, t, b, v, albedo, blur, metal, smooth, ao, texelsPerPixel, edgeAA, thinPx, light, duv1, duv2);
                     if (_Hollow > 0.5) shaded += HollowGlow(i.uv, i.positionWS, dp1, dp2, duv1, duv2);
                     return half4(abs(_SigilDebugView - 6.0) < 0.5 ? shaded : MixFog(shaded, i.fogFactor), 1.0);
                 }

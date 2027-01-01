@@ -238,16 +238,10 @@ namespace Sigilbound.Core
             // over his back as a loop at the end of Defeat_Slump. Stiff so it moves as it did standing; LieGravity (judged on the chain's
             // root-to-tip direction) lays it down once he lies face down
             ["augustin:tail"] = new SpringRig { Stiffness = 8f, Drag = 0.7f, Gravity = 0f, LieGravity = 16f, JointRadius = 0.04f, MaxAngle = 0f, Inertia = 0.3f },
-            // Ashmira (parts build): cape on sb_20..24 (accessory_attach.py); no tail (2026-12-05: her portrait shows none, three real-build tail rounds failed)
-            // CalfR: her calf came through the hem in Hit_Chest (4.9 cm, run 48713050888); cape_sim.mjs: 0 at 0.14, and the swing limit changes nothing
-            // her own moves (RisingCut, Pyre, run 48791632652): the back leg came through, up to 38 cm. At 12 degrees the swing limit held the cape in the leg's way
-            // (Inertia: main's world-inertia setting for capes, GEAR_PHYSICS.md 5, kept as on main)
-            // 2026-12-24 rebuild: a longer cloak that hangs closer to her slimmer legs, so the leg colliders are her measured girth plus the cloth's clearance
-            // Ashmira's shoulder-length hair (sculpted, 2026-12-25): six locks sb_40..45 on Head (hand/ashmira/export.py). It rests on her cloak, so it
-            // meets only her head (Mask 1), with a thin joint and a head 2.5 cm smaller than the measured one, which counts the hair itself and pushed
-            // the side locks out at rest. Softer and with some gravity: it lags a turn of the head and hangs when she bows
-            ["ashmira:hair"] = new SpringRig { Stiffness = 2.2f, Drag = 0.42f, Gravity = 0.5f, JointRadius = 0.006f, MaxAngle = 22f, Inflate = -0.025f, Inertia = 0.8f, Mask = 1 },
-            ["ashmira:cape"] = new SpringRig { Stiffness = 2.2f, Drag = 0.55f, Gravity = 0f, JointRadius = 0.025f, MaxAngle = 25f, Inflate = 0.045f, FloorBand = 0.05f, HipR = 0.12f, CalfR = 0.13f, ThighR = 0.105f, Inertia = 0.8f },
+            // Ashmira's long hair (owner, 2027-01-01): six locks sb_40..45 on Head, five joints each (hand/ashmira/hair_long.py), two on her chest and four
+            // down her back (she wears no cape, owner 2027-01-01). It meets her head, neck and torso (Mask 7) with a thin joint and colliders 3.7 cm smaller than measured, which count the hair
+            // itself at the head and meet the front locks at rest. LowHang: on Low it hangs from a bowed head instead of standing off it like a board
+            ["ashmira:hair"] = new SpringRig { Stiffness = 1.8f, Drag = 0.45f, Gravity = 0.8f, LowHang = 0.6f, JointRadius = 0.006f, MaxAngle = 20f, Inflate = -0.037f, Inertia = 0.7f, Mask = 7 },
             // Juno (regenerated from her card, 2026-12-05): a built robe skirt on Skirt-kind chains sb_0..7 (accessory_attach --skirt,
             // two-layer ring, 50-degree front opening as on her card) over slim leggings and knee boots; Azura's skirt numbers with
             // the skirt is wider toward the hem (second real build 47591744519: her calf showed through the back standing and a leg
