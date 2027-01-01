@@ -486,7 +486,8 @@ Shader "Sigilbound/CharacterPainted"
                 // Skin: red-orange hues (to about 30 deg), moderate saturation, not dark (dark brown leather stays out).
                 float skin = (1.0 - smoothstep(0.06, 0.10, hueRed)) * smoothstep(0.18, 0.28, hsv.y) * (1.0 - smoothstep(0.62, 0.75, hsv.y)) * smoothstep(0.38, 0.5, hsv.z);
                 // Gold: saturated, bright yellow (about 45-58 deg; a gradual edge, above cloth yellow: Wendel's 36-41 deg sat on the old steep one). Only where the hero's own metal map says nothing.
-                float gold = smoothstep(0.108, 0.135, hsv.x) * (1.0 - smoothstep(0.155, 0.175, hsv.x)) * smoothstep(0.5, 0.65, hsv.y) * smoothstep(0.5, 0.65, hsv.z) * _GoldGuess * (_HairFire > 0.0 ? 1.0 - InRect(_StrandRect, i.uv) : 1.0);   // golden hair is not metal
+                float gold = smoothstep(0.108, 0.135, hsv.x) * (1.0 - smoothstep(0.155, 0.175, hsv.x)) * smoothstep(0.5, 0.65, hsv.y) * smoothstep(0.5, 0.65, hsv.z) * _GoldGuess;
+                if (_HairFire > 0.0) gold *= 1.0 - InRect(_StrandRect, i.uv);   // golden hair is not metal
                 float shine = max(metal, gold * kGoldShine * (1.0 - step(0.02, metal)));
                 skin *= 1.0 - shine;
 
