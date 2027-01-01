@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+# Ashmira's long hair, gray at the roots and rose blonde at the tips (owner, 2027-01-01), on her two finished models: runs after build_ashmira_rebuild.sh.
+#   bash build_ashmira_hair.sh [--no-cape]      SB_PY = a python with numpy, scipy and pillow; about a minute, $0; then: node prepare-models.mjs
+set -euo pipefail
+HERE="$(cd "$(dirname "$0")" && pwd)"; M="$HERE/../models"; PY="${SB_PY:-python3}"; L="$HERE/hand/ashmira/hair_long.py"; W="$(mktemp -d)"
+cu="$M/heroes_cu/SB_Hero_ashmira_CU"; hd="$M/heroes_hd/SB_Hero_ashmira_HD"
+"$PY" "$L" "$cu.glb.gz" "$W/cu.glb" "$@"; "$PY" "$L" "$hd.glb" "$W/hd.glb" --battle "$@"
+(cd "$M" && node quantize-glb.mjs "$W/cu.glb" "$cu.glb" 10 14 && node quantize-glb.mjs "$W/hd.glb" "$hd.glb" 10 13 && node zero-normals.mjs --fix "$cu.glb" "$hd.glb")
+gzip -9 -n -f "$cu.glb"; "$PY" "$L" --paint "${cu}_albedo.jpg" 94; "$PY" "$L" --paint "${hd}_albedo.jpg" 88; rm -rf "$W"

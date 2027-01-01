@@ -5,6 +5,9 @@
 # A merged branch's entry goes ON TOP with the merge date, never at the date it was written: the game only shows
 # entries above the last one a player saw (ChangelogTests checks this against Tests~/fixtures/changelog-released.txt).
 
+## 2027-01-01 | Silver and rose
+change: Ashmira has let her hair grow: long, gray at the roots and rose blonde at the tips.
+
 ## 2027-01-01 | Ember and leather
 change: Ashmira's leather, skin, eyes and hair now catch the light like the real thing.
 fix: No more pale stripes on Ashmira's cape.
