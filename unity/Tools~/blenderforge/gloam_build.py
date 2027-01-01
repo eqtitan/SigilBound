@@ -93,8 +93,8 @@ def vnormals(V, F):
     n = np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]]); N = np.zeros_like(V)
     for k in range(3): np.add.at(N, F[:, k], n)
     return N / np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-12)
-def half_normals(V, F):
-    N = vnormals(V, F); N[np.abs(V[:, 0]) < 1e-6, 0] = 0; return N / np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-12)
+def half_normals(V, F):       # the two halves meet on x = 0, so the seam's normals lose their x; on a thin edge (the front of the teeth) nothing is left, and a zero normal is a NaN pixel the bloom blows up in the game: those keep their own
+    N = vnormals(V, F); M = N.copy(); M[np.abs(V[:, 0]) < 1e-6, 0] = 0; L = np.linalg.norm(M, axis=1, keepdims=True); return np.where(L > .05, M / np.maximum(L, 1e-12), N)
 def tangents(V, F, uv, t, n):
     T3 = V[F]; e1, e2 = T3[:, 1] - T3[:, 0], T3[:, 2] - T3[:, 0]; d1, d2 = uv[:, 1] - uv[:, 0], uv[:, 2] - uv[:, 0]; r = d1[:, 0] * d2[:, 1] - d2[:, 0] * d1[:, 1]; r = np.where(abs(r) < 1e-12, 1e-12, r); T = ((e1 * d2[:, 1:] - e2 * d1[:, 1:]) / r[:, None])[t]; Bt = ((e2 * d1[:, :1] - e1 * d2[:, :1]) / r[:, None])[t]
     T = T - n * (T * n).sum(1, keepdims=True); T /= np.maximum(np.linalg.norm(T, axis=1, keepdims=True), 1e-9); Bs = np.cross(n, T); return T, Bs * np.sign((Bs * Bt).sum(1, keepdims=True) + 1e-9)
