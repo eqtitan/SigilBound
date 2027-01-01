@@ -5,15 +5,15 @@ Bust: one smooth push through space, so skin, bodice, chain and cloak move toget
 and the waist stay as they were. Refuses a model that already has it. Needs numpy, scipy, pillow."""
 import sys,gzip,json,struct,numpy as np
 sm=lambda a,b,x:(lambda t:t*t*(3-2*t))(np.clip((np.asarray(x,float)-a)/(b-a),0,1))
-AMP,CX,CY=.079,.074,1.392
+AMP,CX,CY=.066,.074,1.386
 ARMS=[(0,.70,.0930,.945),(.0925,.70,.1835,.945)];HANDS=[(.445,.868,.5625,.995),(.5565,.868,.665,.995),(.655,.868,.745,.978),(.9285,.451,1,.5585)]
 
 def push(P):
     """displacement of points P"""
     x,y,z=P.T;d=np.zeros_like(P);k=sm(-.03,.055,z)*sm(.215,.165,np.abs(x))
     for s in(1,-1):
-        u=(x*s-CX);r=np.sqrt((u/np.where(u>0,.088,.082))**2+((y-CY)/np.where(y>CY,.120,.084))**2);w=np.clip(1-r*r,0,1)**(.95+.45*sm(CY-.05,CY+.05,y));w=w*AMP
-        d+=(w*k)[:,None]*np.array([s*.20,-.10,1.])
+        u=(x*s-CX);r=np.sqrt((u/np.where(u>0,.088,.082))**2+((y-CY)/np.where(y>CY,.120,.084))**2);w=np.clip(1-r**2.8,0,1)**(.80+.60*sm(CY-.05,CY+.06,y))*AMP     # a round top: at r*r she came to a point, seen from the side without her cloak
+        d+=(w*k)[:,None]*np.array([s*.10,-.08,1.])
     return d
 
 def read(SRC):
@@ -36,16 +36,16 @@ def model(SRC,OUT,battle):
         g=[(ConvexHull(V[m][:,[0,2]]).area*100,y) for y in np.arange(1.33,1.46,.01) for m in[torso&(np.abs(V[:,1]-y)<(.012 if battle else .006))&(np.abs(V[:,0])<.2)] if m.sum()>5];return max(g)
     print('full bust before, cm',np.round(girth(V),2))
     # bare arms: the folds of the gloves go (the surface is relaxed and keeps its volume), and so does their thickness
-    arm,hand=box(ARMS),box(HANDS);ax=np.abs(V[:,0]);uq,inv=np.unique(V.round(5),axis=0,return_inverse=True);inv=inv.ravel();P=uq.copy();g=np.zeros(len(uq));np.maximum.at(g,inv,np.maximum((0 if battle else 1)*arm*sm(.215,.27,ax),(arm|hand)*sm(.600,.625,ax)*sm(.690,.665,ax)))
+    arm,hand=box(ARMS),box(HANDS);ax=np.abs(V[:,0]);uq,inv=np.unique(V.round(5),axis=0,return_inverse=True);inv=inv.ravel();P=uq.copy();g=np.zeros(len(uq));np.maximum.at(g,inv,np.maximum((0 if battle else 1)*arm*sm(.165,.20,ax),(arm|hand)*sm(.600,.625,ax)*sm(.690,.665,ax)))
     E=np.r_[F[:,[0,1]],F[:,[1,2]],F[:,[2,0]]];E=inv[E];E=E[(E[:,0]!=E[:,1])&(g[E]>0).any(1)];E=np.r_[E,E[:,::-1]];deg=np.bincount(E[:,0],minlength=len(P)).clip(1)[:,None]
     for it in range(12 if battle else 40):
         L=np.zeros_like(P);np.add.at(L,E[:,0],P[E[:,1]]);P+=(L/deg-P)*(g*(.5 if it%2==0 else -.52))[:,None]*(np.bincount(E[:,0],minlength=len(P))>0)[:,None]
-    X=P[inv];X-=N*(.0013*np.maximum(arm*sm(.215,.27,ax),hand*.75)+(.0045 if battle else .0015)*arm*sm(.19,.23,ax)*sm(.48,.43,ax))[:,None]
+    X=P[inv];X-=N*(.0013*np.maximum(arm*sm(.165,.20,ax),hand*.75)+(.0045 if battle else .0015)*arm*sm(.19,.23,ax)*sm(.48,.43,ax))[:,None]
     # the figure, with the normals carried along by the same push
     D=push(X)*k[:,None];h=1e-4;Jm=np.stack([(push(X+e)-push(X-e))/(2*h) for e in np.eye(3)*h],-1)*k[:,None,None]+np.eye(3);N2=np.einsum('vba,vb->va',np.linalg.inv(Jm),N);X+=D
     fn=np.cross(X[F[:,1]]-X[F[:,0]],X[F[:,2]]-X[F[:,0]]);vn=np.zeros_like(P)
     for c in range(3):np.add.at(vn,inv[F[:,c]],fn)
-    vn=vn[inv];vn/=np.linalg.norm(vn,axis=1,keepdims=True)+1e-12;a=(0 if battle else 1)*(arm*sm(.215,.27,ax))[:,None];a=np.maximum(a,g[inv][:,None]);N2/=np.linalg.norm(N2,axis=1,keepdims=True)+1e-12;N2=N2*(1-a)+vn*a;N2/=np.linalg.norm(N2,axis=1,keepdims=True)+1e-12
+    vn=vn[inv];vn/=np.linalg.norm(vn,axis=1,keepdims=True)+1e-12;a=(0 if battle else 1)*(arm*sm(.165,.20,ax))[:,None];a=np.maximum(a,g[inv][:,None]);N2/=np.linalg.norm(N2,axis=1,keepdims=True)+1e-12;N2=N2*(1-a)+vn*a;N2/=np.linalg.norm(N2,axis=1,keepdims=True)+1e-12
     print('full bust after, cm',np.round(girth(X),2),'moved up to',np.round(np.linalg.norm(D,axis=1).max(),3))
     # her two right hands hang on swap bones and turned in one piece, which opened a gap at the wrist (the glove's cuff hid it): near the arm they now follow it, like her left hand
     names=np.array(jn);last=arm&(V[:,0]<0)&(ax>.605);ia=np.where(last)[0]
