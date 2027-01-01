@@ -6,7 +6,10 @@ from gloam_shapes import A, ss, fbm
 BONE = (1032, 1904, 400, 140); IRON = (1436, 1500, 102, 200); WAX = (1436, 1704, 102, 100); FLAME = (1436, 1808, 102, 92); FEATHERS = [(1542, 1808 + 53 * i, 500, 50) for i in range(3)]; GLOW = FLAME
 CROW, RUST, ASH = range(3)
 _c, _s = np.cos(B.HT_), np.sin(B.HT_)
-def world(P): P = np.atleast_2d(np.asarray(P, float)); x, y, z = P.T; return np.stack([x, y * _c + z * _s, z * _c - y * _s], 1) * 1.10 + B.HC
+LEAN = np.radians(28)
+def world(P):
+    """the crown's own axes: laid back from his brow along the line of his neck"""
+    P = np.atleast_2d(np.asarray(P, float)); x, y, z = P.T; y, z = y - .07, z - .13; y, z = .07 + y * np.cos(LEAN) + z * np.sin(LEAN), .085 + z * np.cos(LEAN) - y * np.sin(LEAN); return np.stack([x, y * _c + z * _s, z * _c - y * _s], 1) + B.HC
 def close(V, F):
     """faces outwards"""
     F = np.asarray(F); c = V.mean(0); return F if np.einsum("ij,ij->i", V[F[:, 0]] - c, np.cross(V[F[:, 1]] - c, V[F[:, 2]] - c)).sum() > 0 else F[:, ::-1]
@@ -46,7 +49,7 @@ CANDLES = [(1, .038), (2, .033), (3, .029)]            # which tine, how thick
 def top(x, y):
     """how high his skin stands over a place on his head"""
     from gloam_cloth import dist
-    z = np.linspace(.0, .7, 141); return z[np.nonzero(dist(world(np.stack([x + 0 * z, y + 0 * z, z], 1))) < 0)[0].max()]
+    z = np.linspace(-.1, .5, 121); return z[np.nonzero(dist(world(np.stack([x + 0 * z, y + 0 * z, z], 1))) < 0)[0].max()]
 
 
 def parts():
@@ -60,13 +63,13 @@ def parts():
         x, y, z, _ = TINES[i][-1]; put(horn([(x, y, z - .030, r * 1.1), (x, y, z + .010, r), (x, y, z + .085, r * .92)], 6, 3, WAX, tip=False), True)
         put(horn([(x, y, z + .083, r * .30), (x, y, z + .115, r * .85), (x, y, z + .150, r * .55), (x, y, z + .195, r * .12)], 5, 4, FLAME), True)
     # the lock plate over the brow, between the antlers
-    pl = A((-.085, .000), (.085, .000), (.105, .075), (.060, .150), (.0, .185), (-.060, .150), (-.105, .075)); f = lambda d: np.array([(x, -.040 + .36 * z + 1.6 * x * x + d, .150 + z) for x, z in pl]); V = np.vstack([f(-.016), f(.05), f(-.016)]); k = len(pl)
+    pl = A((-.085, .000), (.085, .000), (.105, .075), (.060, .150), (.0, .185), (-.060, .150), (-.105, .075)); f = lambda d: np.array([(x, -.006 + .20 * z + 2.2 * x * x + d, .128 + z * .8) for x, z in pl]); V = np.vstack([f(-.016), f(.05), f(-.016)]); k = len(pl)
     F = [(0, i, i + 1) for i in range(1, k - 1)] + [(k, k + i + 1, k + i) for i in range(1, k - 1)] + [t for i in range(k) for t in ((2 * k + i, k + (i + 1) % k, 2 * k + (i + 1) % k), (2 * k + i, k + i, k + (i + 1) % k))]; u = np.stack([IRON[0] + 51 + pl[:, 0] / .105 * 47, IRON[1] + 100 - pl[:, 1] / .185 * 96], 1); e = np.tile([IRON[0] + 51., IRON[1] + 160.], (2 * k, 1)); put((V, close(V, F), np.vstack([u, e])))
     # the mane: three rows, long and dark behind, rust between, pale and short in front
     rng = np.random.default_rng(7)
-    for row, (n, y0, ln, wd, kind, lift, fan) in enumerate(((9, .135, .62, .062, CROW, 1.25, .62), (8, .095, .44, .052, RUST, 1.65, .62), (7, .058, .27, .042, ASH, 2.0, .60))):
+    for row, (n, y0, ln, wd, kind, lift, fan) in enumerate(((9, .200, .66, .062, CROW, 1.25, .62), (8, .140, .48, .052, RUST, 1.65, .62), (7, .085, .29, .042, ASH, 2.0, .60))):
         for i in range(n):
-            u = (i / (n - 1)) * 2 - 1; j = rng.uniform(-1, 1, 3); L = ln * (1 - .30 * u * u) * (1 + .13 * j[0]); x, y = u * .125, y0 + .02 * u * u; put(feather((x, y - .012, top(x, y) + .004), (u * fan + .08 * j[1], .36 + .12 * j[2], lift - .25 * u * u), A(.04 * u, .34, -.06), L, wd, kind, .25 * u + .2 * j[1]))
+            u = (i / (n - 1)) * 2 - 1; j = rng.uniform(-1, 1, 3); L = ln * (1 - .30 * u * u) * (1 + .13 * j[0]); x, y = u * .125, y0 + .02 * u * u; put(feather((x, y, top(x, y) + .008), (u * fan + .08 * j[1], .50 + .12 * j[2], lift - .25 * u * u), A(.04 * u, .20, -.04), L, wd, kind, .25 * u + .2 * j[1]))
     return out
 
 

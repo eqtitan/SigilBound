@@ -17,7 +17,7 @@ TRIS, FACE = 8250, 1700
 def ev(P): import gloam_body as B; B.FINE[0] = 0.; return B.body(P)[0].astype(np.float32)
 def grid(work, h=.006):
     from multiprocessing import Pool; from scipy.ndimage import zoom, maximum_filter
-    lo, hi, m = np.array((-.03, -1.14, -.045)), np.array((1.06, .47, 1.70)), 4; n = np.ceil((hi - lo) / (h * m)).astype(int) + 1; ax = [lo[i] + h * m * np.arange(n[i]) for i in range(3)]; X = np.stack(np.meshgrid(*ax, indexing="ij"), -1).reshape(-1, 3)
+    lo, hi, m = np.array((-.03, -1.30, -.045)), np.array((1.20, .55, 1.76)), 4; n = np.ceil((hi - lo) / (h * m)).astype(int) + 1; ax = [lo[i] + h * m * np.arange(n[i]) for i in range(3)]; X = np.stack(np.meshgrid(*ax, indexing="ij"), -1).reshape(-1, 3)
     with Pool(12) as p:
         c = np.concatenate(p.map(ev, np.array_split(X, 48))).reshape(n); N = (n - 1) * m + 1; nb = maximum_filter(np.abs(c) < h * m * 2.0, 2)
         for a in range(3): nb = np.repeat(nb, m, a)
@@ -45,7 +45,7 @@ def mesh(work):
     bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=(0, 0, 0), plane_no=(1, 0, 0), clear_inner=True, dist=1e-5); bmesh.ops.triangulate(bm, faces=bm.faces); bmesh.ops.recalc_face_normals(bm, faces=bm.faces); bm.to_mesh(me); bm.free()
     # two goes: everything but the face, then the face, which keeps more of the faces
     for part, n in (("rest", TRIS - FACE), ("face", FACE)):
-        co = np.array([v.co for v in me.vertices]); w = (np.linalg.norm(co - [0, -.90, .98], axis=1) < .27) & (co[:, 1] < -.68); w = w if part == "face" else ~w; vg = o.vertex_groups.new(name=part); vg.add(np.where(w)[0].tolist(), 1.0, "REPLACE")
+        co = np.array([v.co for v in me.vertices]); w = (np.linalg.norm(co - [0, -.86, 1.27], axis=1) < .31) & (co[:, 1] < -.58); w = w if part == "face" else ~w; vg = o.vertex_groups.new(name=part); vg.add(np.where(w)[0].tolist(), 1.0, "REPLACE")
         F = np.array([p.vertices for p in me.polygons]); mine = w[F].any(1).sum(); m = o.modifiers.new("d", "DECIMATE"); m.ratio = (len(F) - mine + n) / len(F); m.vertex_group = part; bpy.ops.object.modifier_apply(modifier="d"); print("low", part, mine, "->", len(me.polygons))
     for v in me.vertices:
         if abs(v.co.x) < 2e-3: v.co.x = 0
