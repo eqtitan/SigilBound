@@ -526,6 +526,14 @@ namespace Sigilbound.Client
             if (reuse) { _scenery = _menuScenery; _scenery.SetActive(true); }
             else _scenery = new GameObject("Scenery");
             var (top, bottom, ground, prop) = titan ? (Palette.Hex((Quality.I != null ? Quality.I.Tier : 2) <= 0 ? TitanLight.SkyTopLow : TitanLight.SkyTop), Palette.Hex(TitanLight.SkyLow), Palette.Hex(TitanLight.Ground), Palette.Hex("#100606")) : Palette.Scene(chapter);
+            // A land with its own daytime sky wears it while the sun is up (the real sun can stand at noon over an evening palette).
+            Color ownTop = default, ownHorizon = default;
+            if (li.HasLook && !titan && !li.DesignNight && Biomes.Of(chapter) is Biome own && own.DaySkyTop != null)
+            {
+                float day = (float)BackdropLook.DaySky(li.SkyElevation);
+                ownTop = Color.Lerp(top, Palette.Hex(own.DaySkyTop), day); ownHorizon = Color.Lerp(bottom, Palette.Hex(own.DaySkyBottom), day);
+                top = ownTop; bottom = Color.Lerp(bottom, Palette.Hex(own.DayAir), day);
+            }
             if (!titan && dusk > 0)
             {
                 // Later stops drift toward dusk inside the chapter palette: the horizon toward the theme's shadow colour.
@@ -540,7 +548,8 @@ namespace Sigilbound.Client
             if (li.HasLook && !titan)
             {
                 bool storm = Scenery.Stormy(chapter, false);
-                var (h, z) = SkyColors.Of(li.SkyElevation, new Rgb(bottom.r, bottom.g, bottom.b), new Rgb(top.r, top.g, top.b), storm);
+                Color dayH = ownHorizon != default ? ownHorizon : bottom, dayT = ownTop != default ? ownTop : top;
+                var (h, z) = SkyColors.Of(li.SkyElevation, new Rgb(dayH.r, dayH.g, dayH.b), new Rgb(dayT.r, dayT.g, dayT.b), storm);
                 skyH = new Color((float)h.R, (float)h.G, (float)h.B); skyT = new Color((float)z.R, (float)z.G, (float)z.B);
                 stars = (float)SkyColors.Stars(li.SkyElevation, tier, storm);
             }

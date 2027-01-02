@@ -145,6 +145,7 @@ static class Program
         if (args.Length > 0 && args[0] == "l10n") { L10nTests.Run(Check); Console.WriteLine(failures == 0 ? "All checks passed." : $"{failures} FAILED"); return failures == 0 ? 0 : 1; }
         if (args.Length > 0 && args[0] == "strings") { L10nTests.PrintInventory(); return 0; }
         if (args.Length > 0 && args[0] == "skylight") { SkyTests.Run(Check); BattleLightTests.Run(Check); Console.WriteLine(failures == 0 ? "All checks passed." : $"{failures} FAILED"); return failures == 0 ? 0 : 1; }
+        if (args.Length > 0 && args[0] == "backdrop") { BackdropTests.Run(Check); Console.WriteLine(failures == 0 ? "All checks passed." : $"{failures} FAILED"); return failures == 0 ? 0 : 1; }
         if (args.Length > 0 && args[0] == "scenetests") { SceneGenTests.Run(Check); Console.WriteLine(failures == 0 ? "All checks passed." : $"{failures} FAILED"); return failures == 0 ? 0 : 1; }
         // `dotnet run --project Tests~ -- balance id...`: just the roster balance sims (docs/sigilbound/newheroes.py tunes with it).
         if (args.Length > 0 && args[0] == "balance")
@@ -244,6 +245,7 @@ static class Program
         HeroSurfaceTests.Run(Check);
         HitFeelTests.Run(Check);
         SkyTests.Run(Check);
+        BackdropTests.Run(Check);
         SaveSafetyTests.Run(Check);
         RelicTests.Run(Check);
         AshmiraTests.Run(Check);

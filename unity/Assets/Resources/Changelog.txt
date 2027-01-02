@@ -5,6 +5,11 @@
 # A merged branch's entry goes ON TOP with the merge date, never at the date it was written: the game only shows
 # entries above the last one a player saw (ChangelogTests checks this against Tests~/fixtures/changelog-released.txt).
 
+## 2027-01-02 | A horizon for every chapter
+new: Every chapter now has a landscape of its own on the horizon: wooded hills, sea islands, red mesas, ruined temples, snowy peaks, a harbor town, a burning mountain and more.
+new: Real clouds drift across the sky, which is bright by day, golden at sunset and deep blue at night. The darkest lands keep their dark skies.
+change: The ground has lighter and darker patches instead of one even colour.
+
 ## 2027-01-02 | Gloam's new claws
 change: Gloam Barrowgate is rebuilt from head to heel: a small wedge of a head, a great smooth hump, and one long curved claw on each fist, in bright yellow.
 change: All of his moves are remade to fit his longer arms and bigger fists. His power and skills stay the same.

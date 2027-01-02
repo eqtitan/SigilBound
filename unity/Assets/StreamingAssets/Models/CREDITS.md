@@ -335,6 +335,7 @@ text of a licence a credit names. Add a row when you ship a new kind of file.
 | `StreamingAssets/Models/heroes_hd/titan_clips.json` | Titan and creature clips (project-made) | Sigilbound (project art) |
 | `StreamingAssets/Models/accessories/SB_Acc_hells_puzzle*` | Accessory: Hell's Puzzle (2026-11-29; ships in StreamingAssets/Models/accessories, 21 cm rebuild) | Sigilbound (project art) |
 | `Resources/Surfaces/*.png` | Battlefield surfaces and leaf atlas (project-made, 2026-12-22) | Sigilbound (project art) |
+| `Resources/Backdrops/*.png` | Battle backdrops (project-made, 2027-01-02) | Sigilbound (project art) |
 | `Resources/Fx/Ashmira/*.png` | Ashmira's spell effect textures (project-made, 2026-12-24) | Sigilbound (project art) |
 | `Resources/Town/*.bytes` | The home town (project-made, 2026-12-27) | Sigilbound (project art) |
 | `Resources/Town/*.txt` | The home town (project-made, 2026-12-27) | Sigilbound (project art) |
@@ -411,3 +412,9 @@ worked out by the same script from the pack's own textures. No image or model ge
 Saskia's generated mesh is no longer used. Her body is the female base body of Quaternius' Universal Base Characters (CC0), and
 her roots, crown, leaves, halberd and shield are shapes made in code by `unity/Tools~/models/hero_build.mjs` with
 `builds/saskia.mjs`, which also works out all of her paint. No image or model generator was used.
+
+## Battle backdrops (project-made, 2027-01-02)
+
+The clouds and the 15 landscapes in `unity/Assets/Resources/Backdrops` are made from nothing by the scripts in
+`unity/Tools~/backdrops`: the clouds are ray-marched noise, the landscapes are terrain, trees and landmarks built and lit in Blender. No image or
+model generator, photograph or outside asset was used.

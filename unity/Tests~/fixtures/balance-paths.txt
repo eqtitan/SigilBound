@@ -105,6 +105,7 @@
 - unity/Assets/Sigilbound/Core/SceneMeshes.Generated.cs
 - unity/Assets/Sigilbound/Core/Sigilbound.Core.asmdef
 - unity/Assets/Sigilbound/Core/SkillText.cs
+- unity/Assets/Sigilbound/Core/BackdropLook.cs
 - unity/Assets/Sigilbound/Core/SolarClock.cs
 - unity/Assets/Sigilbound/Core/SpringSolver.cs
 - unity/Assets/Sigilbound/Core/StallWatch.cs
