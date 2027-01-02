@@ -43,7 +43,7 @@ def across(u, v, cols, js):
         for n, a in chain(v, [f"sb_{c}_{i}" for i in range(3)], js).items(): W[n] = a * np.clip(1 - np.abs(x - k), 0, 1)
     return W
 JS = (.0, .36, .68)
-OFF = ((0, 0, 0, 0), (0, .035, .035, .10))         # how far behind the cloth each joint of the front and back chains sits, clear of the body's colliders when he stands straight
+OFF = ((0, -.032, 0, 0), (0, .090, .035, .10))         # how far behind the cloth each joint of the front and back chains sits, clear of the body's colliders when he stands straight
 FP = path([(0, -.078, .848, 0), (0, -.098, .790, 0), (0, -.150, .715, 0), (0, -.215, .620, 0), (0, -.250, .500, 0), (0, -.255, .380, 0), (0, -.250, .270, 0), (0, -.245, .200, 0)], 10)[:, :3]
 BP = path([(0, .290, .842, 0), (0, .305, .780, 0), (0, .345, .690, 0), (0, .360, .590, 0), (0, .345, .490, 0), (0, .325, .390, 0), (0, .315, .300, 0)], 10)[:, :3]
 def along(C, t): s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(C, axis=0), axis=1))]; return np.stack([np.interp(t * s[-1], s, C[:, i]) for i in range(3)], -1)
@@ -53,7 +53,8 @@ def panels():
     out = []
     # front: 9 across, 15 down
     u, v = np.meshgrid(np.linspace(0, 1, 9), np.linspace(0, 1, 15)); u, v = u.ravel(), v.ravel(); X = along(FP, v); w = .150 + .015 * v; X[:, 0] = (u * 2 - 1) * w; X[:, 1] += .016 * np.cos(u * 2 * np.pi * 2.0 + .6) * ss(.12, .7, v) + .040 * (u * 2 - 1) ** 2 * ss(0, .12, v) * (1 - .6 * v); X[:, 2] += .010 * np.sin(u * 23) * ss(.9, 1, v)
-    X = push(X, (0, .93, -.2), .020); uv = np.stack([FRONT[0] + 6 + v * (FRONT[2] - 12), FRONT[1] + FRONT[3] - 6 - u * (FRONT[3] - 12)], 1); V, F, UV = sheetmesh(X.reshape(15, 9, 3), uv, False); q = across(1 - u if False else u, v, (20, 21, 22, 23), JS); top = ss(.10, .03, v); W = {n: spread(a * (1 - top), len(v) // 9, 9) for n, a in q.items()}; W["pelvis"] = spread(top, len(v) // 9, 9) * .4; W["spine_01"] = spread(top, len(v) // 9, 9) * .6; out.append((V, F, UV, W))
+    X0 = X; X = push(X, (0, .93, -.2), .020); k = ss(.24, .12, v)[:, None]; X = X * (1 - k) + k * np.maximum(X * [1, 0, 0] + X0 * [0, 1, 1] - [0, .135, 0], [-9, -.235, -9])      # the top lies in the fold under his chest: flat on the belly, for when he straightens
+    uv = np.stack([FRONT[0] + 6 + v * (FRONT[2] - 12), FRONT[1] + FRONT[3] - 6 - u * (FRONT[3] - 12)], 1); V, F, UV = sheetmesh(X.reshape(15, 9, 3), uv, False); q = across(1 - u if False else u, v, (20, 21, 22, 23), JS); top = ss(.10, .03, v); W = {n: spread(a * (1 - top), len(v) // 9, 9) for n, a in q.items()}; W["pelvis"] = spread(top, len(v) // 9, 9) * .4; W["spine_01"] = spread(top, len(v) // 9, 9) * .6; out.append((V, F, UV, W))
     u, v = np.meshgrid(np.linspace(0, 1, 9), np.linspace(0, 1, 13)); u, v = u.ravel(), v.ravel(); X = along(BP, v); w = .155 + .02 * v; X[:, 0] = (u * 2 - 1) * w; X[:, 1] += .014 * np.cos(u * 2 * np.pi * 2 + 2) * ss(.12, .7, v) - .045 * (u * 2 - 1) ** 2 * (1 - .5 * v)
     X = push(X, (0, -1, 0), .020); uv = np.stack([BACK[0] + 4 + v * (BACK[2] - 8), BACK[1] + 4 + u * (BACK[3] - 8)], 1); V, F, UV = sheetmesh(X.reshape(13, 9, 3), uv, True); q = across(u, v, (24, 25, 26, 27), JS); top = ss(.10, .03, v); W = {n: spread(a * (1 - top), len(v) // 9, 9) for n, a in q.items()}; W["pelvis"] = spread(top, len(v) // 9, 9) * .4; W["spine_01"] = spread(top, len(v) // 9, 9) * .6; out.append((V, F, UV, W))
     # the side skirts: hung from the belt over seat and thigh, wider as they fall
@@ -65,12 +66,7 @@ def panels():
     X = np.stack([0 * z, cy + 0 * z, z], -1) + D * r[..., None]; X[..., 2] += .02 * np.sin(u * 19) * v ** 2; uv = np.stack([SIDE[0] + 4 + u * (SIDE[2] - 8), SIDE[1] + 4 + v * (SIDE[3] - 8)], -1).reshape(-1, 2); V, F, UV = sheetmesh(X, uv, False)
     vv = spread(v.ravel(), 9, 13); uu = spread(u.ravel(), 9, 13); th = .62 * ss(.1, .9, vv) * (1 - .35 * ss(.5, 1, uu))
     for sx, sd in ((1, "l"), (-1, "r")): out.append((V * [sx, 1, 1], F if sx > 0 else F[:, ::-1], UV, {"pelvis": .5 * (1 - th) + .5 * (1 - th) * ss(0, .3, vv), "spine_01": .5 * (1 - th) * (1 - ss(0, .3, vv)), "thigh_" + sd: th}))
-    # the strap: from his left collar down to his right hip
-    k = 15; s = np.linspace(0, 1, k); L = B.LC - .05 + (B.LB + .02 - B.LC + .05) * s; x = .075 - .275 * s; X = np.zeros((k, 2, 3))
-    for j, o in enumerate((-.027, .027)):
-        l, xx = L + o * .55, x + o * .83; c = np.stack([xx, np.interp(l, B.SL, B.SW[:, 0]), np.interp(l, B.SL, B.SW[:, 1])], 1); dy, dz = np.interp(l + .02, B.SL, B.SW[:, 0]) - np.interp(l - .02, B.SL, B.SW[:, 0]), np.interp(l + .02, B.SL, B.SW[:, 1]) - np.interp(l - .02, B.SL, B.SW[:, 1]); n = np.stack([0 * dy, -dz, dy], 1); n /= np.linalg.norm(n, axis=1, keepdims=True); X[:, j] = c + n * outer(c, n, .010)[:, None]
-    r = np.linalg.norm(X, axis=-1); uv = np.stack([np.tile([SW["strap"][0] + 4, SW["strap"][0] + 84], k), np.repeat(SW["strap"][1] + 4 + (np.arange(k) % 2) * 64, 2)], 1); V, F, UV = sheetmesh(X, uv.astype(float), True, .012); out.append((V, F, UV, "trunk"))
-    return out
+    return out        # the second sculpt's strap would lie in the fold under his chest, unseen, and hang loose when he straightens: left off
 
 
 def pictures(tex):

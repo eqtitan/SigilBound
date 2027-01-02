@@ -8,6 +8,9 @@
 ## 2027-01-02 | Open skies over Thornwick Road
 new: Real drifting clouds and misty wooded hills surround the battles of chapter 1, and its sky is blue by day, golden at sunset and deep blue at night.
 change: The grass there has sunlit clearings and darker hollows.
+## 2027-01-02 | Gloam's new claws
+change: Gloam Barrowgate is rebuilt from head to heel: a small wedge of a head, a great smooth hump, and one long curved claw on each fist, in bright yellow.
+change: All of his moves are remade to fit his longer arms and bigger fists. His power and skills stay the same.
 
 ## 2027-01-01 | Light on leather and steel
 change: Hartwin, Clemence, Edda, Faelan, Hobb, Silas and Gorrum catch the light more naturally on skin, leather and hair (Medium quality and up).

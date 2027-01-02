@@ -223,7 +223,7 @@ model (`unity/Tools~/models/heroes_cu/`) and the ordinary one come from the same
 
 **Gloam Barrowgate is dedicated to the memory of Sam Kieth.**
 
-Gloam was resculpted on 2026-12-26 at no cost, with no 3D generator and no paid service: his body, clothes, claws, paint
+Gloam was resculpted on 2026-12-26 and again on 2027-01-01 at no cost, with no 3D generator and no paid service: his body, clothes, claws, paint
 and all 17 of his moves are the project's own work, made by the scripts in `unity/Tools~/blenderforge/` (`gloam_body.py`,
 `gloam_crown.py`, `gloam_paint.py`, `gloam_cloth.py`, `gloam_build.py`, `gloam_moves.py`). He is an original character; his big, inked, cartoon
 shapes pay respect to Sam Kieth's way of drawing. The pictures the project owner gave as inspiration are not in the project

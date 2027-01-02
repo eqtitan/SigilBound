@@ -17,7 +17,7 @@ TRIS, FACE = 8250, 1700
 def ev(P): import gloam_body as B; B.FINE[0] = 0.; return B.body(P)[0].astype(np.float32)
 def grid(work, h=.006):
     from multiprocessing import Pool; from scipy.ndimage import zoom, maximum_filter
-    lo, hi, m = np.array((-.03, -1.14, -.045)), np.array((1.06, .47, 1.70)), 4; n = np.ceil((hi - lo) / (h * m)).astype(int) + 1; ax = [lo[i] + h * m * np.arange(n[i]) for i in range(3)]; X = np.stack(np.meshgrid(*ax, indexing="ij"), -1).reshape(-1, 3)
+    lo, hi, m = np.array((-.03, -1.30, -.045)), np.array((1.20, .55, 1.76)), 4; n = np.ceil((hi - lo) / (h * m)).astype(int) + 1; ax = [lo[i] + h * m * np.arange(n[i]) for i in range(3)]; X = np.stack(np.meshgrid(*ax, indexing="ij"), -1).reshape(-1, 3)
     with Pool(12) as p:
         c = np.concatenate(p.map(ev, np.array_split(X, 48))).reshape(n); N = (n - 1) * m + 1; nb = maximum_filter(np.abs(c) < h * m * 2.0, 2)
         for a in range(3): nb = np.repeat(nb, m, a)
@@ -45,7 +45,7 @@ def mesh(work):
     bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=(0, 0, 0), plane_no=(1, 0, 0), clear_inner=True, dist=1e-5); bmesh.ops.triangulate(bm, faces=bm.faces); bmesh.ops.recalc_face_normals(bm, faces=bm.faces); bm.to_mesh(me); bm.free()
     # two goes: everything but the face, then the face, which keeps more of the faces
     for part, n in (("rest", TRIS - FACE), ("face", FACE)):
-        co = np.array([v.co for v in me.vertices]); w = (np.linalg.norm(co - [0, -.81, 1.07], axis=1) < .24) & (co[:, 1] < -.62); w = w if part == "face" else ~w; vg = o.vertex_groups.new(name=part); vg.add(np.where(w)[0].tolist(), 1.0, "REPLACE")
+        co = np.array([v.co for v in me.vertices]); w = (np.linalg.norm(co - [0, -.86, 1.27], axis=1) < .31) & (co[:, 1] < -.58); w = w if part == "face" else ~w; vg = o.vertex_groups.new(name=part); vg.add(np.where(w)[0].tolist(), 1.0, "REPLACE")
         F = np.array([p.vertices for p in me.polygons]); mine = w[F].any(1).sum(); m = o.modifiers.new("d", "DECIMATE"); m.ratio = (len(F) - mine + n) / len(F); m.vertex_group = part; bpy.ops.object.modifier_apply(modifier="d"); print("low", part, mine, "->", len(me.polygons))
     for v in me.vertices:
         if abs(v.co.x) < 2e-3: v.co.x = 0
@@ -73,11 +73,11 @@ def mesh(work):
     print("islands", k, sorted(set(lab.tolist()))); bm = bmesh.new(); bm.from_mesh(me); bm.faces.ensure_lookup_table()
     for e in bm.edges: e.seam = len(e.link_faces) == 2 and lab[e.link_faces[0].index] != lab[e.link_faces[1].index]
     bm.to_mesh(me); bm.free(); bpy.ops.object.mode_set(mode="EDIT"); bpy.ops.mesh.select_all(action="SELECT"); bpy.ops.uv.unwrap(method="ANGLE_BASED", fill_holes=True, margin=.003); bpy.ops.uv.average_islands_scale()
-    b = bmesh.from_edit_mesh(me); L = b.loops.layers.uv.active; b.faces.ensure_lookup_table(); SC = {1: 1.75, 2: .95, 4: .8, 5: .7, 3: .8, 12: .45, 13: 1.05, 14: .8, 15: .9, 16: .9, 11: .85}
+    b = bmesh.from_edit_mesh(me); L = b.loops.layers.uv.active; b.faces.ensure_lookup_table(); SC = {1: 1.75, 2: .95, 4: .8, 5: .7, 3: .8, 12: .45, 13: 1.05, 14: .8, 17: .95, 18: .8, 15: .9, 16: .9, 11: .85}
     for q in b.faces:
         for l in q.loops: l[L].uv *= SC.get(int(lab[q.index]), 1.); l[L].uv.y *= BODY[2] / BODY[3]
     bmesh.update_edit_mesh(me); bpy.ops.uv.pack_islands(margin=.004, rotate=False, shape_method="CONCAVE", scale=True); bpy.ops.object.mode_set(mode="OBJECT")
-    F = np.array([p.vertices for p in me.polygons]); uv = np.zeros(len(me.loops) * 2); me.uv_layers.active.data.foreach_get("uv", uv); np.savez(f"{work}/low.npz", V=np.array([v.co for v in me.vertices]), F=F, uv=uv.reshape(-1, 3, 2), lab=lab)
+    F = np.array([p.vertices for p in me.polygons]); uv = np.zeros(len(me.loops) * 2); me.uv_layers.active.data.foreach_get("uv", uv); print("folded over on the sheet (must be empty)", folded(uv.reshape(-1, 3, 2), lab)); np.savez(f"{work}/low.npz", V=np.array([v.co for v in me.vertices]), F=F, uv=uv.reshape(-1, 3, 2), lab=lab)
 
 
 def raster(uv, W, H):
@@ -89,12 +89,21 @@ def raster(uv, W, H):
         X, Y = np.meshgrid(np.arange(x0, x1) + .5, np.arange(y0, y1) + .5); u = ((b[1] - c[1]) * (X - c[0]) + (c[0] - b[0]) * (Y - c[1])) / D; v = ((c[1] - a[1]) * (X - c[0]) + (a[0] - c[0]) * (Y - c[1])) / D; w = 1 - u - v; m = (u >= -.001) & (v >= -.001) & (w >= -.001)
         tri[y0:y1, x0:x1][m] = i; bc[y0:y1, x0:x1][m] = np.stack([u, v, w], -1)[m]
     return tri, bc
+def folded(uv, lab, n=512):
+    """share of each patch that lies over another face on the sheet: those faces would wear the wrong paint"""
+    k = np.zeros((n, n), int); hit = []
+    for t in uv:
+        q = (t.mean(0) + (t - t.mean(0)) * .9) * n; x0, y0 = np.floor(q.min(0)).astype(int); x1, y1 = np.ceil(q.max(0)).astype(int); X, Y = np.meshgrid(np.arange(x0, x1) + .5, np.arange(y0, y1) + .5); a, b, c = q; D = (b[1] - c[1]) * (a[0] - c[0]) + (c[0] - b[0]) * (a[1] - c[1]); D = D if abs(D) > 1e-9 else 1e9
+        u = ((b[1] - c[1]) * (X - c[0]) + (c[0] - b[0]) * (Y - c[1])) / D; v = ((c[1] - a[1]) * (X - c[0]) + (a[0] - c[0]) * (Y - c[1])) / D; m = (u > 0) & (v > 0) & (u + v < 1); p = np.stack([Y[m], X[m]], 1).astype(int).clip(0, n - 1); np.add.at(k, (p[:, 0], p[:, 1]), 1); hit.append(p)
+    r = {}
+    for l in np.unique(lab): p = np.concatenate([h for h, j in zip(hit, lab) if j == l]); r[int(l)] = round(float((k[p[:, 0], p[:, 1]] > 1).mean()), 3) if len(p) else 0.
+    return {l: x for l, x in r.items() if x > .005}
 def vnormals(V, F):
     n = np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]]); N = np.zeros_like(V)
     for k in range(3): np.add.at(N, F[:, k], n)
     return N / np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-12)
-def half_normals(V, F):
-    N = vnormals(V, F); N[np.abs(V[:, 0]) < 1e-6, 0] = 0; return N / np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-12)
+def half_normals(V, F):       # the two halves meet on x = 0, so the seam's normals lose their x; on a thin edge (the front of the teeth) nothing is left, and a zero normal is a NaN pixel the bloom blows up in the game: those keep their own
+    N = vnormals(V, F); M = N.copy(); M[np.abs(V[:, 0]) < 1e-6, 0] = 0; L = np.linalg.norm(M, axis=1, keepdims=True); return np.where(L > .05, M / np.maximum(L, 1e-12), N)
 def tangents(V, F, uv, t, n):
     T3 = V[F]; e1, e2 = T3[:, 1] - T3[:, 0], T3[:, 2] - T3[:, 0]; d1, d2 = uv[:, 1] - uv[:, 0], uv[:, 2] - uv[:, 0]; r = d1[:, 0] * d2[:, 1] - d2[:, 0] * d1[:, 1]; r = np.where(abs(r) < 1e-12, 1e-12, r); T = ((e1 * d2[:, 1:] - e2 * d1[:, 1:]) / r[:, None])[t]; Bt = ((e2 * d1[:, :1] - e1 * d2[:, :1]) / r[:, None])[t]
     T = T - n * (T * n).sum(1, keepdims=True); T /= np.maximum(np.linalg.norm(T, axis=1, keepdims=True), 1e-9); Bs = np.cross(n, T); return T, Bs * np.sign((Bs * Bt).sum(1, keepdims=True) + 1e-9)
@@ -126,9 +135,9 @@ def body_weights(V, F, lab, names):
     I = {n: i for i, n in enumerate(names)}; J = B.JP; W = np.zeros((len(V), len(names))); at = lambda n, d=0: float(B.trunk(np.asarray(J[n])[None])[1][0]) + d; _, L, _ = B.trunk(V)
     js = [("pelvis", -1), ("spine_01", at("spine_01")), ("spine_02", at("spine_02")), ("spine_03", at("spine_03")), ("neck_01", at("neck_01", .07)), ("Head", at("Head", .09))]
     for n, w in hats(L, js).items(): W[:, I[n]] = w
-    vl = np.zeros((len(V), 17), bool)
+    vl = np.zeros((len(V), 19), bool)
     for k in range(3): vl[F[:, k], lab] = True
-    arm = vl[:, [2, 3, 8, 9, 13, 14, 15, 16]].any(1); leg = vl[:, [4, 5, 10, 11, 12]].any(1)
+    arm = vl[:, [2, 3, 8, 9, 13, 14, 15, 16, 17, 18]].any(1); leg = vl[:, [4, 5, 10, 11, 12]].any(1)
     x = V[:, 0]; cl = .75 * ss(.12, .34, x) * ss(.36, .16, np.linalg.norm((V - B.S) * [.8, 1, 1], axis=1)) * ~leg; W *= (1 - cl)[:, None]; W[:, I["clavicle_l"]] += cl
     d = B.N_(B.ua * .6 + np.array([.6, 0, 0])); a = arm * ss(-.17, .10, (V - B.S) @ d); bis = B.N_(B.ua + B.fa); lo = ss(-.075, .075, (V - B.E) @ bis); W *= (1 - a)[:, None]; W[:, I["upperarm_l"]] += a * (1 - lo); W[:, I["lowerarm_l"]] += a * lo
     t = B.N_(B.KN - B.H); g = leg * ss(-.10, .13, (V - B.H) @ t); sh = B.N_(B.AN - B.KN); kn = ss(-.075, .075, (V - B.KN) @ B.N_(t + sh)); W *= (1 - g)[:, None]; W[:, I["thigh_l"]] += g * (1 - kn); W[:, I["calf_l"]] += g * kn
@@ -136,7 +145,10 @@ def body_weights(V, F, lab, names):
     for _ in range(10): W = .5 * W + .5 * (M @ W)
     # what is rigid: the claw and fist on the hand, the cuff on the forearm, boot and foot
     def fix(m, nm): W[m] = 0; W[m, I[nm]] = 1
-    only = lambda *k: vl[:, list(k)].any(1); fix(only(8, 9), "lowerarm_l"); fix(only(13, 14, 15, 16), "hand_l"); b = only(10, 11, 12); f = ss(.27, .13, V[:, 2]); W[b] = 0; W[b, I["calf_l"]] = (1 - f)[b]; W[b, I["foot_l"]] = f[b]
+    only = lambda *k: vl[:, list(k)].any(1); h = only(8, 9, 13, 14, 15, 16, 17, 18); k = ss(-.27, .03, (V - B.W) @ B.N_(B.HK))[h]; W[h] = 0; W[h, I["hand_l"]] = k; W[h, I["lowerarm_l"]] = 1 - k   # glove and claw are one piece: the wrist bends over a hand's breadth
+    q = (arm & ((V - B.W) @ B.N_(B.HK) < .02) & ((V - B.E) @ B.fa > -.12) & ~only(6, 7))[:, None]
+    for _ in range(8): W = np.where(q, .5 * W + .5 * (M @ W), W)
+    b = only(10, 11, 12); f = ss(.27, .13, V[:, 2]); W[b] = 0; W[b, I["calf_l"]] = (1 - f)[b]; W[b, I["foot_l"]] = f[b]
     hd = ss(at("Head", .02), at("Head", .10), L) * (V[:, 1] < -.40) * ~arm; W *= (1 - hd)[:, None]; W[:, I["Head"]] += hd; return W
 
 
@@ -172,7 +184,7 @@ def glue(work, old, tex, out):
             U = Q
         add(P, mp[ff], U, Wt, oN[us])
     # R.I.P. on the left heel
-    B.FINE[0] = 1.; hc = B.AN + B.BF * -.03; q = np.array([[-1, -.45], [1, -.45], [1, .45], [-1, .45]]) * .075; P = np.array([[*(hc[:2] + B.BO[:2] * a + B.BF[:2] * b), -.0325] for a, b in q]); hx, hy, hw, hh = C.HEEL; Wt = np.zeros((4, len(names))); Wt[:, I["foot_l"]] = 1; U = np.array([[hx + 1, hy + 1], [hx + hw - 1, hy + 1], [hx + hw - 1, hy + hh - 1], [hx + 1, hy + hh - 1]], float); f = np.array([[0, 2, 1], [0, 3, 2]]); fn = np.cross(P[f[0, 1]] - P[f[0, 0]], P[f[0, 2]] - P[f[0, 0]]); f = f if fn[2] < 0 else f[:, ::-1]; add(P, f, U, Wt)
+    B.FINE[0] = 1.; hc = B.AN + B.BF * -.03; q = np.array([[-1, -.45], [1, -.45], [1, .45], [-1, .45]]) * .075; P = np.array([[*(hc[:2] + B.BO[:2] * a + B.BF[:2] * b), -.0325] for a, b in q]); hx, hy, hw, hh = C.HEEL; Wt = np.zeros((4, len(names))); Wt[:, I["foot_l"]] = 1; U = np.array([[hx + hw - 1, hy + 1], [hx + 1, hy + 1], [hx + 1, hy + hh - 1], [hx + hw - 1, hy + hh - 1]], float); f = np.array([[0, 2, 1], [0, 3, 2]]); fn = np.cross(P[f[0, 1]] - P[f[0, 0]], P[f[0, 2]] - P[f[0, 0]]); f = f if fn[2] < 0 else f[:, ::-1]; add(P, f, U, Wt)
     # the spring chains sit on the new cloth
     from gloam_shapes import ss
     pel = I["pelvis"]; ends = {}       # every joint of the chains, the last ones (no skin) too
