@@ -153,7 +153,7 @@ fabian area=92 loose=0 still=0 sunk=76 float=732 holes=0
 faelan area=451 loose=0 still=0 sunk=1 float=0 holes=13918
 fennick area=31 loose=0 still=0 sunk=99 float=15 holes=16
 gideon area=1019 loose=0 still=0 sunk=13 float=0 holes=9265
-gloam area=7568 loose=0 still=1300 sunk=4 float=1300 holes=246
+gloam area=4891 loose=0 still=1300 sunk=4 float=1300 holes=264
 gorrum area=634 loose=0 still=8 sunk=10 float=0 holes=5176
 greta area=96 loose=0 still=62 sunk=15 float=0 holes=3305
 grimsby area=560 loose=0 still=61 sunk=20 float=100 holes=3127

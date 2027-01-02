@@ -89,7 +89,7 @@ static class ModelPackTests
         // triangles: every shipped vertex must be one of the source's (position within the snap, weights within the
         // rounding), with fewer triangles than the source.
         var trimmed = BandTrimmed(root);
-        var zeroBad = new List<string>();
+        var zeroBad = new List<string>(); var storedBad = new List<string>();
         int ok = 0, n = 0, welded = 0, trimmedOk = 0; double worstPos = 0, worstW = 0; long weldBefore = 0, weldAfter = 0, trimBefore = 0, trimAfter = 0; var bad = new List<string>();
         foreach (var z in Directory.GetFiles(hdOut, "*_HD.glbz").OrderBy(f => f))
         {
@@ -136,6 +136,8 @@ static class ModelPackTests
                 }
                 var (_, zCan) = ZeroNormals(pos, idx);   // shipped: faces that cancel (prepare's snap may collapse tiny triangles to zero
                 if (zCan > 0) zeroBad.Add($"{name} {zCan} cancelling");   // area; those draw no pixel, so only cancelling vertices are checked here)
+                int zStored = StoredZeroNormals(plain);   // the normals the file itself carries, the ones the game draws with
+                if (zStored > 0) storedBad.Add($"{name} {zStored}");
                 bool sums = true;
                 for (int i = 0; i + 3 < w.Length; i += 4) { float s = w[i] + w[i + 1] + w[i + 2] + w[i + 3]; if (s > 0.5f && Math.Abs(s - 1) > 1e-6) sums = false; }
                 if (header && same && sums) ok++; else bad.Add(name);
@@ -147,6 +149,9 @@ static class ModelPackTests
         // (Mesh.RecalculateNormals): one that sits only on zero-area triangles, or whose faces point opposite ways and cancel,
         // shades black or NaN and bloom blows the frame white (Morwenna's arm patch, build 49185980444).
         check(zeroBad.Count == 0, $"model pack: no hero source has vertices whose rebuilt normal is zero (only on zero-area triangles, or opposite windings on one vertex) and no prepared hero has cancelling ones (fix: node zero-normals.mjs --fix)" + (zeroBad.Count > 0 ? " — not: " + string.Join(", ", zeroBad.Take(8)) : ""));
+        // Stored normals: the check above rebuilds them from the faces, so it passed Gloam with twelve zero normals written by his
+        // builder on the thin front edge of his teeth, and the real build flashed white there (run 53177867129).
+        check(storedBad.Count == 0, "model pack: no prepared hero carries a zero normal on a drawn vertex" + (storedBad.Count > 0 ? " — not: " + string.Join(", ", storedBad.Take(8)) : ""));
         if (trimmed.Count > 0) check(trimmedOk == trimmed.Count, $"model pack: {trimmedOk} of {trimmed.Count} band-trimmed heroes ship only source vertices (positions and weights kept), {trimBefore} -> {trimAfter} triangles");
         check(welded >= 30 && weldAfter * 10 < weldBefore * 4, $"model pack: {welded} image-to-3D heroes ship welded with smooth normals, {weldBefore} -> {weldAfter} vertices ({100.0 * weldAfter / Math.Max(1, weldBefore):0}%), every triangle corner keeping its position and weights");
         check(worstPos < 1.0 / 16384 && worstW <= 2.0 / 256 + 1e-6, $"model pack: snapping moves vertices at most {worstPos * 16384:0.00}/16384 of the model and weights at most {worstW * 256:0.00}/256");
@@ -295,6 +300,23 @@ static class ModelPackTests
             if (Math.Sqrt(s[3 * v] * s[3 * v] + s[3 * v + 1] * s[3 * v + 1] + s[3 * v + 2] * s[3 * v + 2]) / live[v] < 1e-3) can++;
         }
         return (deg, can);
+    }
+
+    // drawn vertices whose stored NORMAL is shorter than half a unit (float, or normalized short or byte)
+    static int StoredZeroNormals(byte[] glb)
+    {
+        int jsonLen = BitConverter.ToInt32(glb, 12), bin = 20 + jsonLen + 8;
+        using var doc = System.Text.Json.JsonDocument.Parse(Encoding.UTF8.GetString(glb, 20, jsonLen));
+        var r = doc.RootElement;
+        if (!r.GetProperty("meshes")[0].GetProperty("primitives")[0].GetProperty("attributes").TryGetProperty("NORMAL", out var ni)) return 0;
+        var a = r.GetProperty("accessors")[ni.GetInt32()]; var v = r.GetProperty("bufferViews")[a.GetProperty("bufferView").GetInt32()];
+        int t = a.GetProperty("componentType").GetInt32(), size = t == 5126 ? 4 : t == 5122 ? 2 : 1;
+        int stride = v.TryGetProperty("byteStride", out var st) ? st.GetInt32() : 3 * size;
+        int off = bin + (v.TryGetProperty("byteOffset", out var vo) ? vo.GetInt32() : 0) + (a.TryGetProperty("byteOffset", out var ao) ? ao.GetInt32() : 0);
+        double At(int i, int k) { int o = off + i * stride + k * size; return size == 4 ? BitConverter.ToSingle(glb, o) : size == 2 ? BitConverter.ToInt16(glb, o) / 32767.0 : (sbyte)glb[o] / 127.0; }
+        int bad = 0;
+        foreach (int i in Attributes(glb).idx.Distinct()) { double x = At(i, 0), y = At(i, 1), z = At(i, 2); if (!(x * x + y * y + z * z > 0.25)) bad++; }
+        return bad;
     }
 
     static (float[] pos, float[] w, int[] idx) Attributes(byte[] glb)
