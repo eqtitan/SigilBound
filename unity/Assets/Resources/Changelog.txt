@@ -5,6 +5,10 @@
 # A merged branch's entry goes ON TOP with the merge date, never at the date it was written: the game only shows
 # entries above the last one a player saw (ChangelogTests checks this against Tests~/fixtures/changelog-released.txt).
 
+## 2027-01-02 | Open skies over Thornwick Road
+new: Real drifting clouds and misty wooded hills surround the battles of chapter 1, and its sky is blue by day, golden at sunset and deep blue at night.
+change: The grass there has sunlit clearings and darker hollows.
+
 ## 2027-01-01 | Light on leather and steel
 change: Hartwin, Clemence, Edda, Faelan, Hobb, Silas and Gorrum catch the light more naturally on skin, leather and hair (Medium quality and up).
 

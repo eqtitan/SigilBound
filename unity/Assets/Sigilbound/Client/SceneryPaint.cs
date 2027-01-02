@@ -333,11 +333,11 @@ namespace Sigilbound.Client
         // World space, so the 512 px arena patch (Scenery: the field's submesh 1) and the 256 px field agree where they meet.
         public static Texture2D Ground(Color g1, Color g2, Color worn, Color rock, uint seed, bool flag, Color wet, float waterZ, Color horizon, int n = 256, float extent = 45f,
                                        float[] path = null, float world = 1f, float lane = 1f, float lift = 1f, Color spots = default, bool forge = false,
-                                       System.Action<Color32[]> pixels = null, bool bare = false)
+                                       System.Action<Color32[]> pixels = null, bool bare = false, bool rich = false)
         {
             var t = Tex(n, n, "GroundPaint", true, TextureWrapMode.Clamp);
             var px = new Color32[n * n];
-            var s = new GroundSpec { G1 = g1, G2 = g2, Worn = worn, Rock = rock, Sd = seed, Flag = flag, Wet = wet, WaterZ = waterZ, Horizon = horizon, Path = path, World = world, Lane = lane, Lift = lift, Spots = spots, Forge = forge, Bare = bare };
+            var s = new GroundSpec { G1 = g1, G2 = g2, Worn = worn, Rock = rock, Sd = seed, Flag = flag, Wet = wet, WaterZ = waterZ, Horizon = horizon, Path = path, World = world, Lane = lane, Lift = lift, Spots = spots, Forge = forge, Bare = bare, Rich = rich };
             Each(n, y =>
             {
                 for (int x = 0; x < n; x++)
@@ -355,7 +355,7 @@ namespace Sigilbound.Client
         // Everything one ground texel needs (Ground's arguments).
         public struct GroundSpec
         {
-            public Color G1, G2, Worn, Rock, Wet, Horizon, Spots; public float Sd, WaterZ, World, Lane, Lift, Dry; public bool Flag, Forge, Bare, Night; public float[] Path;
+            public Color G1, G2, Worn, Rock, Wet, Horizon, Spots; public float Sd, WaterZ, World, Lane, Lift, Dry; public bool Flag, Forge, Bare, Night, Rich; public float[] Path;
         }
 
         // One texel of the painted ground at world (wx, wz).
@@ -366,6 +366,13 @@ namespace Sigilbound.Client
             float big = Fbm(wx * 0.06f + sd, wz * 0.06f, 11, 4), mid = Fbm(wx * 0.35f, wz * 0.35f + sd, 23, 3);
             Color c = L(s.G1, s.G2, Smooth(0.3f, 0.7f, big * 0.7f + mid * 0.3f));
             c *= 0.9f + 0.2f * Fbm(wx * 2.2f + wz * 0.6f, wz * 0.5f - wx * 0.2f, 37, 2); // painted strokes
+            // a land with the baked backdrop: clearings of sun-dried grass and darker, lusher hollows, several metres across
+            if (s.Rich)
+            {
+                float p = Fbm(wx * 0.16f + sd * 1.7f, wz * 0.16f - sd, 131, 4);
+                c = L(c, L(s.G2, worn, 0.45f) * 1.12f, Smooth(0.54f, 0.68f, p) * 0.7f);
+                c = L(c, new Color(s.G1.r * 0.62f, s.G1.g * 0.8f, s.G1.b * 0.6f), Smooth(0.48f, 0.34f, p) * 0.75f);
+            }
             // stage blotches: leaf litter, ash, shingle (seeded per stage)
             if (spots.a > 0) c = L(c, spots, Smooth(0.62f, 0.72f, Fbm(wx * 0.45f + sd * 0.37f, wz * 0.45f, 97, 3)) * spots.a);
             // the road toward the landmark: worn soil with a ragged edge and two darker ruts

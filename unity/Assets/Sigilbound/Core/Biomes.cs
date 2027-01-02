@@ -33,6 +33,9 @@ namespace Sigilbound.Core
         public bool DarkSky;
         // Sky top, horizon/fog, ground and prop tint (was Palette.Scene).
         public string SkyTop, SkyBottom, SceneGround, SceneProp;
+        // The baked backdrop's sheets (Client/BackdropKit; null = the painted ridges), and the land's own sky while the sun is up: SkyTop
+        // and SkyBottom are an evening palette, and the real sun can stand over it at noon.
+        public string Backdrop, DaySkyTop, DaySkyBottom, DayAir;   // DayAir: the fog and the light in the air, warmer than the sky
         // Generator: the height of the rolling ground outside the hero lane (metres, 0 = flat).
         public float Relief = 1.2f;
 
@@ -45,7 +48,7 @@ namespace Sigilbound.Core
         static readonly Biome[] Table =
         {
             new Biome { Name = "dusk forest", Grass = "#4f6a2a", Grass2 = "#6f7432", Worn = "#8a6844", Hill = "#41582a", Rock = "#7d746a", Bark = "#4e3726", Leaves = new[] { "#3c6a26", "#557a2a", "#a8702a", "#b8522a" }, Tuft = "#5f7a2c", Cloth = "#7a2a22", Sil = "#2e2c46", Motes = "leaves", MoteColor = "#e08a3a", Style = "forest",
-                        SkyTop = "#1f2b46", SkyBottom = "#c9805a", SceneGround = "#2a2a22", SceneProp = "#16141f", Relief = 1.4f },
+                        Backdrop = "forest", DaySkyTop = "#2f66b0", DaySkyBottom = "#a9c8e0", DayAir = "#d2c69c", SkyTop = "#1f2b46", SkyBottom = "#c9805a", SceneGround = "#2a2a22", SceneProp = "#16141f", Relief = 1.4f },
             new Biome { Name = "teal shore", Grass = "#c2a87e", Grass2 = "#b39b72", Worn = "#8c7a5e", Hill = "#a8956a", Rock = "#6a7078", Bark = "#9a8a76", Leaves = new[] { "#4a6a3a", "#5a7a40" }, Tuft = "#8f9a52", Water = "#1f5f6c", Cloth = "#d8d0b8", Sil = "#24404e", Motes = "spray", MoteColor = "#e8f6ff", Style = "sea", Vent = "water",
                         SkyTop = "#16283a", SkyBottom = "#4f7c8a", SceneGround = "#1c2a2a", SceneProp = "#0e1a22", Relief = 0.9f },
             new Biome { Name = "red badlands", Grass = "#94503a", Grass2 = "#ad6844", Worn = "#c09070", Hill = "#8a4632", Rock = "#a0553a", Bark = "#5e4636", Strata = new[] { "#8a4430", "#b06a46", "#6e3426", "#c4885a" }, Tuft = "#857040", Cloth = "#d0a040", Sil = "#44201f", Motes = "dust", MoteColor = "#ffc890", Style = "mesas", FogNear = 30, FogFar = 72, Clouds = 0.3f,

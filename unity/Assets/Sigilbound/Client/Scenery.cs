@@ -44,7 +44,7 @@ namespace Sigilbound.Client
         // whole flat facet that faced the sun turned into one white slab with a halo (05-3, 06-6).
         static Material CrystalMat(Color mote) => CrystalMat(mote * 0.42f, mote, 0.12f);
         static Material CrystalMat(Color body, Color mote, float glow) { var m = Materials.Glow(body, mote, glow); m = new Material(m) { name = "SceneryCrystal" }; if (m.HasProperty("_Smoothness")) m.SetFloat("_Smoothness", 0.5f); return Keep(m); }
-        static Material _groundMat, _clutterMat, _arenaFloorMat, _waterMat, _ramp, _farRamp, _glow, _cap, _fire, _ember; static Material[] _backMats; static Mesh[] _arcs;
+        static Material _groundMat, _clutterMat, _arenaFloorMat, _waterMat, _ramp, _farRamp, _glow, _cap, _fire, _ember; static Material[] _backMats; static Mesh[] _arcs; static bool _baked;   // _baked: this land wears the baked backdrop (BackdropKit)
         static Material _domeMat, _starMat; static Mesh _dome, _stars;   // the sky dome behind the painted arcs (SceneryPaint.Dome) and the night's stars
         static readonly Dictionary<string, Material> _glows = new Dictionary<string, Material>();
         static Color32[] _rampPx, _farRampPx;                                       // the ramps on the CPU, to paint generated landmarks
@@ -97,7 +97,7 @@ namespace Sigilbound.Client
                 Color32[] fieldPx = null;
                 var groundTex = Keep(SceneryPaint.Ground(D(th.Grass, AG), D(th.Grass2, AG), D(th.Worn, AG * 0.9f), D(th.Rock, 0.5f), layout != null ? layout.Seed % 97u : (uint)(chapter % 7), th.Ruins, D(th.Worn, 0.25f), waterZ, horizon,
                                                          path: path, world: tint, lane: layout?.Light.LaneTint ?? 1f, lift: layout?.Light.LaneLift ?? 1f, spots: spots, forge: th.Forge,
-                                                         pixels: p => fieldPx = p, bare: th.Forge && !titan && !FloorOff));
+                                                         pixels: p => fieldPx = p, bare: th.Forge && !titan && !FloorOff, rich: th.Backdrop != null));
                 // The arena floor's sharp patch under the battle (every arena but the Titan's caldera): 512 px over about 17 m (3.5 cm
                 // a texel; the field is 35 cm; 256 px on Low) of brightness-neutral detail over the field's own texels, read through
                 // the field mesh's own uv mapping (FieldSampler), inside a ragged outline (Core/ArenaFloor). The forge's stones end in
@@ -158,8 +158,10 @@ namespace Sigilbound.Client
                     if (_waterMat.HasProperty("_BaseMap")) _waterMat.SetTexture("_BaseMap", wt);
                     if (alive) WaterKit.Dress(_waterMat, foam, skyTop, skyHorizon);
                 }
-                _backMats = new Material[4];
-                for (int i = 0; i < 4; i++)
+                _backMats = BackdropKit.Build(th, skyTop, skyHorizon, ridgeFog); _baked = _backMats != null;
+                if (_baked) for (int i = 0; i < 4; i++) { Keep(_backMats[i]); if (i > 0) _arcs[i] = Keep(BackdropKit.Ring(i - 1)); }
+                else _backMats = new Material[4];
+                for (int i = 0; i < 4 && _backMats[i] == null; i++)
                 {
                     var tex = Keep(i == 0 ? SceneryPaint.Sky(skyTop, skyHorizon, skySun, seed, th.Clouds, th.Storm, realSun ? 0f : 0.55f) : SceneryPaint.Ridge(i - 1, th.Style, Palette.Hex(th.Sil), ridgeFog, skySun, seed));
                     var m = _backMats[i] = Keep(Materials.Unlit(Color.white)); m.mainTexture = tex;
@@ -219,9 +221,9 @@ namespace Sigilbound.Client
 
             msPaint = PerfLog.Ms(t0); if (painted) paintSum = SceneryPaint.Sum;
             // ---- sky and distant ridges ----
-            Backdrop(root, "SkyDome", _dome, _domeMat);
+            Backdrop(root, "SkyDome", _dome, _baked ? _backMats[0] : _domeMat);   // the baked sky is the whole dome: no painted arc before it
             if (_stars != null) Backdrop(root, "SkyStars", _stars, _starMat);
-            for (int i = 0; i < 4; i++) Backdrop(root, i == 0 ? "Sky" : "SkyRidge" + (i - 1), _arcs[i], _backMats[i]);
+            for (int i = _baked ? 1 : 0; i < 4; i++) Backdrop(root, i == 0 ? "Sky" : "SkyRidge" + (i - 1), _arcs[i], _backMats[i]);
 
             // ---- ground: the painted 90 m field and a plain far field under the ridges ----
             var ground = GameObject.CreatePrimitive(PrimitiveType.Plane);

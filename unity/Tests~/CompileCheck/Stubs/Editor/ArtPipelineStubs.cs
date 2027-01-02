@@ -114,6 +114,8 @@ namespace UnityEditor
         public bool mipMapsPreserveCoverage { get; set; }
         public float alphaTestReferenceValue { get; set; }
         public UnityEngine.TextureWrapMode wrapMode { get; set; }
+        public UnityEngine.TextureWrapMode wrapModeU { get; set; }
+        public UnityEngine.TextureWrapMode wrapModeV { get; set; }
         public UnityEngine.FilterMode filterMode { get; set; }
         public float mipMapBias { get; set; }
         public int anisoLevel { get; set; }
