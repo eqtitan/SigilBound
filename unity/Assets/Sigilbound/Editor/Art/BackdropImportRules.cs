@@ -1,5 +1,6 @@
 // Import rules for the backdrop sheets (Resources/Backdrops, made by Tools~/backdrops): light and coverage, not colour. They repeat
-// sideways and clamp upward. Android: ASTC 6x6, about 1.2 MB for the clouds (4096 px round the whole sky) and 0.6 MB a range.
+// sideways and clamp upward. Android: the clouds (4096 px round the whole sky) and the
+// hazy far ranges ASTC 6x6, the two nearer ranges 8x8: about 0.8 MB a land.
 using UnityEditor;
 using UnityEngine;
 
@@ -20,7 +21,7 @@ namespace Sigilbound.EditorTools
             ti.filterMode = FilterMode.Bilinear;
             ti.anisoLevel = 1;
             ti.maxTextureSize = 4096;
-            ti.SetPlatformTextureSettings(new TextureImporterPlatformSettings { name = "Android", overridden = true, maxTextureSize = 4096, format = TextureImporterFormat.ASTC_6x6 });
+            ti.SetPlatformTextureSettings(new TextureImporterPlatformSettings { name = "Android", overridden = true, maxTextureSize = 4096, format = p.EndsWith("1.png") || p.EndsWith("2.png") ? TextureImporterFormat.ASTC_8x8 : TextureImporterFormat.ASTC_6x6 });
             ti.SetPlatformTextureSettings(new TextureImporterPlatformSettings { name = "Standalone", overridden = true, maxTextureSize = 4096, format = TextureImporterFormat.RGBA32 });
         }
     }

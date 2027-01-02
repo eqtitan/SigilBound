@@ -17,7 +17,7 @@ static class BackdropTests
         string Src(params string[] p) => File.ReadAllText(A(p)).Replace("\r\n", "\n");
 
         var lands = Enumerable.Range(0, 15).Select(c => Biomes.Of(c)).Where(b => b.Backdrop != null).ToList();
-        check(lands.Count == 1 && lands[0] == Biomes.Of(0), "backdrop: the sample is chapter 1 alone (add a land here with its sheets)");
+        check(lands.Count == 15 && lands.Select(b => b.Backdrop).Distinct().Count() == 15, "backdrop: each of the 15 chapters has a landscape of its own");
         foreach (var name in lands.SelectMany(b => new[] { b.Backdrop + "0", b.Backdrop + "1", b.Backdrop + "2" }).Append("clouds").Distinct())
         {
             var p = A("Resources", "Backdrops", name + ".png");
@@ -26,7 +26,7 @@ static class BackdropTests
             int w = h[16] << 24 | h[17] << 16 | h[18] << 8 | h[19], t = h[20] << 24 | h[21] << 16 | h[22] << 8 | h[23];
             check((w & (w - 1)) == 0 && (t & (t - 1)) == 0 && w <= 4096 && t <= 512, $"backdrop: {name} is a power of two within 4096 x 512 (is {w} x {t})");
         }
-        check(lands.All(b => b.DaySkyTop != null && b.DaySkyBottom != null && b.DayAir != null), "backdrop: a land with sheets has its daytime sky and air");
+        check(lands.All(b => (b.DaySkyTop != null) == (b.DaySkyBottom != null) && (b.DaySkyTop != null) == (b.DayAir != null)), "backdrop: a daytime sky comes with its horizon and its air (the lands dark by nature have none)");
 
         // the colours follow the hour
         Rgb noonH = new Rgb(.66, .78, .88), noonT = new Rgb(.18, .4, .69), nightH = new Rgb(.09, .09, .16), nightT = new Rgb(.03, .04, .1), paint = new Rgb(.4, .45, .2);

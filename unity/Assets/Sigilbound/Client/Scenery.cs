@@ -97,7 +97,7 @@ namespace Sigilbound.Client
                 Color32[] fieldPx = null;
                 var groundTex = Keep(SceneryPaint.Ground(D(th.Grass, AG), D(th.Grass2, AG), D(th.Worn, AG * 0.9f), D(th.Rock, 0.5f), layout != null ? layout.Seed % 97u : (uint)(chapter % 7), th.Ruins, D(th.Worn, 0.25f), waterZ, horizon,
                                                          path: path, world: tint, lane: layout?.Light.LaneTint ?? 1f, lift: layout?.Light.LaneLift ?? 1f, spots: spots, forge: th.Forge,
-                                                         pixels: p => fieldPx = p, bare: th.Forge && !titan && !FloorOff, rich: th.Backdrop != null));
+                                                         pixels: p => fieldPx = p, bare: th.Forge && !titan && !FloorOff, rich: th.Backdrop != null && !th.Forge));
                 // The arena floor's sharp patch under the battle (every arena but the Titan's caldera): 512 px over about 17 m (3.5 cm
                 // a texel; the field is 35 cm; 256 px on Low) of brightness-neutral detail over the field's own texels, read through
                 // the field mesh's own uv mapping (FieldSampler), inside a ragged outline (Core/ArenaFloor). The forge's stones end in
@@ -159,7 +159,7 @@ namespace Sigilbound.Client
                     if (alive) WaterKit.Dress(_waterMat, foam, skyTop, skyHorizon);
                 }
                 _backMats = BackdropKit.Build(th, skyTop, skyHorizon, ridgeFog); _baked = _backMats != null;
-                if (_baked) for (int i = 0; i < 4; i++) { Keep(_backMats[i]); if (i > 0) _arcs[i] = Keep(BackdropKit.Ring(i - 1)); }
+                if (_baked) for (int i = 0; i < 4; i++) { Keep(_backMats[i]); if (i > 0) _arcs[i] = Keep(BackdropKit.Ring(i - 1, th.BackTall)); }
                 else _backMats = new Material[4];
                 for (int i = 0; i < 4 && _backMats[i] == null; i++)
                 {

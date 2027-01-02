@@ -14,7 +14,9 @@ namespace Sigilbound.Core
         public static (Rgb lit, Rgb shade) Clouds(Rgb horizon, Rgb zenith)
         {
             double day = Smooth(0.2, 0.62, horizon.Luma);
-            var lit = Rgb.Lerp(horizon.Times(1.5), Rgb.Lerp(horizon, White, 0.86), day);
+            // a strongly coloured horizon (sunset) colours the clouds too
+            double hi = Math.Max(horizon.R, Math.Max(horizon.G, horizon.B)), lo = Math.Min(horizon.R, Math.Min(horizon.G, horizon.B)), sat = hi > 0 ? 1 - lo / hi : 0;
+            var lit = Rgb.Lerp(horizon.Times(1.5), Rgb.Lerp(horizon, White, 0.86 - 0.8 * Math.Max(0, sat - 0.3)), day);
             var shade = Rgb.Lerp(Rgb.Lerp(zenith, horizon, 0.45).Times(0.95), Rgb.Lerp(zenith, horizon, 0.7).Times(0.9), day);
             return (lit, shade);
         }
@@ -31,6 +33,8 @@ namespace Sigilbound.Core
         public static readonly double[] Span = { 77, 58, 43 };
         // The stage palette's weight against a land's own daytime sky (Biome.DaySkyTop): all day sky from a low sun up, none after sunset.
         public static double DaySky(double sunEl) => Smooth(-1, 12, sunEl);
+        // Where a land's clouds start round the sky (0-1 of a turn), so no two lands open on the same cloud.
+        public static double CloudTurn(string land) { uint h = 2166136261; foreach (char c in land) h = (h ^ c) * 16777619; return (h >> 8) % 1000 / 1000.0; }
         public const double Drift = 0.00035;   // turns a second: a cloud crosses a close-up in about ten minutes
     }
 }

@@ -371,7 +371,7 @@ namespace Sigilbound.Client
             {
                 float p = Fbm(wx * 0.16f + sd * 1.7f, wz * 0.16f - sd, 131, 4);
                 c = L(c, L(s.G2, worn, 0.45f) * 1.12f, Smooth(0.54f, 0.68f, p) * 0.7f);
-                c = L(c, new Color(s.G1.r * 0.62f, s.G1.g * 0.8f, s.G1.b * 0.6f), Smooth(0.48f, 0.34f, p) * 0.75f);
+                c = L(c, (s.G1.g >= s.G1.r && s.G1.g >= s.G1.b ? new Color(s.G1.r * 0.62f, s.G1.g * 0.8f, s.G1.b * 0.6f) : s.G1 * 0.74f), Smooth(0.48f, 0.34f, p) * 0.75f);
             }
             // stage blotches: leaf litter, ash, shingle (seeded per stage)
             if (spots.a > 0) c = L(c, spots, Smooth(0.62f, 0.72f, Fbm(wx * 0.45f + sd * 0.37f, wz * 0.45f, 97, 3)) * spots.a);

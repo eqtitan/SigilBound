@@ -415,6 +415,6 @@ her roots, crown, leaves, halberd and shield are shapes made in code by `unity/T
 
 ## Battle backdrops (project-made, 2027-01-02)
 
-The clouds and the wooded hills in `unity/Assets/Resources/Backdrops` are made from nothing by the scripts in
-`unity/Tools~/backdrops`: the clouds are ray-marched noise, the hills are terrain and trees built and lit in Blender. No image or
+The clouds and the 15 landscapes in `unity/Assets/Resources/Backdrops` are made from nothing by the scripts in
+`unity/Tools~/backdrops`: the clouds are ray-marched noise, the landscapes are terrain, trees and landmarks built and lit in Blender. No image or
 model generator, photograph or outside asset was used.

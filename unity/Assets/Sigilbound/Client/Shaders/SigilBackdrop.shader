@@ -3,7 +3,7 @@
 // hour's sky, so one sheet serves day, sunset and night.
 //   _Kind 0, the sky:   SceneryPaint.Dome's own gradient (its vertex colours, linear), with drifting clouds (R = light, A = coverage)
 //                       read by the direction from the eye: as far away as real ones, never stretched, no seam.
-//   _Kind 1, a range:   R = light, G = trees (against bare ground), A = silhouette; hazed by distance and at its foot.
+//   _Kind 1, a range:   R = light, G = the land's second material (trees, water), B = its accent (stone, snow, glass, fire), A = silhouette; hazed by distance and at its foot.
 Shader "Sigilbound/Backdrop"
 {
     Properties
@@ -17,7 +17,9 @@ Shader "Sigilbound/Backdrop"
         _Lit ("Cloud lit, or ground lit", Color) = (1, 1, 1, 1)
         _Shade ("Cloud shade, or ground shade", Color) = (0.5, 0.55, 0.65, 1)
         _Shade2 ("Trees in shade", Color) = (0.1, 0.2, 0.2, 1)
-        _Shape ("Sky: cloud cover, drift. Hills: repeats, distance haze, foot haze", Vector) = (1, 0, 0, 0)
+        _Accent ("Accent lit", Color) = (1, 1, 1, 1)
+        _Accent2 ("Accent in shade", Color) = (0.5, 0.5, 0.5, 1)
+        _Shape ("Sky: cloud cover, drift, turn. Hills: repeats, distance haze, foot haze", Vector) = (1, 0, 0, 0)
     }
     SubShader
     {
@@ -31,7 +33,7 @@ Shader "Sigilbound/Backdrop"
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
         CBUFFER_START(UnityPerMaterial)
             float4 _MainTex_ST;
-            float4 _BaseColor, _Top, _Horizon, _Lit, _Shade, _Shade2, _Shape;
+            float4 _BaseColor, _Top, _Horizon, _Lit, _Shade, _Shade2, _Accent, _Accent2, _Shape;
             float _Kind, _Cull;
         CBUFFER_END
         ENDHLSL
@@ -69,7 +71,7 @@ Shader "Sigilbound/Backdrop"
                     float3 d = i.ws - _WorldSpaceCameraPos;
                     float el = atan2(d.y, length(d.xz)) / kTopElevation, az = atan2(d.x, d.z) * 0.15915494;
                     // the azimuth jumps where the circle closes: its own gradient would pick the smallest mip there
-                    float2 uv = float2(az + _Time.y * _Shape.y, saturate(el));
+                    float2 uv = float2(az + _Shape.z + _Time.y * _Shape.y, saturate(el));
                     float2 gx = ddx(uv), gy = ddy(uv); gx.x -= round(gx.x); gy.x -= round(gy.x);
                     half4 s = SAMPLE_TEXTURE2D_GRAD(_MainTex, sampler_MainTex, uv, gx, gy);
                     float3 cloud = lerp(_Shade.rgb, _Lit.rgb, s.r);
@@ -82,6 +84,7 @@ Shader "Sigilbound/Backdrop"
                     float v = i.uv.y;
                     half4 s = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, float2(i.uv.x * _Shape.x, min(v, 0.998)));
                     c = lerp(lerp(_Shade.rgb, _Shade2.rgb, s.g), lerp(_Lit.rgb, _Top.rgb, s.g), s.r);
+                    c = lerp(c, lerp(_Accent2.rgb, _Accent.rgb, s.r), s.b);
                     c = lerp(c, _Horizon.rgb, saturate(_Shape.y + _Shape.z * (1.0 - smoothstep(0.0, 0.5, v))));
                     a = s.a;
                 }
